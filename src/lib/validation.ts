@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
-export const STUDENT_ID_RE = /^\d{7}$/;
+export const STUDENT_ID_RE = /^\d{10}$/;
 
 export function passwordRules(pw: string) {
   return {
@@ -17,7 +17,7 @@ export function passwordValid(pw: string) {
 
 export const signupSchema = z.object({
   username: z.string().regex(USERNAME_RE, "3–20 characters: letters, numbers, underscore."),
-  student_id: z.string().regex(STUDENT_ID_RE, "Student ID is 7 digits, e.g. 5100000."),
+  student_id: z.string().regex(STUDENT_ID_RE, "Student ID is 10 digits."),
   password: z.string().refine(passwordValid, "8+ chars, 1 number, 1 symbol."),
 });
 export const loginSchema = z.object({

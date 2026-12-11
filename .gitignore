@@ -10,3 +10,5 @@ agent/
 .vercel/
 tsconfig.tsbuildinfo
 
+.vercel
+.env*

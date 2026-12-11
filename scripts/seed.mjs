@@ -36,9 +36,9 @@ for (const c of COMMUNITIES) {
 }
 
 const USERS = [
-  { username: 'kwame', student_id: '5100001', bio: 'final-year cs. builds for campus first.', skills: ['typescript', 'react', 'next.js'], is_open_to_collab: true },
-  { username: 'ama', student_id: '5100002', bio: 'mobile dev. react native mostly.', skills: ['react native', 'kotlin'], is_open_to_collab: true },
-  { username: 'kojo', student_id: '5100003', bio: 'game dev and graphics programming.', skills: ['godot', 'gdscript', 'blender'], is_open_to_collab: false },
+  { username: 'kwame', student_id: '5100000001', bio: 'final-year cs. builds for campus first.', skills: ['typescript', 'react', 'next.js'], is_open_to_collab: true },
+  { username: 'ama', student_id: '5100000002', bio: 'mobile dev. react native mostly.', skills: ['react native', 'kotlin'], is_open_to_collab: true },
+  { username: 'kojo', student_id: '5100000003', bio: 'game dev and graphics programming.', skills: ['godot', 'gdscript', 'blender'], is_open_to_collab: false },
 ];
 const userIds = {};
 for (const u of USERS) {

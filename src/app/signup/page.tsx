@@ -26,7 +26,7 @@ export default function SignupPage() {
     e.preventDefault();
     setError("");
     if (!USERNAME_RE.test(username.trim())) { setError("Username needs 3–20 characters: letters, numbers, underscore."); return; }
-    if (!STUDENT_ID_RE.test(studentId.trim())) { setError("Student ID is 7 digits, e.g. 5100000."); return; }
+    if (!STUDENT_ID_RE.test(studentId.trim())) { setError("Student ID is 10 digits."); return; }
     if (!(rules.length && rules.number && rules.symbol)) { setError("Password needs 8+ characters, 1 number, 1 symbol."); return; }
     setBusy(true);
     try {
@@ -60,9 +60,9 @@ export default function SignupPage() {
         <div>
           <label className={labelCls} htmlFor="su-student">Student ID</label>
           <div className={wrapCls}>
-            <input id="su-student" value={studentId} onChange={(e) => setStudentId(e.target.value.replace(/[^\d]/g, ""))} placeholder="5100000" inputMode="numeric" autoComplete="off" className={inputCls} />
+            <input id="su-student" value={studentId} onChange={(e) => setStudentId(e.target.value.replace(/[^\d]/g, "").slice(0, 10))} placeholder="1234567890" inputMode="numeric" autoComplete="off" maxLength={10} className={inputCls} />
           </div>
-          <p className="font-label text-label-sm text-text-faint mt-sm">7 digits. Format checked only — never shown publicly.</p>
+          <p className="font-label text-label-sm text-text-faint mt-sm">10 digits. Format checked only — never shown publicly.</p>
         </div>
         <div>
           <label className={labelCls} htmlFor="su-password">Password</label>
