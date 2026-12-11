@@ -1,0 +1,178 @@
+import { tables } from "./appwrite";
+import type {
+  Users, Communities, Posts, Secrets, Comments, Votes, Reports, Bans,
+} from "./generated/appwrite/types";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Q = (q: any) => string[];
+
+async function safeGet<T>(fn: () => Promise<T>): Promise<T | null> {
+  try { return await fn(); } catch { return null; }
+}
+
+export async function getUserById(id: string): Promise<Users | null> {
+  if (!id) return null;
+  return safeGet(() => tables.users.get(id));
+}
+export async function getUserByUsername(username: string): Promise<Users | null> {
+  const res = await tables.users.list({
+    queries: (q: any) => [q.equal("username_lower", username.toLowerCase()), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+export async function getUsersByIds(ids: string[]): Promise<Map<string, Users>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const rows = await Promise.all(unique.map((id) => getUserById(id)));
+  const map = new Map<string, Users>();
+  rows.forEach((r) => { if (r) map.set(r.$id, r); });
+  return map;
+}
+
+export async function getCommunityById(id: string): Promise<Communities | null> {
+  if (!id) return null;
+  return safeGet(() => tables.communities.get(id));
+}
+export async function getCommunityBySlug(slug: string): Promise<Communities | null> {
+  const res = await tables.communities.list({
+    queries: (q: any) => [q.equal("slug", slug), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+export async function listCommunities(limit = 50) {
+  return tables.communities.list({
+    queries: (q: any) => [q.orderDesc("member_count"), q.limit(limit)],
+  });
+}
+export async function getCommunitiesByIds(ids: string[]): Promise<Map<string, Communities>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const rows = await Promise.all(unique.map((id) => getCommunityById(id)));
+  const map = new Map<string, Communities>();
+  rows.forEach((r) => { if (r) map.set(r.$id, r); });
+  return map;
+}
+
+export interface PostListOptions {
+  type?: string;
+  communityId?: string;
+  status?: string;
+  tech?: string;
+  authorId?: string;
+  openToCollab?: boolean;
+  collabIntent?: string;
+  sort?: "new" | "top";
+  limit?: number;
+  offset?: number;
+  cursorAfter?: string;
+}
+
+export async function listPosts(opts: PostListOptions = {}) {
+  const queries: string[] = [];
+  return tables.posts.list({
+    queries: (q: any) => {
+      if (opts.type) queries.push(q.equal("type", opts.type));
+      if (opts.communityId) queries.push(q.equal("community_id", opts.communityId));
+      if (opts.status) queries.push(q.equal("status", opts.status));
+      if (opts.tech) queries.push(q.contains("tech_stack", opts.tech));
+      if (opts.authorId) queries.push(q.equal("author_id", opts.authorId));
+      if (opts.openToCollab) queries.push(q.equal("is_open_to_collab", true));
+      if (opts.collabIntent) queries.push(q.equal("collab_intent", opts.collabIntent));
+      queries.push(q.equal("is_removed", false));
+      queries.push(opts.sort === "top" ? q.orderDesc("upvotes") : q.orderDesc("$createdAt"));
+      if (opts.cursorAfter) queries.push(q.cursorAfter(opts.cursorAfter));
+      else if (opts.offset) queries.push(q.offset(opts.offset));
+      queries.push(q.limit(opts.limit ?? 20));
+      return queries;
+    },
+  });
+}
+export async function getPost(id: string): Promise<Posts | null> {
+  return safeGet(() => tables.posts.get(id));
+}
+
+export async function listSecrets(limit = 20, offset = 0, sort: "new" | "top" = "new") {
+  return tables.secrets.list({
+    queries: (q: any) => [
+      q.equal("is_removed", false),
+      sort === "top" ? q.orderDesc("upvotes") : q.orderDesc("$createdAt"),
+      q.limit(limit),
+      q.offset(offset),
+    ],
+  });
+}
+export async function getSecret(id: string): Promise<Secrets | null> {
+  return safeGet(() => tables.secrets.get(id));
+}
+
+export async function listComments(targetType: string, targetId: string) {
+  return tables.comments.list({
+    queries: (q: any) => [
+      q.equal("target_type", targetType),
+      q.equal("target_id", targetId),
+      q.equal("is_removed", false),
+      q.orderAsc("$createdAt"),
+      q.limit(100),
+    ],
+  });
+}
+
+export async function findVote(voterId: string, targetType: string, targetId: string): Promise<Votes | null> {
+  const res = await tables.votes.list({
+    queries: (q: any) => [
+      q.equal("voter_id", voterId),
+      q.equal("target_type", targetType),
+      q.equal("target_id", targetId),
+      q.limit(1),
+    ],
+  });
+  return res.rows[0] ?? null;
+}
+export async function getVotesFor(voterId: string | null, targetType: string, targetIds: string[]): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (!voterId || targetIds.length === 0) return map;
+  const res = await tables.votes.list({
+    queries: (q: any) => [q.equal("voter_id", voterId), q.equal("target_type", targetType), q.limit(500)],
+  });
+  for (const v of res.rows) if (targetIds.includes(v.target_id)) map.set(v.target_id, v.value ?? 0);
+  return map;
+}
+
+export async function findMembership(userId: string, communityId: string) {
+  const res = await tables.communityMembers.list({
+    queries: (q: any) => [q.equal("user_id", userId), q.equal("community_id", communityId), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+export async function listMemberships(userId: string) {
+  return tables.communityMembers.list({
+    queries: (q: any) => [q.equal("user_id", userId), q.limit(200)],
+  });
+}
+export async function findFollow(followerId: string, followeeId: string) {
+  const res = await tables.follows.list({
+    queries: (q: any) => [q.equal("follower_id", followerId), q.equal("followee_id", followeeId), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+export async function findActiveBan(userId: string): Promise<Bans | null> {
+  if (!userId) return null;
+  const res = await tables.bans.list({
+    queries: (q: any) => [q.equal("user_id", userId), q.equal("is_active", true), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+export async function listReportsByStatus(status: string) {
+  return tables.reports.list({
+    queries: (q: any) => [q.equal("status", status), q.orderAsc("$createdAt"), q.limit(100)],
+  });
+}
+export async function listActiveBans() {
+  return tables.bans.list({
+    queries: (q: any) => [q.equal("is_active", true), q.orderDesc("$createdAt"), q.limit(100)],
+  });
+}
+export async function getReport(id: string): Promise<Reports | null> {
+  return safeGet(() => tables.reports.get(id));
+}
+export async function getComment(id: string): Promise<Comments | null> {
+  return safeGet(() => tables.comments.get(id));
+}

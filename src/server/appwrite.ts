@@ -1,0 +1,29 @@
+import { Client, TablesDB, Storage } from "node-appwrite";
+import { databases } from "./generated/appwrite/index";
+import { ENDPOINT, PROJECT_ID, API_KEY } from "./generated/appwrite/constants";
+
+export const DB_ID = "ustedev_db";
+export const AVATARS_BUCKET = "avatars";
+export const AVATAR_BASE = `${ENDPOINT}/storage/buckets/${AVATARS_BUCKET}/files`;
+
+const client = new Client()
+  .setEndpoint(ENDPOINT)
+  .setProject(PROJECT_ID)
+  .setKey(API_KEY);
+
+export const tablesDB = new TablesDB(client);
+export const storage = new Storage(client);
+export const db = databases.use("ustedev_db");
+export const tables = {
+  users: db.use("users"),
+  communities: db.use("communities"),
+  communityMembers: db.use("community_members"),
+  follows: db.use("follows"),
+  posts: db.use("posts"),
+  secrets: db.use("secrets"),
+  comments: db.use("comments"),
+  votes: db.use("votes"),
+  reports: db.use("reports"),
+  bans: db.use("bans"),
+};
+export { ENDPOINT, PROJECT_ID };

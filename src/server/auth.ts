@@ -1,0 +1,127 @@
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { ENDPOINT, PROJECT_ID } from "./appwrite";
+import { getUserById, findActiveBan, getUserByUsername } from "./repos";
+import type { Users } from "./generated/appwrite/types";
+
+export const SESSION_COOKIE = "ustedev_session";
+const API_KEY = process.env.APPWRITE_API_KEY ?? "";
+
+export class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+export function errorResponse(e: unknown): NextResponse {
+  if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
+  console.error(e);
+  return NextResponse.json({ error: "Something broke on our side." }, { status: 500 });
+}
+
+export function syntheticEmail(username: string): string {
+  return `${username.toLowerCase()}@ustedev.internal`;
+}
+
+async function accountFetch(path: string, init: RequestInit = {}, session?: string, withKey = false) {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    "x-appwrite-project": PROJECT_ID,
+  };
+  if (withKey) headers["x-appwrite-key"] = API_KEY;
+  if (session) headers["x-appwrite-session"] = session;
+  const res = await fetch(`${ENDPOINT}${path}`, { ...init, headers: { ...headers, ...(init.headers as object) } });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data: data as Record<string, unknown> & { secret?: string; $id?: string; message?: string } };
+}
+
+export async function createAppwriteAccount(userId: string, email: string, password: string, name: string) {
+  const { status, data } = await accountFetch("/account", {
+    method: "POST",
+    body: JSON.stringify({ userId: "unique()", email, password, name }),
+  });
+  if (status >= 300) throw new HttpError(status === 409 ? 409 : 400, "That username is taken.");
+  return data; // has $id (the new Appwrite user id) when userId was "unique()" we instead pass real id below
+}
+
+export async function createAppwriteAccountWithId(userId: string, email: string, password: string, name: string) {
+  const { status, data } = await accountFetch("/account", {
+    method: "POST",
+    body: JSON.stringify({ userId, email, password, name }),
+  });
+  if (status >= 300) throw new HttpError(409, "That username is taken.");
+  return data;
+}
+
+export async function createSession(email: string, password: string): Promise<string> {
+  const { status, data } = await accountFetch(
+    "/account/sessions/email",
+    { method: "POST", body: JSON.stringify({ email, password }) },
+    undefined,
+    true,
+  );
+  if (status >= 300 || !data.secret) throw new HttpError(401, "Those details don't match.");
+  return data.secret;
+}
+
+export async function getAccount(session: string) {
+  const { status, data } = await accountFetch("/account", {}, session);
+  if (status >= 300 || !data.$id) return null;
+  return data;
+}
+
+export async function deleteSession(session: string) {
+  await accountFetch("/account/sessions/current", { method: "DELETE" }, session).catch(() => undefined);
+}
+
+export async function setSessionCookie(secret: string) {
+  const store = await cookies();
+  store.set(SESSION_COOKIE, secret, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+    secure: process.env.NODE_ENV === "production",
+  });
+}
+export async function clearSessionCookie() {
+  const store = await cookies();
+  store.delete(SESSION_COOKIE);
+}
+export async function getSessionSecret(): Promise<string | null> {
+  const store = await cookies();
+  return store.get(SESSION_COOKIE)?.value ?? null;
+}
+
+/** Current users-collection document for this request's session, or null. */
+export async function getCurrentUser(): Promise<Users | null> {
+  const secret = await getSessionSecret();
+  if (!secret) return null;
+  const account = await getAccount(secret);
+  if (!account?.$id) return null;
+  return getUserById(account.$id);
+}
+
+export async function requireUser(): Promise<Users> {
+  const user = await getCurrentUser();
+  if (!user) throw new HttpError(401, "Sign in to do that.");
+  return user;
+}
+export async function requireActiveUser(): Promise<Users> {
+  const user = await requireUser();
+  const ban = await findActiveBan(user.$id);
+  if (ban) throw new HttpError(403, "This account is banned.");
+  return user;
+}
+export async function requireAdmin(): Promise<Users> {
+  const user = await requireUser();
+  if (user.role !== "admin") throw new HttpError(403, "Admins only.");
+  return user;
+}
+
+export function isAdmin(user: Users | null | undefined): boolean {
+  return !!user && user.role === "admin";
+}
+
+export { getUserByUsername };
