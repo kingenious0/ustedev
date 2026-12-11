@@ -7,7 +7,7 @@ Campus-only developer community for AAMUSTED (Kumasi) — Reddit-style feed mixe
 
 Stack: Next.js 15 (App Router) + TypeScript + Tailwind CSS v3, Appwrite Cloud (Frankfurt, TablesDB) as backend, deployed on Vercel.
 
-Live demo: _coming soon — see Vercel deployment once `vercel --prod` completes._
+Live demo: [ustedev.vercel.app](https://ustedev.vercel.app)
 
 **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md) · **Conduct:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · **Security:** [SECURITY.md](SECURITY.md) · **License:** [MIT](LICENSE)
 
