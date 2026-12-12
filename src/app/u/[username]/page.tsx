@@ -8,6 +8,7 @@ import {
 import { PostRow, ProjectRow } from "@/components/PostCard";
 import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/ToggleButtons";
+import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileEditor } from "@/components/ProfileEditor";
 import { EmptyState, Card, Tag, Badge } from "@/components/ui";
 import { RailSlot } from "@/components/RailSlot";
@@ -96,9 +97,12 @@ export default async function ProfilePage({
           {viewer && !isSelf && <FollowButton followeeId={user.$id} initialFollowing={!!following} />}
           {!viewer && <Link href="/login" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-4 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">Follow</Link>}
           {isSelf && (
-            <a href="#edit" className="inline-flex items-center justify-center px-3 py-[5px] rounded-btn border border-line-input text-[13.5px] text-tx-body hover:text-tx-primary min-h-[36px] transition-colors duration-state">
-              Edit profile
-            </a>
+            <>
+              <a href="#edit" className="inline-flex items-center justify-center px-3 py-[5px] rounded-btn border border-line-input text-[13.5px] text-tx-body hover:text-tx-primary min-h-[36px] transition-colors duration-state">
+                Edit profile
+              </a>
+              <SignOutButton />
+            </>
           )}
         </div>
       </Card>

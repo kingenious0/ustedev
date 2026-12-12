@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, avatarColor } from "./Avatar";
 import { Icon } from "./icons";
 import { TedLogo } from "./Ted";
@@ -34,6 +34,16 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [q, setQ] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+
+  async function signOut() {
+    setMenuOpen(false);
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    router.push("/login");
+    router.refresh();
+  }
 
   if (AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     return <>{children}</>;
@@ -82,9 +92,48 @@ export function AppShell({
                 {user.role === "admin" && (
                   <Link href="/moderation" className="hidden lg:inline-flex font-mono text-[12px] text-tx-meta hover:text-accent transition-colors duration-state">moderation</Link>
                 )}
-                <Link href={`/u/${user.username}`} aria-label="Your profile" className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">
-                  <Avatar username={user.username} url={user.avatar_url} size={32} />
-                </Link>
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label="Account menu"
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                    onClick={() => setMenuOpen((o) => !o)}
+                    className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full"
+                  >
+                    <Avatar username={user.username} url={user.avatar_url} size={32} />
+                  </button>
+                  {menuOpen && (
+                    <>
+                      <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenuOpen(false)} />
+                      <div role="menu" className="absolute right-0 top-[calc(100%+6px)] z-20 w-[200px] bg-surface border border-line rounded-card p-1.5 flex flex-col">
+                        <div className="px-3 py-2 border-b border-line mb-1">
+                          <p className="font-mono text-[12px] text-tx-primary truncate">@{user.username}</p>
+                          <p className="font-mono text-[12px] text-tx-meta">{user.role === "admin" ? "admin" : "student developer"}</p>
+                        </div>
+                        <Link href={`/u/${user.username}`} role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">My profile</Link>
+                        <Link href="/settings" role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">Settings</Link>
+                        <Link href="/notifications" role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">
+                          Notifications{unreadCount > 0 ? <span className="ml-auto font-mono text-[12px] text-accent">{unreadCount} unread</span> : null}
+                        </Link>
+                        {user.role === "admin" && (
+                          <Link href="/moderation" role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">Moderation</Link>
+                        )}
+                        <div className="border-t border-line mt-1 pt-1">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={signOut}
+                            className="w-full text-left px-3 py-2.5 rounded-btn text-[14px] font-medium min-h-[44px] transition-colors duration-state hover:bg-raised"
+                            style={{ color: "var(--badge-error-text)" }}
+                          >
+                            Sign out
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
               </>
             ) : (
               <>
