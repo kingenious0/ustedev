@@ -2,12 +2,11 @@ import { NextResponse } from "next/server";
 import { loginSchema } from "@/lib/validation";
 import {
   createSession, setSessionCookie, syntheticEmail, getCurrentUser,
-  clearSessionCookie, errorResponse, HttpError, resolveIdentifier, needsPhoneVerification, deleteSession,
+  clearSessionCookie, errorResponse, HttpError, resolveIdentifier, deleteSession,
 } from "@/server/auth";
 import { findActiveBan } from "@/server/repos";
 import { currentUserPayload } from "@/server/serialize";
 import { checkRateLimit, clientIp } from "@/server/ratelimit";
-import { maskPhone } from "@/server/otp";
 
 export async function POST(req: Request) {
   try {
@@ -28,14 +27,6 @@ export async function POST(req: Request) {
       await deleteSession(secret).catch(() => undefined);
       await clearSessionCookie();
       throw new HttpError(403, "This account is banned.");
-    }
-    if (needsPhoneVerification(user)) {
-      await deleteSession(secret).catch(() => undefined);
-      await clearSessionCookie();
-      return NextResponse.json(
-        { needsVerification: true, username: user.username, maskedPhone: user.phone ? maskPhone(user.phone) : "" },
-        { status: 403 },
-      );
     }
     return NextResponse.json({ user: currentUserPayload(user) });
   } catch (e) {

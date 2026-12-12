@@ -25,10 +25,6 @@ function LoginInner() {
         body: JSON.stringify({ identifier: identifier.trim(), password }),
       });
       const data = await res.json().catch(() => ({}));
-      if (data.needsVerification) {
-        router.push(`/verify?u=${encodeURIComponent(data.username)}&m=${encodeURIComponent(data.maskedPhone ?? "")}`);
-        return;
-      }
       if (!res.ok) { setError(data.error || "Those details don't match."); return; }
       router.push("/");
       router.refresh();
@@ -57,10 +53,7 @@ function LoginInner() {
         <div>
           <div className="flex items-center justify-between">
             <label htmlFor="li-password" className="block text-[13px] font-medium text-tx-primary">Password</label>
-            <span className="flex items-center gap-2">
-              <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">{showPw ? "Hide" : "Show"}</button>
-              <Link href="/forgot" className="text-[13px] text-accent font-medium min-h-[44px] inline-flex items-center px-1 hover:brightness-110">Forgot?</Link>
-            </span>
+            <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">{showPw ? "Hide" : "Show"}</button>
           </div>
           <input
             id="li-password"
@@ -82,7 +75,7 @@ function LoginInner() {
         No account?{" "}
         <Link href="/signup" className="text-accent font-medium hover:brightness-110">Join Ustedev</Link>
       </p>
-      <p className={authHelperCls + " mt-4 text-center"}>Forgot your password? We send a code to your phone.</p>
+      <p className={authHelperCls + " mt-4 text-center"}>Locked out? Ask an admin to reset your password.</p>
     </AuthShell>
   );
 }

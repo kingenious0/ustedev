@@ -56,7 +56,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     items.sort((a, b) => b.at.localeCompare(a.at));
   }
 
-  const [authors, communities, postVotes, secretVotes, postAttachments, secretAttachments, collabRes, openRes, shippedRes] = await Promise.all([
+  const [authors, communities, postVotes, secretVotes, postAttachments, secretAttachments, collabRes, openRes] = await Promise.all([
     getUsersByIds(posts.map((p) => p.author_id)),
     getCommunitiesByIds(posts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
@@ -65,20 +65,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     listAttachmentsFor("secret", secrets.map((s) => s.$id)),
     listPosts({ collabIntent: "seeking_teammates", limit: 3 }),
     listPosts({ openToCollab: true, limit: 3 }),
-    listPosts({ type: "project", status: "shipped", limit: 100 }),
   ]);
   const collabMap = new Map<string, Posts>();
   [...collabRes.rows, ...openRes.rows].forEach((p) => collabMap.set(p.$id, p));
   const collabPosts = [...collabMap.values()].slice(0, 3);
   const collabAuthors = await getUsersByIds(collabPosts.map((p) => p.author_id));
-
-  const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
-  const shippedCounts = new Map<string, number>();
-  for (const p of shippedRes.rows) {
-    if (new Date(p.$createdAt).getTime() >= weekAgo) shippedCounts.set(p.author_id, (shippedCounts.get(p.author_id) ?? 0) + 1);
-  }
-  const builders = [...shippedCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const builderUsers = await getUsersByIds(builders.map(([id]) => id));
 
   const mk = (f: string, s: string) => `/?filter=${f}&sort=${s}`;
   const segCls = (active: boolean) =>
@@ -165,22 +156,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             ))
           )}
         </Card>
-        {builders.length > 0 && (
-          <Card className="p-4">
-            <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Builders this week</h2>
-            {builders.map(([authorId, count]) => {
-              const u = builderUsers.get(authorId);
-              if (!u) return null;
-              return (
-                <Link key={authorId} href={`/u/${u.username}`} className="flex items-center gap-2.5 mb-3 last:mb-0 group">
-                  <Avatar username={u.username} url={u.avatar_url} size={28} />
-                  <span className="flex-1 text-tx-primary text-[14px] group-hover:text-accent transition-colors duration-state">@{u.username}</span>
-                  <span className="font-mono text-[12px] text-tx-meta">{count} shipped</span>
-                </Link>
-              );
-            })}
-          </Card>
-        )}
         <p className="text-[13px] text-tx-meta px-1">Campus only. Be honest, not cruel.</p>
         <span className="sr-only">{timeAgo(new Date().toISOString())}</span>
       </RailSlot>

@@ -17,7 +17,7 @@ const NAV = [
   { href: "/collab", label: "Collab board" },
 ];
 
-const AUTH_PATHS = ["/login", "/signup", "/verify", "/forgot"];
+const AUTH_PATHS = ["/login", "/signup"];
 
 export function AppShell({
   user,

@@ -127,10 +127,6 @@ export async function resolveIdentifier(identifier: string): Promise<Users | nul
   return getUserByUsername(id.toLowerCase());
 }
 
-export function needsPhoneVerification(user: Users): boolean {
-  return !!user.phone && !user.phone_verified;
-}
-
 export function isAdmin(user: Users | null | undefined): boolean {
   return !!user && user.role === "admin";
 }

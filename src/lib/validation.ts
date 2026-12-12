@@ -29,15 +29,12 @@ export function normalizePhone(input: string): string | null {
 export const signupSchema = z.object({
   username: z.string().transform((s) => s.trim().toLowerCase()).pipe(z.string().regex(USERNAME_RE, "3–20 characters: lowercase letters, numbers, underscore.")),
   student_id: z.string().regex(STUDENT_ID_RE, "Index number is 10 digits."),
-  phone: z.string().transform((s) => normalizePhone(s) ?? "").pipe(z.string().regex(/^\+233\d{9}$/, "Enter a valid Ghana phone number.")),
   password: z.string().refine(passwordValid, "8+ chars, 1 number, 1 symbol."),
 });
 export const loginSchema = z.object({
   identifier: z.string().trim().min(1),
   password: z.string().min(1),
 });
-export const otpCodeSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code.");
-
 export const postSchema = z.object({
   type: z.enum(["project", "discussion"]),
   title: z.string().trim().min(1).max(256),

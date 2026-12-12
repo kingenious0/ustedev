@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { ID } from "node-appwrite";
 import { signupSchema } from "@/lib/validation";
-import { createAppwriteAccountWithId, syntheticEmail, HttpError, errorResponse } from "@/server/auth";
-import { getUserByUsername, getUserByStudentId, getUserByPhone } from "@/server/repos";
+import { createAppwriteAccountWithId, createSession, setSessionCookie, syntheticEmail, HttpError, errorResponse } from "@/server/auth";
+import { getUserByUsername, getUserByStudentId } from "@/server/repos";
 import { tables } from "@/server/appwrite";
-import { sendOtp, maskPhone } from "@/server/otp";
+import { currentUserPayload } from "@/server/serialize";
 import { checkRateLimit, clientIp } from "@/server/ratelimit";
 
 export async function POST(req: Request) {
@@ -16,16 +16,15 @@ export async function POST(req: Request) {
     const username = body.username;
     if (await getUserByUsername(username)) throw new HttpError(409, "That username is taken.");
     if (await getUserByStudentId(body.student_id)) throw new HttpError(409, "That index number is already registered.");
-    if (await getUserByPhone(body.phone)) throw new HttpError(409, "That phone number is already registered.");
 
     const userId = ID.unique();
     await createAppwriteAccountWithId(userId, syntheticEmail(username), body.password, username);
-    await tables.users.create({
+    const user = await tables.users.create({
       username,
       username_lower: username.toLowerCase(),
       student_id: body.student_id,
-      phone: body.phone,
-      phone_verified: false,
+      phone: null,
+      phone_verified: true,
       avatar_url: "",
       avatar_file_id: "",
       bio: "",
@@ -35,8 +34,9 @@ export async function POST(req: Request) {
       follower_count: 0,
       post_count: 0,
     } as never, { rowId: userId });
-    await sendOtp(userId, body.phone, "verify_phone");
-    return NextResponse.json({ needsVerification: true, username, maskedPhone: maskPhone(body.phone) });
+    const secret = await createSession(syntheticEmail(username), body.password);
+    await setSessionCookie(secret);
+    return NextResponse.json({ user: currentUserPayload(user as never) });
   } catch (e) {
     return errorResponse(e);
   }
