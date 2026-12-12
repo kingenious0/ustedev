@@ -233,7 +233,7 @@ export function CommentThread({
       <div className="mt-2 divide-y divide-line">
         {tree.length === 0 && (
           <div className="py-8 flex flex-col items-center gap-3">
-            <Ted variant={isSecret ? "secret" : "default"} size={46} />
+            <Ted state={isSecret ? "secret" : "idle"} size={46} />
             <p className="text-center text-tx-meta font-mono text-[12px]">Nothing here yet. Be the first.</p>
           </div>
         )}

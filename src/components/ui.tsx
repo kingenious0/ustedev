@@ -115,12 +115,12 @@ export function EmptyState({
   action?: ReactNode;
   mascot?: TedVariant | false;
 }) {
-  const variant: TedVariant = mascot === false ? "default" : mascot ?? "default";
+  const variant: TedVariant = mascot === false ? "idle" : mascot ?? "idle";
   return (
     <div className="mx-auto max-w-[420px] text-center py-16 px-6">
       {mascot !== false && (
         <div className="flex justify-center mb-4">
-          <Ted variant={variant} size={58} />
+          <Ted state={variant} size={58} />
         </div>
       )}
       <h1 className="text-[21px] font-semibold text-tx-strong tracking-[-0.01em]">{title}</h1>

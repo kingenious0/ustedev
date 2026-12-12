@@ -74,3 +74,54 @@ input, textarea, select, button {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ---- Ted mascot animation (transform/opacity only) ---- */
+@keyframes ted-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.8px); } }
+@keyframes ted-blink { 0%,90%,100% { transform: scaleY(1); } 94% { transform: scaleY(.1); } }
+@keyframes ted-ant { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
+@keyframes ted-cur { 0%,49% { opacity: 1; } 50%,100% { opacity: .15; } }
+@keyframes ted-look { 0%,100% { transform: translateX(-2.5px); } 50% { transform: translateX(2.5px); } }
+@keyframes ted-dart { 0%,25% { transform: translateX(3px); } 50%,75% { transform: translateX(-3px); } 100% { transform: translateX(3px); } }
+@keyframes ted-dot { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-3.5px); } }
+@keyframes ted-jump { 0%,100% { transform: translateY(0) scale(1,1); } 10% { transform: scale(1.06,.92); } 40% { transform: translateY(-11px) scale(.97,1.04); } 70% { transform: translateY(0) scale(1.05,.94); } 85% { transform: scale(1,1); } }
+@keyframes ted-sh { 0%,100% { transform: scale(1); opacity: .35; } 40% { transform: scale(.7); opacity: .18; } }
+@keyframes ted-shake { 0%,30%,100% { transform: translateX(0); } 6%,18% { transform: translateX(-2px); } 12%,24% { transform: translateX(2px); } }
+@keyframes ted-tilt { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes ted-fade { 0%,10% { opacity: 0; } 30%,70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ted-conf { 0% { transform: translate(0,0) rotate(0deg); opacity: 0; } 8% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+
+.ted-a-bob { animation: ted-bob 3.2s ease-in-out infinite; }
+.ted-a-bob2 { animation: ted-bob 1.8s ease-in-out infinite; }
+.ted-a-ant { transform-box: view-box; transform-origin: 44px 26px; animation: ted-ant 3.2s ease-in-out infinite; }
+.ted-a-ant2 { transform-box: view-box; transform-origin: 44px 26px; animation: ted-ant .9s ease-in-out infinite; }
+.ted-a-cur { animation: ted-cur 1.1s steps(1) infinite; }
+.ted-a-cur2 { animation: ted-cur .6s steps(1) infinite; }
+.ted-a-cur3 { animation: ted-cur .25s steps(1) infinite; }
+.ted-a-eye { transform-box: fill-box; transform-origin: center; animation: ted-blink 4.8s infinite; }
+.ted-a-look { animation: ted-look 1.8s ease-in-out infinite; }
+.ted-a-dart { animation: ted-dart 3s ease-in-out infinite; }
+.ted-a-dot { transform-box: fill-box; transform-origin: center; animation: ted-dot 1.1s ease-in-out infinite; }
+.ted-a-jump { transform-box: view-box; transform-origin: 40px 62px; animation: ted-jump 2.4s ease-in-out infinite; }
+.ted-a-sh { transform-box: fill-box; transform-origin: center; animation: ted-sh 2.4s ease-in-out infinite; }
+.ted-a-shake { animation: ted-shake 3s ease-in-out infinite; }
+.ted-a-tilt { transform-box: view-box; transform-origin: 40px 62px; animation: ted-tilt 4s ease-in-out infinite; }
+.ted-a-th { opacity: 0; animation: ted-fade 2.4s infinite; }
+.ted-a-conf { opacity: 0; animation: ted-conf 2.4s ease-out infinite; }
+
+/* Hover tilt — pointer devices only */
+.ted-tilt { transition: transform 300ms ease; will-change: transform; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ted-tilt:hover { transform: perspective(500px) rotateY(14deg) rotateX(7deg); }
+}
+
+/* Paused off-screen (IntersectionObserver adds .ted-off) */
+.ted-off svg * { animation-play-state: paused !important; }
+
+/* Shipped badge: Ted rests until the badge is hovered */
+.ted-badge svg * { animation-play-state: paused; }
+.ted-badge:hover svg *, .ted-badge:focus-within svg * { animation-play-state: running; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ted-root *, .ted-tilt { animation: none !important; transition: none !important; }
+  .ted-tilt:hover { transform: none; }
+}

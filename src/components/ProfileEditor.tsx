@@ -76,7 +76,7 @@ export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: st
         </button>
         {saved && (
           <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-tx-meta">
-            <Ted variant="shipped" size={20} /> Saved.
+            <Ted state="shipped" size={20} /> Saved.
           </span>
         )}
       </div>

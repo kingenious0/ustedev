@@ -8,9 +8,16 @@ import { ShareButton } from "./ShareButton";
 import { Badge, Tag } from "./ui";
 import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
+import { Ted } from "./Ted";
 
 export function statusBadge(post: Posts) {
-  if (post.status === "shipped") return <Badge variant="shipped">shipped</Badge>;
+  if (post.status === "shipped") return (
+    <Badge variant="shipped">
+      <span className="ted-badge inline-flex items-center gap-1">
+        <Ted state="shipped" size={16} /> shipped
+      </span>
+    </Badge>
+  );
   if (post.status === "in_progress") return <Badge variant="info">in progress</Badge>;
   if (post.status === "abandoned") return <Badge variant="error">abandoned</Badge>;
   return null;

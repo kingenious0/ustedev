@@ -42,7 +42,7 @@ export function CollabHelpButton({ postId, isLoggedIn }: { postId: string; isLog
       </button>
       {state === "sent" && (
         <p className="flex items-center gap-2 text-[12.5px] text-tx-meta mt-2">
-          <Ted variant="shipped" size={22} /> The author got a notification with your username.
+          <Ted state="shipped" size={22} /> The author got a notification with your username.
         </p>
       )}
       {error && <p className="text-[12.5px] mt-2" style={{ color: "var(--badge-error-text)" }}>{error}</p>}

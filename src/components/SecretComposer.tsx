@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AttachmentPicker, uploadAttachments } from "./AttachmentPicker";
 import { Icon } from "./icons";
+import { Ted } from "./Ted";
 
 export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
   const router = useRouter();
@@ -42,15 +43,20 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
   if (!isLoggedIn) {
     return (
       <div className="bg-surface border border-line rounded-card p-4">
-        <label htmlFor="secret-anon" className="sr-only">Secret</label>
-        <textarea
-          id="secret-anon"
-          rows={3}
-          placeholder="Say it. Nobody will know it was you."
-          readOnly
-          onFocus={() => router.push("/login")}
-          className="w-full bg-transparent border-0 focus:outline-none resize-y text-[15px] text-tx-primary placeholder:text-tx-meta cursor-pointer"
-        />
+        <div className="flex gap-3">
+          <Ted state="secret" size={38} />
+          <div className="flex-1 min-w-0">
+            <label htmlFor="secret-anon" className="sr-only">Secret</label>
+            <textarea
+              id="secret-anon"
+              rows={3}
+              placeholder="Say it. Nobody will know it was you."
+              readOnly
+              onFocus={() => router.push("/login")}
+              className="w-full bg-transparent border-0 focus:outline-none resize-y text-[15px] text-tx-primary placeholder:text-tx-meta cursor-pointer"
+            />
+          </div>
+        </div>
         <div className="flex items-center justify-between mt-2">
           <span className="text-[12.5px] text-tx-meta">Images only. Location data is removed.</span>
           <Link href="/login" className="bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] inline-flex items-center">Post secret</Link>
@@ -61,16 +67,21 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
 
   return (
     <form onSubmit={submit} className="bg-surface border border-line rounded-card p-4">
-      <label htmlFor="secret-body" className="sr-only">Secret</label>
-      <textarea
-        id="secret-body"
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        rows={3}
-        placeholder="Say it. Nobody will know it was you."
-        maxLength={4000}
-        className="w-full bg-transparent border-0 focus:outline-none resize-y text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta"
-      />
+      <div className="flex gap-3">
+        <Ted state="secret" size={38} />
+        <div className="flex-1 min-w-0">
+          <label htmlFor="secret-body" className="sr-only">Secret</label>
+          <textarea
+            id="secret-body"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            rows={3}
+            placeholder="Say it. Nobody will know it was you."
+            maxLength={4000}
+            className="w-full bg-transparent border-0 focus:outline-none resize-y text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta"
+          />
+        </div>
+      </div>
       {attachOpen && (
         <div className="mt-3">
           <AttachmentPicker secret onChange={setFiles} />

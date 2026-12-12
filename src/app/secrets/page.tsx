@@ -19,7 +19,7 @@ export default async function SecretsPage() {
   return (
     <div>
       <div className="flex items-center gap-3.5">
-        <Ted variant="secret" size={46} />
+        <Ted state="secret" size={46} />
         <div>
           <h1 className="text-page-title text-tx-strong">Secrets</h1>
           <p className="text-[14.5px] text-tx-body mt-0.5">Anonymous. Be honest, not cruel.</p>
