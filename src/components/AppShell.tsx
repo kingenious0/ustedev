@@ -47,7 +47,7 @@ export function AppShell({
       {/* Header */}
       <header className="sticky top-0 z-40 h-14 border-b border-line" style={{ background: "rgba(14,14,16,.9)", backdropFilter: "blur(10px)" }}>
         <div className="h-full px-4 sm:px-6 flex items-center gap-4 sm:gap-5 max-w-shell mx-auto">
-          <Link href="/" className="flex items-center shrink-0" aria-label="Ustedev home">
+          <Link href="/" className="flex items-center shrink-0" aria-label="UsteDev home">
             <TedLogo size={30} textSize={17} />
           </Link>
 
@@ -89,7 +89,7 @@ export function AppShell({
             ) : (
               <>
                 <Link href="/login" className="text-[14px] text-tx-body hover:text-tx-primary px-2 py-2 min-h-[44px] inline-flex items-center">Sign in</Link>
-                <Link href="/signup" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">Join Ustedev</Link>
+                <Link href="/signup" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">Join UsteDev</Link>
               </>
             )}
           </div>

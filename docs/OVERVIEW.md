@@ -1,9 +1,9 @@
-# Ustedev — full system overview
+# UsteDev — full system overview
 
 *Last updated: MVP pause applied (phone verification, forgot-password, and Builders are paused — see "Paused" below).*
 *Live: https://ustedev.vercel.app · Code: https://github.com/kingenious0/ustedev*
 
-## 1. What Ustedev is
+## 1. What UsteDev is
 
 A **campus-only developer community for AAMUSTED (Kumasi) student developers**. Reddit-style feed + Indie Hackers energy: students post projects and discussions, find collaborators, join topic communities, and speak anonymously in Secrets. The whole product promise: a small, dense, honest space that feels hand-made — not a noisy global platform, not a corporate SaaS template.
 

@@ -58,7 +58,7 @@ function Face({ variant }: { variant: TedVariant }) {
   );
 }
 
-/** Ted — the Ustedev mascot. One character, many moments. */
+/** Ted — the UsteDev mascot. One character, many moments. */
 export function Ted({ variant = "default", size = 40, className }: { variant?: TedVariant; size?: number; className?: string }) {
   const color = COLORS[variant];
   return (
@@ -90,7 +90,7 @@ export function TedLogo({ size = 30, textSize = 17 }: { size?: number; textSize?
     <span className="inline-flex items-center gap-[9px]">
       <Ted variant="default" size={size} />
       <span className="font-semibold tracking-[-0.02em] text-tx-strong" style={{ fontSize: textSize, lineHeight: 1 }}>
-        ustedev
+        UsteDev
       </span>
     </span>
   );

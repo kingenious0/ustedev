@@ -44,7 +44,7 @@ export default function SignupPage() {
 
   return (
     <AuthShell>
-      <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-tx-strong mt-3.5">Join Ustedev</h1>
+      <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-tx-strong mt-3.5">Join UsteDev</h1>
       <p className="text-[14.5px] text-tx-body mt-1">Campus only. Takes under a minute.</p>
 
       <form onSubmit={submit} className="flex flex-col gap-4 mt-6">

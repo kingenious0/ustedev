@@ -1,6 +1,6 @@
-# Contributing to Ustedev
+# Contributing to UsteDev
 
-Ustedev is built by AAMUSTED student developers, for AAMUSTED student developers. Beginner PRs welcome — small, focused changes merge fastest.
+UsteDev is built by AAMUSTED student developers, for AAMUSTED student developers. Beginner PRs welcome — small, focused changes merge fastest.
 
 ## Ground rules
 

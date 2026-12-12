@@ -1,4 +1,4 @@
-# Ustedev redesign — Phase 0 audit & plan
+# UsteDev redesign — Phase 0 audit & plan
 
 Status: **Phase 0 complete. No UI code changed.** Waiting for go-ahead (`next`) before Phase 1/2 work.
 Design references live in `design-reference/` (11 HTML files + README, extracted from the supplied zip).

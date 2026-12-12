@@ -26,7 +26,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Ustedev — campus developer community",
+  title: "UsteDev — campus developer community",
   description: "A campus-only developer community for AAMUSTED students. Projects, discussions, collab, and secrets.",
 };
 

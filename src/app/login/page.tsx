@@ -73,7 +73,7 @@ function LoginInner() {
 
       <p className="text-[14px] text-tx-body mt-4 text-center">
         No account?{" "}
-        <Link href="/signup" className="text-accent font-medium hover:brightness-110">Join Ustedev</Link>
+        <Link href="/signup" className="text-accent font-medium hover:brightness-110">Join UsteDev</Link>
       </p>
       <p className={authHelperCls + " mt-4 text-center"}>Locked out? Ask an admin to reset your password.</p>
     </AuthShell>
