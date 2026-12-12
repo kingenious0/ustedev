@@ -3,6 +3,7 @@ import { listSecrets, getVotesFor, listAttachmentsFor } from "@/server/repos";
 import { SecretRow } from "@/components/PostCard";
 import { EmptyState, Card } from "@/components/ui";
 import { SecretComposer } from "@/components/SecretComposer";
+import { Ted } from "@/components/Ted";
 import { RailSlot } from "@/components/RailSlot";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +18,14 @@ export default async function SecretsPage() {
 
   return (
     <div>
-      <h1 className="text-page-title text-tx-strong">Secrets</h1>
-      <p className="text-[14.5px] text-tx-body mt-1 mb-[18px]">Anonymous. Be honest, not cruel.</p>
+      <div className="flex items-center gap-3.5">
+        <Ted variant="secret" size={46} />
+        <div>
+          <h1 className="text-page-title text-tx-strong">Secrets</h1>
+          <p className="text-[14.5px] text-tx-body mt-0.5">Anonymous. Be honest, not cruel.</p>
+        </div>
+      </div>
+      <div className="mb-[18px]" />
 
       <div className="mb-[18px]">
         <SecretComposer isLoggedIn={!!viewer} />
@@ -26,7 +33,7 @@ export default async function SecretsPage() {
 
       <Card className="overflow-hidden">
         {res.rows.length === 0 ? (
-          <EmptyState title="Nothing here yet. Be the first." body="Say the honest thing. Nobody will know it was you." />
+          <EmptyState mascot="secret" title="Nothing here yet. Be the first." body="Say the honest thing. Nobody will know it was you." />
         ) : (
           res.rows.map((s) => (
             <SecretRow key={s.$id} secret={s} vote={votes.get(s.$id) ?? null} attachments={attachments.get(s.$id) ?? []} />

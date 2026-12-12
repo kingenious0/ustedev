@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { TedLogo } from "./Ted";
 
 const POINTS = [
   "Post projects and get real feedback from people who use them.",
@@ -11,10 +12,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="grid md:grid-cols-2 min-h-screen bg-canvas">
       <section className="hidden md:flex flex-col justify-between p-12 border-r border-line bg-inset" aria-hidden="true">
-        <div className="flex items-center gap-[9px]">
-          <span className="w-5 h-5 rounded-[5px] bg-accent inline-block" />
-          <span className="font-semibold text-[17px] tracking-[-0.02em] text-tx-strong">ustedev</span>
-        </div>
+        <TedLogo size={44} textSize={21} />
         <div>
           <p className="text-[34px] leading-[41px] font-semibold tracking-[-0.025em] text-tx-strong max-w-[420px]">
             The place campus devs show their work.

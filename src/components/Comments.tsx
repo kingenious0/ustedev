@@ -6,6 +6,7 @@ import { Avatar } from "./Avatar";
 import { VotePill } from "./VotePill";
 import { ReportInline } from "./ReportInline";
 import { Badge } from "./ui";
+import { Ted } from "./Ted";
 import { timeAgo } from "@/lib/format";
 
 export interface CommentNode {
@@ -231,7 +232,10 @@ export function CommentThread({
       </div>
       <div className="mt-2 divide-y divide-line">
         {tree.length === 0 && (
-          <p className="py-8 text-center text-[14px] text-tx-meta font-mono text-[12px]">Nothing here yet. Be the first.</p>
+          <div className="py-8 flex flex-col items-center gap-3">
+            <Ted variant={isSecret ? "secret" : "default"} size={46} />
+            <p className="text-center text-tx-meta font-mono text-[12px]">Nothing here yet. Be the first.</p>
+          </div>
         )}
         {tree.map((node) => (
           <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} />

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseTags } from "@/lib/format";
 import { Field, inputCls, textareaCls } from "./ui";
+import { Ted } from "./Ted";
 
 export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: string[]; isOpen: boolean }) {
   const router = useRouter();
@@ -73,7 +74,11 @@ export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: st
         <button type="submit" disabled={busy} className="bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] disabled:opacity-50 hover:brightness-110 transition duration-state">
           {busy ? "Saving..." : "Save changes"}
         </button>
-        {saved && <span className="font-mono text-[12px] text-tx-meta">Saved.</span>}
+        {saved && (
+          <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-tx-meta">
+            <Ted variant="shipped" size={20} /> Saved.
+          </span>
+        )}
       </div>
     </form>
   );

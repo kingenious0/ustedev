@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Ted } from "./Ted";
 
 export function CollabHelpButton({ postId, isLoggedIn }: { postId: string; isLoggedIn: boolean }) {
   const router = useRouter();
@@ -39,7 +40,11 @@ export function CollabHelpButton({ postId, isLoggedIn }: { postId: string; isLog
       >
         {state === "sent" ? "Request sent" : state === "sending" ? "Sending..." : "I can help"}
       </button>
-      {state === "sent" && <p className="text-[12.5px] text-tx-meta mt-2">The author got a notification with your username.</p>}
+      {state === "sent" && (
+        <p className="flex items-center gap-2 text-[12.5px] text-tx-meta mt-2">
+          <Ted variant="shipped" size={22} /> The author got a notification with your username.
+        </p>
+      )}
       {error && <p className="text-[12.5px] mt-2" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
     </div>
   );

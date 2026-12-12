@@ -51,7 +51,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </form>
 
       {nothing ? (
-        <EmptyState title={`No results for “${q}”.`} body="Try a project name, a stack like nextjs, or someone's handle." />
+        <EmptyState mascot="thinking" title={`No results for “${q}”.`} body="Try a project name, a stack like nextjs, or someone's handle." />
       ) : (
         <div className="flex flex-col gap-6">
           {posts.length > 0 && (

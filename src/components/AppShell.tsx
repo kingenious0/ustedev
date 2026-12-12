@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Avatar, avatarColor } from "./Avatar";
 import { Icon } from "./icons";
+import { TedLogo } from "./Ted";
 
 export interface ShellUser { username: string; avatar_url?: string | null; role?: string | null }
 export interface ShellCommunity { slug: string; name: string }
@@ -46,9 +47,8 @@ export function AppShell({
       {/* Header */}
       <header className="sticky top-0 z-40 h-14 border-b border-line" style={{ background: "rgba(14,14,16,.9)", backdropFilter: "blur(10px)" }}>
         <div className="h-full px-4 sm:px-6 flex items-center gap-4 sm:gap-5 max-w-shell mx-auto">
-          <Link href="/" className="flex items-center gap-[9px] shrink-0" aria-label="Ustedev home">
-            <span className="w-5 h-5 rounded-[5px] bg-accent inline-block" aria-hidden="true" />
-            <span className="font-semibold text-[17px] leading-[24px] tracking-[-0.02em] text-tx-strong">ustedev</span>
+          <Link href="/" className="flex items-center shrink-0" aria-label="Ustedev home">
+            <TedLogo size={30} textSize={17} />
           </Link>
 
           <form

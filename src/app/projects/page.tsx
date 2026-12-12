@@ -83,7 +83,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
       <Card className="overflow-hidden">
         {posts.length === 0 ? (
-          <EmptyState title="No projects here yet." body="Be the first to ship one." />
+          <EmptyState mascot={status === "shipped" ? "shipped" : "default"} title="No projects here yet." body="Be the first to ship one." />
         ) : (
           posts.map((p) => (
             <ProjectRow

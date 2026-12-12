@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Ted, type TedVariant } from "./Ted";
 
 export type BadgeVariant = "shipped" | "collab" | "secret" | "info" | "error" | "neutral";
 
@@ -103,9 +104,25 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`bg-raised rounded-btn animate-pulse motion-reduce:animate-none ${className}`} />;
 }
 
-export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  body,
+  action,
+  mascot,
+}: {
+  title: string;
+  body?: string;
+  action?: ReactNode;
+  mascot?: TedVariant | false;
+}) {
+  const variant: TedVariant = mascot === false ? "default" : mascot ?? "default";
   return (
     <div className="mx-auto max-w-[420px] text-center py-16 px-6">
+      {mascot !== false && (
+        <div className="flex justify-center mb-4">
+          <Ted variant={variant} size={58} />
+        </div>
+      )}
       <h1 className="text-[21px] font-semibold text-tx-strong tracking-[-0.01em]">{title}</h1>
       {body && <p className="text-[14px] leading-[21px] text-tx-meta mt-2">{body}</p>}
       {action && <div className="mt-5 flex justify-center gap-3">{action}</div>}

@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui";
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   return (
     <EmptyState
+      mascot="bug"
       title="We broke something. It's on us."
       body="Try again. If it keeps breaking, tell an admin what you clicked."
       action={
