@@ -1,4 +1,4 @@
-import { Client, TablesDB, Storage } from "node-appwrite";
+import { Client, TablesDB, Storage, Users } from "node-appwrite";
 import { databases } from "./generated/appwrite/index";
 import { ENDPOINT, PROJECT_ID, API_KEY } from "./generated/appwrite/constants";
 
@@ -13,6 +13,7 @@ const client = new Client()
 
 export const tablesDB = new TablesDB(client);
 export const storage = new Storage(client);
+export const usersAdmin = new Users(client);
 export const db = databases.use("ustedev_db");
 export const tables = {
   users: db.use("users"),
@@ -25,5 +26,10 @@ export const tables = {
   votes: db.use("votes"),
   reports: db.use("reports"),
   bans: db.use("bans"),
+  attachments: db.use("attachments"),
+  notifications: db.use("notifications"),
+  otpCodes: db.use("otp_codes"),
+  rateLimits: db.use("rate_limits"),
 };
+export const ATTACHMENTS_BUCKET = "attachments";
 export { ENDPOINT, PROJECT_ID };

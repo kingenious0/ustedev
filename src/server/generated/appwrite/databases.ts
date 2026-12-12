@@ -39,6 +39,10 @@ tableIdMap["ustedev_db"]["comments"] = "comments";
 tableIdMap["ustedev_db"]["votes"] = "votes";
 tableIdMap["ustedev_db"]["reports"] = "reports";
 tableIdMap["ustedev_db"]["bans"] = "bans";
+tableIdMap["ustedev_db"]["attachments"] = "attachments";
+tableIdMap["ustedev_db"]["notifications"] = "notifications";
+tableIdMap["ustedev_db"]["otp_codes"] = "otp_codes";
+tableIdMap["ustedev_db"]["rate_limits"] = "rate_limits";
 
 const tablesWithRelationships = new Set<string>();
 

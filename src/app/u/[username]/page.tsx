@@ -1,92 +1,180 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { getUserByUsername, listPosts, getCommunitiesByIds, listMemberships, findFollow, getVotesFor } from "@/server/repos";
-import { PostCard } from "@/components/PostCard";
+import {
+  getUserByUsername, listPosts, getCommunitiesByIds, listMemberships,
+  findFollow, getVotesFor, listCommentsByAuthor, getPost, getSecret, listAttachmentsFor,
+} from "@/server/repos";
+import { PostRow, ProjectRow } from "@/components/PostCard";
 import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/ToggleButtons";
 import { ProfileEditor } from "@/components/ProfileEditor";
-import { EmptyState } from "@/components/EmptyState";
+import { EmptyState, Card, Tag, Badge } from "@/components/ui";
+import { RailSlot } from "@/components/RailSlot";
+import { timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProfilePage({ params }: { params: Promise<{ username: string }> }) {
-  const { username } = await params;
+export default async function ProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ username: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const [{ username }, sp] = await Promise.all([params, searchParams]);
+  const tab = sp.tab === "projects" || sp.tab === "comments" ? sp.tab : "posts";
   const user = await getUserByUsername(username);
   if (!user) notFound();
   const viewer = await getCurrentUser();
   const isSelf = viewer?.$id === user.$id;
   const following = viewer && !isSelf ? await findFollow(viewer.$id, user.$id) : null;
 
-  const [projectsRes, membershipsRes] = await Promise.all([
+  const [allPostsRes, projectsRes, membershipsRes, commentsRes, seekingRes] = await Promise.all([
+    listPosts({ authorId: user.$id, limit: 30 }),
     listPosts({ authorId: user.$id, type: "project", limit: 30 }),
     listMemberships(user.$id),
+    tab === "comments" ? listCommentsByAuthor(user.$id) : Promise.resolve({ rows: [] as Awaited<ReturnType<typeof listCommentsByAuthor>>["rows"], total: 0 }),
+    listPosts({ authorId: user.$id, collabIntent: "seeking_team", limit: 1 }),
   ]);
-  const allPosts = await listPosts({ authorId: user.$id, limit: 1 });
   const communities = await getCommunitiesByIds(membershipsRes.rows.map((m) => m.community_id));
-  const votes = await getVotesFor(viewer?.$id ?? null, "post", projectsRes.rows.map((p) => p.$id));
+  const visiblePosts = tab === "projects" ? projectsRes.rows : tab === "posts" ? allPostsRes.rows : [];
+  const [votes, attachments] = await Promise.all([
+    getVotesFor(viewer?.$id ?? null, "post", visiblePosts.map((p) => p.$id)),
+    listAttachmentsFor("post", visiblePosts.map((p) => p.$id)),
+  ]);
+
+  // Resolve comment targets for the Comments tab
+  const commentTargets = new Map<string, string>();
+  if (tab === "comments") {
+    const targets = await Promise.all(
+      commentsRes.rows.map(async (c) => {
+        if (c.target_type === "post") {
+          const p = await getPost(c.target_id).catch(() => null);
+          return [c.$id, p ? `/post/${p.$id}` : "/"] as const;
+        }
+        return [c.$id, `/secrets/${c.target_id}`] as const;
+      }),
+    );
+    targets.forEach(([id, href]) => commentTargets.set(id, href));
+    void getSecret;
+  }
+
+  const seeking = seekingRes.rows[0];
+  const tabLink = (key: string, label: string) => (
+    <Link
+      key={key}
+      href={`/u/${user.username}?tab=${key}`}
+      aria-pressed={tab === key}
+      className={`inline-flex items-center justify-center px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${
+        tab === key ? "text-tx-strong" : "text-tx-body hover:text-tx-primary"
+      }`}
+      style={tab === key ? { background: "var(--segment-active)", borderColor: "var(--border-emphasis)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" }}
+    >
+      {label}
+    </Link>
+  );
 
   return (
     <div>
-      <div className="flex items-start gap-md flex-wrap">
-        <Avatar username={user.username} url={user.avatar_url} size={56} />
+      <Card className="p-4 flex items-start gap-4 flex-wrap">
+        <Avatar username={user.username} url={user.avatar_url} size={72} fontSize={28} />
         <div className="flex-1 min-w-[200px]">
-          <h1 className="font-headline text-headline-lg text-text-primary">{user.username}</h1>
-          <p className="font-label text-label-md text-text-meta">@{user.username}</p>
-          {user.bio && <p className="font-body text-body-md text-text-body mt-sm max-w-[480px]">{user.bio}</p>}
+          <h1 className="text-[22px] font-semibold tracking-[-0.01em] text-tx-strong leading-[28px]">{user.username}</h1>
+          <p className="font-mono text-[13px] text-tx-meta mt-0.5">
+            @{user.username}
+            {user.bio ? <span> · {user.bio}</span> : null}
+          </p>
           {user.is_open_to_collab && (
-            <span className="inline-block mt-sm border border-accent text-accent font-label text-label-sm px-sm py-1">Open to collaborate</span>
+            <span className="mt-2"><Badge variant="collab">open to collaborate</Badge></span>
           )}
-          <p className="font-label text-label-md text-text-meta mt-md">
-            {allPosts.total} {allPosts.total === 1 ? "post" : "posts"} · {user.follower_count ?? 0} followers
+          <p className="font-mono text-[12px] text-tx-meta mt-2.5">
+            {allPostsRes.total} {allPostsRes.total === 1 ? "post" : "posts"} · {projectsRes.total} {projectsRes.total === 1 ? "project" : "projects"} · {user.follower_count ?? 0} followers
           </p>
         </div>
-        <div className="shrink-0 pt-1">
+        <div className="shrink-0 flex flex-col items-end gap-2">
           {viewer && !isSelf && <FollowButton followeeId={user.$id} initialFollowing={!!following} />}
-          {!viewer && <Link href="/login" className="font-label text-label-md text-accent hover:text-text-primary transition-colors duration-state-change ease-state-change">Follow</Link>}
+          {!viewer && <Link href="/login" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-4 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">Follow</Link>}
+          {isSelf && (
+            <a href="#edit" className="inline-flex items-center justify-center px-3 py-[5px] rounded-btn border border-line-input text-[13.5px] text-tx-body hover:text-tx-primary min-h-[36px] transition-colors duration-state">
+              Edit profile
+            </a>
+          )}
         </div>
+      </Card>
+
+      <div className="flex items-center gap-2 mt-4 mb-3 flex-wrap">
+        {tabLink("posts", "Posts")}
+        {tabLink("projects", "Projects")}
+        {tabLink("comments", "Comments")}
       </div>
 
-      <div className="grid md:grid-cols-[1fr_220px] gap-xl mt-xl">
-        <div>
-          <h2 className="font-label text-label-sm text-text-faint">Projects</h2>
-          <div className="mt-sm">
-            {projectsRes.rows.length === 0 ? (
-              <EmptyState title="No projects yet." body={isSelf ? "Ship something, then post it." : undefined} />
-            ) : (
-              projectsRes.rows.map((p) => (
-                <PostCard key={p.$id} post={p} author={user} community={p.community_id ? communities.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} showStatus upvoteOnly />
-              ))
-            )}
-          </div>
-        </div>
-        <aside className="flex flex-col gap-xl">
-          <div>
-            <h3 className="font-label text-label-sm text-text-faint">Skills</h3>
-            {user.skills && user.skills.length > 0 ? (
-              <p className="font-label text-label-md text-text-secondary mt-sm leading-[20px]">{user.skills.join(" · ")}</p>
-            ) : (
-              <p className="font-label text-label-md text-text-faint mt-sm">none listed</p>
-            )}
-          </div>
-          <div>
-            <h3 className="font-label text-label-sm text-text-faint">Communities</h3>
-            {communities.size > 0 ? (
-              <div className="flex flex-col gap-xs mt-sm">
-                {[...communities.values()].map((c) => (
-                  <Link key={c.$id} href={`/c/${c.slug}`} className="font-label text-label-md text-text-secondary hover:text-accent transition-colors duration-state-change ease-state-change">c/{c.slug}</Link>
-                ))}
-              </div>
-            ) : (
-              <p className="font-label text-label-md text-text-faint mt-sm">none joined</p>
-            )}
-          </div>
-        </aside>
-      </div>
-
-      {isSelf && (
-        <ProfileEditor bio={user.bio ?? ""} skills={user.skills ?? []} isOpen={!!user.is_open_to_collab} />
+      {tab === "comments" ? (
+        <Card className="overflow-hidden divide-y divide-line">
+          {commentsRes.rows.length === 0 ? (
+            <EmptyState title="No comments yet." />
+          ) : (
+            commentsRes.rows.map((c) => (
+              <Link key={c.$id} href={commentTargets.get(c.$id) ?? "/"} className="block px-4 py-3.5 hover:bg-row-hover transition-colors duration-state">
+                <span className="block font-mono text-[12px] text-tx-meta">
+                  {c.is_anonymous ? "Anon" : `@${user.username}`} · {timeAgo(c.$createdAt)} · {c.target_type === "secret" ? "on a secret" : "on a post"}
+                </span>
+                <span className="block text-[14.5px] leading-[22px] text-tx-reading mt-1 line-clamp-2">{c.body}</span>
+              </Link>
+            ))
+          )}
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          {visiblePosts.length === 0 ? (
+            <EmptyState title={tab === "projects" ? "No projects yet." : "No posts yet."} body={isSelf ? "Ship something, then post it." : undefined} />
+          ) : (
+            visiblePosts.map((p) =>
+              p.type === "project" ? (
+                <ProjectRow key={p.$id} post={p} author={user} community={p.community_id ? communities.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} />
+              ) : (
+                <PostRow key={p.$id} post={p} author={user} community={p.community_id ? communities.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} />
+              ),
+            )
+          )}
+        </Card>
       )}
+
+      <RailSlot>
+        {(user.is_open_to_collab || seeking) && (
+          <Card className="p-4">
+            <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Looking for</h2>
+            <p className="text-[14px] leading-[21px] text-tx-body">
+              {seeking?.looking_for ? seeking.looking_for : "Open to collaborate — check the projects for what needs a second pair of hands."}
+            </p>
+            {seeking && (
+              <Link href={`/post/${seeking.$id}`} className="mt-3 inline-flex items-center text-[13.5px] text-accent min-h-[44px] hover:brightness-110">See the post →</Link>
+            )}
+          </Card>
+        )}
+        <Card className="p-4">
+          <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Stack</h2>
+          {user.skills && user.skills.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">{user.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>
+          ) : (
+            <p className="text-[13.5px] text-tx-meta">No skills listed yet.</p>
+          )}
+        </Card>
+        <Card className="p-4">
+          <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Communities</h2>
+          {communities.size > 0 ? (
+            <div className="flex flex-col gap-1">
+              {[...communities.values()].map((c) => (
+                <Link key={c.$id} href={`/c/${c.slug}`} className="text-[14px] text-tx-body hover:text-accent transition-colors duration-state min-h-[36px] inline-flex items-center">c/{c.slug}</Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[13.5px] text-tx-meta">None joined yet.</p>
+          )}
+        </Card>
+      </RailSlot>
+
+      {isSelf && <ProfileEditor bio={user.bio ?? ""} skills={user.skills ?? []} isOpen={!!user.is_open_to_collab} />}
     </div>
   );
 }

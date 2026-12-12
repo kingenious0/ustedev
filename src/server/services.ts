@@ -1,13 +1,13 @@
 import { ID } from "node-appwrite";
-import { tables, tablesDB, DB_ID, storage, AVATARS_BUCKET, AVATAR_BASE, PROJECT_ID } from "./appwrite";
+import { tables, tablesDB, DB_ID, storage, AVATARS_BUCKET, AVATAR_BASE, PROJECT_ID, ATTACHMENTS_BUCKET } from "./appwrite";
 import { HttpError } from "./auth";
 import {
   findVote, getPost, getSecret, getComment, getReport,
-  findMembership, findFollow, getCommunityBySlug, getUserById,
+  findMembership, findFollow, getCommunityBySlug, getUserById, getUserByUsername, getAttachment,
 } from "./repos";
+import { sniffMime } from "./sniff";
+import { ATTACHMENT_CONFIG } from "@/lib/attachment-config";
 import type { Users } from "./generated/appwrite/types";
-
-type Votes = Awaited<ReturnType<typeof findVote>>;
 
 async function adjustColumn(tableId: string, rowId: string, column: string, delta: number) {
   if (delta === 0) return;
@@ -17,8 +17,23 @@ async function adjustColumn(tableId: string, rowId: string, column: string, delt
 }
 async function adjustScore(targetType: string, targetId: string, delta: number) {
   try {
-    await adjustColumn(targetType === "post" ? "posts" : "secrets", targetId, "upvotes", delta);
+    if (targetType === "comment") await adjustColumn("comments", targetId, "score", delta);
+    else await adjustColumn(targetType === "post" ? "posts" : "secrets", targetId, "upvotes", delta);
   } catch { /* drift is repaired by reconcile script */ }
+}
+
+export async function notify(
+  recipientId: string, actorId: string,
+  type: "reply" | "mention" | "collab_request" | "milestone" | "secret_reply" | "follow",
+  targetType: string, targetId: string, preview: string,
+) {
+  if (!recipientId) return;
+  try {
+    await tables.notifications.create({
+      recipient_id: recipientId, actor_id: actorId, type: type as never,
+      target_type: targetType, target_id: targetId, preview: preview.slice(0, 500), is_read: false,
+    } as never);
+  } catch { /* notifications are best-effort */ }
 }
 async function adjustCount(tableId: string, rowId: string, column: string, delta: number) {
   try {
@@ -27,7 +42,7 @@ async function adjustCount(tableId: string, rowId: string, column: string, delta
 }
 
 export async function castVote(
-  user: Users, targetType: "post" | "secret", targetId: string,
+  user: Users, targetType: "post" | "secret" | "comment", targetId: string,
   rawValue: 1 | -1, allowDownvote = true,
 ): Promise<{ score: number; vote: number | null }> {
   const value = rawValue === -1 && !allowDownvote ? 1 : rawValue;
@@ -51,8 +66,9 @@ export async function castVote(
     vote = value;
   }
   await adjustScore(targetType, targetId, delta);
-  const doc = targetType === "post" ? await getPost(targetId) : await getSecret(targetId);
-  return { score: doc?.upvotes ?? 0, vote };
+  const doc = targetType === "post" ? await getPost(targetId) : targetType === "secret" ? await getSecret(targetId) : await getComment(targetId);
+  const score = targetType === "comment" ? ((doc as { score?: number } | null)?.score ?? 0) : ((doc as { upvotes?: number } | null)?.upvotes ?? 0);
+  return { score, vote };
 }
 
 export async function toggleCommunityMembership(user: Users, communityId: string): Promise<boolean> {
@@ -77,6 +93,7 @@ export async function toggleFollow(user: Users, followeeId: string): Promise<boo
   }
   await tables.follows.create({ follower_id: user.$id, followee_id: followeeId } as never);
   await adjustCount("users", followeeId, "follower_count", 1);
+  await notify(followeeId, user.$id, "follow", "user", user.$id, `@${user.username} followed you`);
   return true;
 }
 
@@ -90,9 +107,99 @@ export async function createCommentRecord(
     body,
     is_anonymous: targetType === "secret",
     parent_id: parentId,
+    score: 0,
   } as never);
   await adjustCount(targetType === "post" ? "posts" : "secrets", targetId, "comment_count", 1);
+
+  // notifications (best-effort, de-duped per recipient)
+  const notified = new Set<string>();
+  const send = async (recipientId: string, type: Parameters<typeof notify>[2], actorId: string) => {
+    if (!recipientId || recipientId === user.$id || notified.has(recipientId)) return;
+    notified.add(recipientId);
+    await notify(recipientId, targetType === "secret" ? "" : actorId, type, targetType, targetId, body);
+  };
+  if (targetType === "secret") {
+    const secret = await getSecret(targetId);
+    if (parentId) {
+      const parent = await getComment(parentId);
+      await send(parent?.author_id ?? "", "secret_reply", "");
+    }
+    await send(secret?.author_id ?? "", "secret_reply", "");
+  } else {
+    if (parentId) {
+      const parent = await getComment(parentId);
+      await send(parent?.author_id ?? "", "reply", user.$id);
+    }
+    const post = await getPost(targetId);
+    await send(post?.author_id ?? "", "reply", user.$id);
+    const mentions = [...new Set([...body.matchAll(/@([a-z0-9_]{3,20})/gi)].map((m) => m[1].toLowerCase()))];
+    for (const name of mentions) {
+      const mentioned = await getUserByUsername(name).catch(() => null);
+      if (mentioned) await send(mentioned.$id, "mention", user.$id);
+    }
+  }
   return comment;
+}
+
+export async function sendCollabRequest(user: Users, postId: string) {
+  const post = await getPost(postId);
+  if (!post || post.is_removed) throw new HttpError(404, "That post doesn't exist.");
+  if (post.author_id === user.$id) throw new HttpError(400, "That's your own post.");
+  await notify(post.author_id, user.$id, "collab_request", "post", post.$id, post.title);
+}
+
+export async function uploadAttachment(user: Users, file: File, opts: { secret: boolean }) {
+  const raw = Buffer.from(await file.arrayBuffer());
+  if (raw.length === 0) throw new HttpError(400, "That file is empty.");
+  if (raw.length > ATTACHMENT_CONFIG.maxBytesPerFile) throw new HttpError(400, "Files must be 10 MB or smaller.");
+  const mime = sniffMime(raw);
+  if (!mime) throw new HttpError(400, "Unsupported file type.");
+  const isImage = (ATTACHMENT_CONFIG.imageMimeTypes as readonly string[]).includes(mime);
+  const isFile = (ATTACHMENT_CONFIG.fileMimeTypes as readonly string[]).includes(mime);
+  if (!isImage && !isFile) throw new HttpError(400, "Unsupported file type.");
+  if (opts.secret && !isImage) throw new HttpError(400, "Secrets accept images only.");
+
+  let data: Buffer = raw;
+  let outMime = mime;
+  let outName = file.name || "attachment";
+  if (opts.secret && isImage) {
+    // Re-encode: strips EXIF/location metadata before storage.
+    const sharp = (await import("sharp")).default;
+    data = await sharp(raw).rotate().jpeg({ quality: 82 }).toBuffer();
+    outMime = "image/jpeg";
+    outName = outName.replace(/\.[^.]+$/, "") + ".jpg";
+  }
+  const created = await storage.createFile({
+    bucketId: ATTACHMENTS_BUCKET,
+    fileId: ID.unique(),
+    file: new File([new Uint8Array(data)], outName, { type: outMime }),
+  });
+  const row = await tables.attachments.create({
+    file_id: created.$id, target_id: "", target_type: null, name: outName,
+    mime: outMime, size: data.length, kind: isImage ? ("image" as never) : ("file" as never),
+    uploader_id: user.$id,
+  } as never);
+  return row;
+}
+
+export async function linkAttachments(user: Users, targetType: "post" | "secret", targetId: string, ids: string[]) {
+  if (ids.length === 0) return;
+  if (ids.length > ATTACHMENT_CONFIG.maxFilesPerPost) throw new HttpError(400, `Up to ${ATTACHMENT_CONFIG.maxFilesPerPost} attachments per post.`);
+  for (const id of ids) {
+    const row = await getAttachment(id);
+    if (!row || row.uploader_id !== user.$id) throw new HttpError(400, "An attachment doesn't belong to you.");
+    if (row.target_id) throw new HttpError(400, "That attachment is already in use.");
+    if (targetType === "secret" && row.kind !== "image") throw new HttpError(400, "Secrets accept images only.");
+    await tables.attachments.update(row.$id, { target_id: targetId, target_type: targetType as never } as never);
+  }
+}
+
+export async function deleteUnlinkedAttachment(user: Users, id: string) {
+  const row = await getAttachment(id);
+  if (!row || row.uploader_id !== user.$id) throw new HttpError(404, "Attachment not found.");
+  if (row.target_id) throw new HttpError(400, "That attachment is already posted.");
+  await tables.attachments.delete(row.$id);
+  await storage.deleteFile({ bucketId: ATTACHMENTS_BUCKET, fileId: row.file_id }).catch(() => undefined);
 }
 
 export async function resolveCommunityId(slug: string): Promise<string> {
@@ -148,8 +255,9 @@ export async function moderateReport(admin: Users, reportId: string, action: "di
 }
 
 export async function uploadAvatar(user: Users, file: File): Promise<string> {
+  const sniffed = sniffMime(Buffer.from(await file.slice(0, 16).arrayBuffer()));
   const allowed = ["image/png", "image/jpeg", "image/webp"];
-  if (!allowed.includes(file.type)) throw new HttpError(400, "Use a PNG, JPG, or WebP image.");
+  if (!sniffed || !allowed.includes(sniffed)) throw new HttpError(400, "Use a PNG, JPG, or WebP image.");
   if (file.size > 2 * 1024 * 1024) throw new HttpError(400, "Image must be under 2 MB.");
   const prevFileId = user.avatar_file_id ?? "";
   const created = await storage.createFile({

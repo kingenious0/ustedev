@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>Ustedev — profile</title></head><body>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e0e10;color:#a1a1a6;font:15px/1.55 Geist,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}a:hover{color:#f2f2f3}
+.m{font-family:"Geist Mono",ui-monospace,monospace}
+.hd{position:sticky;top:0;height:56px;display:flex;align-items:center;gap:20px;padding:0 24px;background:rgba(14,14,16,.9);backdrop-filter:blur(10px);border-bottom:1px solid #222226;z-index:5}
+.logo{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;color:#f2f2f3;letter-spacing:-.02em;width:196px}
+.mk{width:20px;height:20px;border-radius:5px;background:#f0b43c}
+.sr{flex:1;max-width:460px;margin:0 auto;height:36px;background:#161619;border:1px solid #26262a;border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#85858c;font-size:14px}
+.sr kbd{font:12px "Geist Mono",monospace;border:1px solid #2e2e33;border-radius:4px;padding:0 6px}
+.btn{background:#f0b43c;color:#17130a;font-weight:600;font-size:14px;padding:8px 16px;border-radius:8px}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:#0e0e10;flex:none}
+.wrap{display:grid;gap:32px;margin:0 auto;padding:24px}
+.nv a{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:8px;font-size:14.5px}
+.nv a.on{background:#1a1a1d;color:#f2f2f3;font-weight:500}.nv a:hover{background:#151518}
+.lb{font:500 12px "Geist Mono",monospace;letter-spacing:.04em;color:#85858c;padding:18px 12px 6px}
+.sq{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:10px}
+.cd{background:#121214;border:1px solid #222226;border-radius:12px}
+.pad{padding:16px}
+.ch{font-weight:600;color:#f2f2f3;font-size:14px;margin-bottom:12px}
+.po{display:flex;gap:14px;padding:18px 18px 14px 14px;border-bottom:1px solid #1d1d20}.po:last-child{border:0}.po:hover{background:#141417}
+.vt{display:flex;flex-direction:column;align-items:center;gap:1px;width:40px;background:#19191c;border-radius:8px;padding:5px 0;font:500 13px "Geist Mono",monospace;color:#d4d4d8;height:fit-content;flex:none}
+.vt svg{width:16px;height:16px;stroke:#85858c;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#85858c}
+.tt{font-size:17px;font-weight:600;color:#f2f2f3;letter-spacing:-.012em;line-height:1.35;margin:7px 0 4px}
+.ex{font-size:14.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.bd{font:500 12px "Geist Mono",monospace;padding:2px 8px;border-radius:5px;border:1px solid}
+.b1{color:#5fd3a4;background:#0f2a21;border-color:#1d4a3a}.b2{color:#f0b43c;background:#2a2110;border-color:#4a3a14}.b3{color:#c4a8ff;background:#1f1830;border-color:#3a2d5c}.b4{color:#7cb4ff;background:#121f33;border-color:#243c5e}
+.tg{font:12px "Geist Mono",monospace;color:#9a9aa1;background:#17171a;padding:2px 8px;border-radius:5px}
+.ac{display:flex;gap:20px;align-items:center;font-size:13px;color:#85858c;margin-top:12px}
+.ac span{display:flex;gap:6px;align-items:center}.ac svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round}
+.th{width:132px;height:88px;border-radius:8px;background:#17171a;border:1px solid #26262a;flex:none;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
+.th i{display:block;height:6px;border-radius:3px;background:#2a2a2f}
+.h1{font-size:28px;line-height:1.25;letter-spacing:-.02em;color:#f5f5f6;font-weight:600;margin:12px 0}
+.row{display:flex;align-items:center;gap:10px}
+</style>
+<style>.in{min-height:40px;box-sizing:border-box;border:1px solid #26262a;background:#0e0e10;border-radius:8px;display:flex;align-items:center;padding:0 14px;color:#85858c}.chip{padding:5px 12px;border-radius:8px;border:1px solid #26262a;font-size:13.5px}.chip.on{background:#232327;color:#f2f2f3;border-color:#34343a}.dot{width:8px;height:8px;border-radius:50%;background:#f0b43c;flex:none}.tl{width:48px;height:48px;border-radius:10px;display:grid;place-items:center;font-weight:600;font-size:18px;color:#0e0e10;flex:none}.lbl{font-size:13px;color:#c4c4c9;font-weight:500;margin:16px 0 6px}</style>
+<header class="hd"><div class="logo"><span class="mk"></span>ustedev</div><div class="sr"><span>Search posts, projects, people</span><kbd>/</kbd></div><a class="btn" href="#">New post</a><div class="av" style="background:#f0b43c">Y</div></header><div class="wrap" style="grid-template-columns:196px minmax(0,1fr) 300px;max-width:1180px"><aside><nav class="nv"><a href="#">Feed</a><a href="#">Projects</a><a href="#">Communities</a><a href="#">Secrets</a><a href="#">Collab board</a></nav><div class="lb">communities</div><nav class="nv"><a href="#"><span><i class="sq" style="background:#7cb4ff"></i>c/webdev</span></a><a href="#"><span><i class="sq" style="background:#5fd3a4"></i>c/mobile</span></a><a href="#"><span><i class="sq" style="background:#f0b43c"></i>c/backend</span></a><a href="#"><span><i class="sq" style="background:#c4a8ff"></i>c/ai</span></a><a href="#"><span><i class="sq" style="background:#f08a7c"></i>c/gamedev</span></a></nav></aside><main>
+<div class="cd pad row" style="gap:18px;margin-bottom:18px"><div class="av" style="background:#7cb4ff;width:72px;height:72px;font-size:28px">K</div><div style="flex:1"><div style="font-size:22px;font-weight:600;color:#f5f5f6">kwame</div><div class="m" style="font-size:13px;color:#85858c">@kwame · Computer Science, level 300</div><div style="margin-top:6px;font-size:14.5px">Mostly web, a little embedded. Building things the campus actually uses.</div></div><span class="chip">Edit profile</span></div>
+<div class="row" style="gap:8px;margin-bottom:12px"><span class="chip on">Posts</span><span class="chip">Projects</span><span class="chip">Comments</span></div><div class="cd">
+<article class="po"><div class="vt"><svg viewBox="0 0 16 16"><path d="M3 10l5-5 5 5"/></svg>128<svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg></div><div style="flex:1"><div class="mt"><span class="bd b1">shipped</span><b style="color:#c4c4c9;font-weight:500">c/webdev</b><span>2h</span></div><div class="tt">Campus shuttle live tracker, Next.js + Supabase Realtime</div><div class="ac"><span><svg viewBox="0 0 16 16"><path d="M2 3h12v8H7l-3 3v-3H2z"/></svg> 24 comments</span><span>Share</span></div></div></article>
+<article class="po"><div class="vt"><svg viewBox="0 0 16 16"><path d="M3 10l5-5 5 5"/></svg>54<svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg></div><div style="flex:1"><div class="mt"><span class="bd b4">discussion</span><b style="color:#c4c4c9;font-weight:500">c/backend</b><span>4d</span></div><div class="tt">Free-tier limits worth knowing before exam week</div><div class="ac"><span><svg viewBox="0 0 16 16"><path d="M2 3h12v8H7l-3 3v-3H2z"/></svg> 19 comments</span><span>Share</span></div></div></article>
+<article class="po"><div class="vt"><svg viewBox="0 0 16 16"><path d="M3 10l5-5 5 5"/></svg>36<svg viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg></div><div style="flex:1"><div class="mt"><span class="bd b1">shipped</span><b style="color:#c4c4c9;font-weight:500">c/mobile</b><span>2w</span></div><div class="tt">Bus stop reminder PWA, built over a weekend</div><div class="ac"><span><svg viewBox="0 0 16 16"><path d="M2 3h12v8H7l-3 3v-3H2z"/></svg> 8 comments</span><span>Share</span></div></div></article></div></main>
+<aside style="display:flex;flex-direction:column;gap:16px"><div class="cd pad"><div class="ch">Looking for</div><div style="font-size:14px;margin-bottom:14px">Mobile dev (Expo / React Native) for the shuttle tracker.</div><div class="btn" style="text-align:center">Message kwame</div></div><div class="cd pad"><div class="ch">Stack</div><div class="row" style="flex-wrap:wrap;gap:6px"><span class="tg">nextjs</span><span class="tg">supabase</span><span class="tg">typescript</span><span class="tg">arduino</span></div></div></aside>
+</div>
+</body></html>

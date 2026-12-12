@@ -3,40 +3,52 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseTags } from "@/lib/format";
+import { AttachmentPicker, uploadAttachments } from "./AttachmentPicker";
+import { Field, inputCls, textareaCls } from "./ui";
+import { Icon } from "./icons";
 
-type Tab = "project" | "discussion" | "secret";
+type Tab = "text" | "link" | "project" | "secret";
 
-const inputCls = "w-full bg-transparent border-0 border-b border-border-hairline focus:border-accent focus:ring-0 focus:outline-none py-2.5 px-0 text-[13px] leading-[20px] text-text-primary placeholder:text-text-faint transition-colors duration-state-change ease-state-change";
-const labelCls = "block font-label text-label-md tracking-wide text-text-meta mb-1";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "text", label: "Text" },
+  { key: "link", label: "Link" },
+  { key: "project", label: "Project" },
+];
 
-export function SubmitForm({ communities, initialTab, initialTitle = "" }: { communities: { slug: string; name: string }[]; initialTab: Tab; initialTitle?: string }) {
+export function SubmitForm({
+  communities,
+  initialTab,
+  initialTitle = "",
+}: {
+  communities: { slug: string; name: string }[];
+  initialTab: Tab;
+  initialTitle?: string;
+}) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [community, setCommunity] = useState(communities[0]?.slug ?? "");
   const [title, setTitle] = useState(initialTitle);
   const [body, setBody] = useState("");
-  const [community, setCommunity] = useState("");
-  const [techStack, setTechStack] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [tags, setTags] = useState("");
   const [repoUrl, setRepoUrl] = useState("");
   const [liveUrl, setLiveUrl] = useState("");
   const [lookingFor, setLookingFor] = useState("");
   const [status, setStatus] = useState("shipped");
   const [intent, setIntent] = useState("none");
   const [openCollab, setOpenCollab] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
-  const communityValid = useMemo(
-    () => !community.trim() || communities.some((c) => c.slug === community.trim().replace(/^c\//, "").toLowerCase()),
-    [community, communities],
-  );
 
   const valid = useMemo(() => {
     if (tab === "secret") return body.trim().length > 0;
     if (!title.trim()) return false;
+    if (tab === "text" && !body.trim()) return false;
+    if (tab === "link" && (!/^https?:\/\//i.test(linkUrl.trim()) || !body.trim())) return false;
     if (tab === "project" && !repoUrl.trim()) return false;
-    if (community.trim() && !communityValid) return false;
     return true;
-  }, [tab, title, body, repoUrl, community, communityValid]);
+  }, [tab, title, body, linkUrl, repoUrl]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,10 +57,11 @@ export function SubmitForm({ communities, initialTab, initialTitle = "" }: { com
     setError("");
     try {
       if (tab === "secret") {
+        const attachment_ids = await uploadAttachments(files, true);
         const res = await fetch("/api/secrets", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ body: body.trim() }),
+          body: JSON.stringify({ body: body.trim(), attachment_ids }),
         });
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) { router.push("/login"); return; }
@@ -57,21 +70,24 @@ export function SubmitForm({ communities, initialTab, initialTitle = "" }: { com
         router.refresh();
         return;
       }
+      const attachment_ids = await uploadAttachments(files, false);
       const res = await fetch("/api/posts", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          type: tab,
+          type: tab === "project" ? "project" : "discussion",
           title: title.trim(),
           body: body.trim(),
-          community_slug: community.trim().replace(/^c\//, "").toLowerCase(),
-          tech_stack: parseTags(techStack),
-          repo_url: repoUrl.trim(),
-          live_url: liveUrl.trim(),
+          community_slug: community,
+          tech_stack: parseTags(tags),
+          repo_url: tab === "project" ? repoUrl.trim() : "",
+          live_url: tab === "project" ? liveUrl.trim() : "",
+          link_url: tab === "link" ? linkUrl.trim() : "",
           looking_for: lookingFor.trim(),
           collab_intent: intent,
           is_open_to_collab: openCollab,
           status: tab === "project" ? status : null,
+          attachment_ids,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -79,138 +95,157 @@ export function SubmitForm({ communities, initialTab, initialTitle = "" }: { com
       if (!res.ok) { setError(data.error || "Could not post that."); return; }
       router.push(data.id ? `/post/${data.id}` : "/");
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not post that.");
     } finally {
       setBusy(false);
     }
   }
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: "project", label: "Project" },
-    { key: "discussion", label: "Discussion" },
-    { key: "secret", label: "Secret" },
-  ];
+  const chipCls = (active: boolean) =>
+    `inline-flex items-center justify-center px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${
+      active ? "text-tx-strong" : "text-tx-body hover:text-tx-primary"
+    }`;
+  const chipStyle = (active: boolean) =>
+    active ? { background: "var(--segment-active)", borderColor: "var(--border-emphasis)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-xl">
-      <div className="flex items-center gap-lg border-b border-border-hairline">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={`relative font-label text-label-md py-2 transition-colors duration-state-change ease-state-change ${
-              tab === t.key ? "text-text-primary after:absolute after:left-0 after:right-0 after:-bottom-px after:h-[2px] after:bg-accent" : "text-text-meta hover:text-accent"
-            }`}
-          >
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Post type">
+        {TABS.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={chipCls(tab === t.key)} style={chipStyle(tab === t.key)}>
             {t.label}
           </button>
         ))}
       </div>
 
       {tab === "secret" && (
-        <div className="border border-accent px-md py-md">
-          <p className="text-accent text-[13px] leading-[20px]">Posting anonymously. Admins can still see this. You can&apos;t edit it after posting.</p>
+        <div className="border border-line-emphasis rounded-card px-4 py-3.5 bg-inset">
+          <p className="text-tx-primary text-[14px] leading-[21px]">
+            Posting anonymously. Admins can still see this. Location data is removed from images. You can&apos;t edit it after posting.
+          </p>
         </div>
       )}
 
       {tab !== "secret" && (
         <>
-          <div>
-            <label className={labelCls} htmlFor="f-title">Title</label>
-            <input id="f-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="what did you build or want to discuss?" className={inputCls} maxLength={256} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="f-body">Body</label>
-            <textarea id="f-body" value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="write it plain. links are fine." className={`${inputCls} resize-y`} />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="f-community">Community</label>
-            <div className="flex items-center border-b border-border-hairline focus-within:border-accent transition-colors duration-state-change ease-state-change">
-              <span className="font-label text-[13px] text-text-meta select-none pr-[2px]">c/</span>
-              <input
-                id="f-community"
-                value={community}
-                onChange={(e) => setCommunity(e.target.value)}
-                placeholder="webdev"
-                list="community-options"
-                className="flex-1 bg-transparent border-0 focus:ring-0 focus:outline-none py-2.5 px-0 text-[13px] leading-[20px] text-text-primary placeholder:text-text-faint"
-              />
-            </div>
-            <datalist id="community-options">
-              {communities.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-            </datalist>
-            {community.trim() && !communityValid && <p className="font-label text-label-md text-danger mt-sm">That community doesn&apos;t exist.</p>}
-          </div>
+          <Field label="Community" htmlFor="f-community">
+            <select id="f-community" value={community} onChange={(e) => setCommunity(e.target.value)} className={inputCls} aria-label="Community">
+              <option value="">No community</option>
+              {communities.map((c) => (
+                <option key={c.slug} value={c.slug}>c/{c.slug}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Title" htmlFor="f-title">
+            <input id="f-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What are you working on?" maxLength={256} className={`${inputCls} !text-[17px] font-medium`} />
+          </Field>
+
+          {tab === "link" && (
+            <Field label="Link URL" htmlFor="f-link" helper="Where this post points. The body says why it matters.">
+              <input id="f-link" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." inputMode="url" className={inputCls} />
+            </Field>
+          )}
+
+          <Field label="Body" htmlFor="f-body" helper="Plain text. Code blocks work best pasted as-is.">
+            <textarea id="f-body" value={body} onChange={(e) => setBody(e.target.value)} rows={7} placeholder="Write something. Say what it does, what's working, and exactly what you need." className={`${textareaCls} min-h-[180px]`} />
+          </Field>
         </>
       )}
 
       {tab === "secret" && (
-        <div>
-          <label className={labelCls} htmlFor="f-secret">Secret</label>
-          <textarea id="f-secret" value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="say the honest thing." className={`${inputCls} resize-y`} maxLength={4000} />
-          <p className="font-label text-label-sm text-text-faint mt-sm">Anonymous to everyone but admins. Be honest, not cruel.</p>
+        <Field label="Secret" htmlFor="f-secret" helper="Anonymous to everyone but admins. Be honest, not cruel.">
+          <textarea id="f-secret" value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="Say it. Nobody will know it was you." maxLength={4000} className={`${textareaCls} min-h-[150px]`} />
+        </Field>
+      )}
+
+      <div>
+        <span className="block text-[13px] font-medium text-tx-primary mb-1.5" id="attachments-label">
+          Attachments
+        </span>
+        <div aria-labelledby="attachments-label">
+          <AttachmentPicker secret={tab === "secret"} onChange={setFiles} />
         </div>
+      </div>
+
+      {tab !== "secret" && tab !== "project" && (
+        <Field label="Tags" htmlFor="f-tags" helper="Separate with commas.">
+          <input id="f-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="nextjs, supabase" className={inputCls} />
+        </Field>
       )}
 
       {tab === "project" && (
         <>
-          <div>
-            <label className={labelCls} htmlFor="f-tech">Tech stack</label>
-            <input id="f-tech" value={techStack} onChange={(e) => setTechStack(e.target.value)} placeholder="next.js, tailwind, appwrite" className={inputCls} />
-            <p className="font-label text-label-sm text-text-faint mt-sm">Separate with commas.</p>
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="f-repo">Repo URL</label>
-            <input id="f-repo" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://github.com/you/project" className={inputCls} inputMode="url" />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="f-live">Live URL <span className="text-text-faint">(optional)</span></label>
-            <input id="f-live" value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://..." className={inputCls} inputMode="url" />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="f-looking">Looking for</label>
+          <Field label="Tech stack" htmlFor="f-tech" helper="Separate with commas.">
+            <input id="f-tech" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="next.js, tailwind, appwrite" className={inputCls} />
+          </Field>
+          <Field label="Repo URL" htmlFor="f-repo">
+            <input id="f-repo" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://github.com/you/project" inputMode="url" className={inputCls} />
+          </Field>
+          <Field label="Live URL (optional)" htmlFor="f-live">
+            <input id="f-live" value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://..." inputMode="url" className={inputCls} />
+          </Field>
+          <Field label="Looking for" htmlFor="f-looking" helper="Shown on the collab board.">
             <input id="f-looking" value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} placeholder="React Native, iOS" className={inputCls} />
-          </div>
-          <div className="flex items-center gap-xl flex-wrap">
-            <div>
-              <label className={labelCls} htmlFor="f-status">Status</label>
-              <select id="f-status" value={status} onChange={(e) => setStatus(e.target.value)} className="bg-canvas border-0 border-b border-border-hairline focus:border-accent focus:ring-0 focus:outline-none py-2 px-0 text-[13px] text-text-primary">
+          </Field>
+          <div className="flex items-end gap-5 flex-wrap">
+            <Field label="Status" htmlFor="f-status">
+              <select id="f-status" value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputCls} w-[180px]`}>
                 <option value="shipped">Shipped</option>
                 <option value="in_progress">In progress</option>
                 <option value="abandoned">Abandoned</option>
               </select>
-            </div>
-            <div>
-              <label className={labelCls} htmlFor="f-intent">Collab intent</label>
-              <select id="f-intent" value={intent} onChange={(e) => setIntent(e.target.value)} className="bg-canvas border-0 border-b border-border-hairline focus:border-accent focus:ring-0 focus:outline-none py-2 px-0 text-[13px] text-text-primary">
+            </Field>
+            <Field label="Collab intent" htmlFor="f-intent">
+              <select id="f-intent" value={intent} onChange={(e) => setIntent(e.target.value)} className={`${inputCls} w-[220px]`}>
                 <option value="none">None</option>
                 <option value="seeking_teammates">Looking for teammates</option>
                 <option value="seeking_team">Looking to join</option>
               </select>
-            </div>
+            </Field>
           </div>
-          <label className="flex items-center gap-sm cursor-pointer w-fit">
-            <input type="checkbox" checked={openCollab} onChange={(e) => setOpenCollab(e.target.checked)} className="accent-[#e8b44a] w-4 h-4 bg-transparent border-border-hairline" />
-            <span className="font-label text-label-md text-text-secondary">Open to collab</span>
-          </label>
         </>
       )}
 
-      {tab === "discussion" && (
-        <div>
-          <label className={labelCls} htmlFor="f-intent2">Collab intent</label>
-          <select id="f-intent2" value={intent} onChange={(e) => setIntent(e.target.value)} className="bg-canvas border-0 border-b border-border-hairline focus:border-accent focus:ring-0 focus:outline-none py-2 px-0 text-[13px] text-text-primary">
-            <option value="none">None</option>
-            <option value="seeking_teammates">Looking for teammates</option>
-            <option value="seeking_team">Looking to join</option>
-          </select>
-          <input value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} placeholder="Looking for (optional) — e.g. a designer" className={`${inputCls} mt-md`} />
+      {tab === "text" && (
+        <div className="max-w-[320px]">
+          <Field label="Collab intent" htmlFor="f-intent2">
+            <select id="f-intent2" value={intent} onChange={(e) => setIntent(e.target.value)} className={inputCls}>
+              <option value="none">None</option>
+              <option value="seeking_teammates">Looking for teammates</option>
+              <option value="seeking_team">Looking to join</option>
+            </select>
+          </Field>
+          {intent !== "none" && (
+            <input value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} placeholder="Looking for (optional) — e.g. a designer" className={`${inputCls} mt-3`} aria-label="Looking for" />
+          )}
         </div>
       )}
 
-      {error && <p className="font-label text-label-md text-danger">{error}</p>}
-      <div>
-        <button type="submit" disabled={!valid || busy} className="bg-accent text-on-accent font-label text-label-md px-lg py-2 disabled:bg-surface-container disabled:text-text-faint disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change">
+      {tab !== "secret" && (
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setOpenCollab((o) => !o)}
+            aria-pressed={openCollab}
+            className={`inline-flex items-center gap-1.5 px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${openCollab ? "text-accent" : "text-tx-body hover:text-tx-primary"}`}
+            style={openCollab ? { background: "var(--badge-collab-bg)", borderColor: "var(--badge-collab-border)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" }}
+          >
+            {openCollab && <Icon name="check" size={14} />} Open to collab
+          </button>
+          <span className="text-[13.5px] text-tx-meta">Shows a badge so builders can find you.</span>
+        </div>
+      )}
+
+      {error && <p className="text-[13px]" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
+
+      <div className="flex items-center justify-end gap-2.5">
+        <button
+          type="submit"
+          disabled={!valid || busy}
+          className="bg-accent text-on-accent font-semibold text-[14px] px-5 py-2 rounded-btn min-h-[44px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state inline-flex items-center gap-2"
+        >
           {busy ? "Posting..." : tab === "secret" ? "Post secret" : "Post"}
         </button>
       </div>

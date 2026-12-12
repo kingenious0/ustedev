@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AuthShell, authInputCls, authHelperCls } from "@/components/AuthShell";
 
-const inputCls = "w-full bg-transparent border-0 focus:ring-0 focus:outline-none py-2.5 px-0 text-[13px] leading-[20px] text-text-primary placeholder:text-text-faint";
-const wrapCls = "flex items-center border-b border-border-hairline focus-within:border-accent transition-colors duration-state-change ease-state-change";
-const labelCls = "block font-label text-label-md tracking-wide text-text-meta mb-1";
-
-export default function LoginPage() {
+function LoginInner() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
+  const searchParams = useSearchParams();
+  const [identifier, setIdentifier] = useState(searchParams.get("id") ?? "");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -23,9 +22,13 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify({ identifier: identifier.trim(), password }),
       });
       const data = await res.json().catch(() => ({}));
+      if (data.needsVerification) {
+        router.push(`/verify?u=${encodeURIComponent(data.username)}&m=${encodeURIComponent(data.maskedPhone ?? "")}`);
+        return;
+      }
       if (!res.ok) { setError(data.error || "Those details don't match."); return; }
       router.push("/");
       router.refresh();
@@ -35,34 +38,59 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="max-w-[360px] w-full mx-auto pt-2xl">
-      <h1 className="font-headline text-headline-lg text-text-primary">Welcome back</h1>
-      <p className="font-body text-body-md text-text-body mt-2">sign in with your username.</p>
+    <AuthShell>
+      <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-tx-strong mt-3.5">Welcome back</h1>
+      <p className="text-[14.5px] text-tx-body mt-1">Sign in to your campus account.</p>
 
-      <form onSubmit={submit} className="flex flex-col gap-xl mt-xl">
+      <form onSubmit={submit} className="flex flex-col gap-4 mt-6">
         <div>
-          <label className={labelCls} htmlFor="li-username">Username</label>
-          <div className={wrapCls}>
-            <span className="font-label text-[13px] leading-[20px] text-text-meta select-none pr-[2px]">c/</span>
-            <input id="li-username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="kwame" autoComplete="username" className={inputCls} />
-          </div>
+          <label htmlFor="li-id" className="block text-[13px] font-medium text-tx-primary mb-1.5">Username or index number</label>
+          <input
+            id="li-id"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="kwame"
+            autoComplete="username"
+            className={authInputCls}
+          />
         </div>
         <div>
-          <label className={labelCls} htmlFor="li-password">Password</label>
-          <div className={wrapCls}>
-            <input id="li-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="your password" autoComplete="current-password" className={inputCls} />
+          <div className="flex items-center justify-between">
+            <label htmlFor="li-password" className="block text-[13px] font-medium text-tx-primary">Password</label>
+            <span className="flex items-center gap-2">
+              <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">{showPw ? "Hide" : "Show"}</button>
+              <Link href="/forgot" className="text-[13px] text-accent font-medium min-h-[44px] inline-flex items-center px-1 hover:brightness-110">Forgot?</Link>
+            </span>
           </div>
+          <input
+            id="li-password"
+            type={showPw ? "text" : "password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="your password"
+            autoComplete="current-password"
+            className={authInputCls + " mt-1.5"}
+          />
         </div>
-        {error && <p className="font-label text-label-md text-danger">{error}</p>}
-        <button type="submit" disabled={busy} className="bg-accent text-on-accent font-label text-label-md px-lg py-2.5 disabled:bg-surface-container disabled:text-text-faint transition-colors duration-state-change ease-state-change w-fit">
+        {error && <p className="text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">{error}</p>}
+        <button type="submit" disabled={busy} className="w-full bg-accent text-on-accent font-semibold text-[15px] px-4 py-3 rounded-btn min-h-[48px] mt-2 disabled:opacity-50 hover:brightness-110 transition duration-state">
           {busy ? "Signing in..." : "Sign in"}
         </button>
       </form>
-      <p className="font-label text-label-md text-text-meta mt-xl">
-        New here?{" "}
-        <Link href="/signup" className="text-accent hover:text-text-primary transition-colors duration-state-change ease-state-change">Join Ustedev</Link>
+
+      <p className="text-[14px] text-tx-body mt-4 text-center">
+        No account?{" "}
+        <Link href="/signup" className="text-accent font-medium hover:brightness-110">Join Ustedev</Link>
       </p>
-      <p className="font-label text-label-sm text-text-faint mt-md">No email on Ustedev, so there&apos;s no password reset email. Locked out? Ask an admin.</p>
-    </div>
+      <p className={authHelperCls + " mt-4 text-center"}>Forgot your password? We send a code to your phone.</p>
+    </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<AuthShell><p className="text-tx-meta text-[14px] mt-6">Loading...</p></AuthShell>}>
+      <LoginInner />
+    </Suspense>
   );
 }

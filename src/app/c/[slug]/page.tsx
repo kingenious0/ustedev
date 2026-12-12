@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { getCommunityBySlug, listPosts, getUsersByIds, getVotesFor, findMembership } from "@/server/repos";
-import { PostCard } from "@/components/PostCard";
+import { getCommunityBySlug, listPosts, getUsersByIds, getVotesFor, findMembership, listAttachmentsFor } from "@/server/repos";
+import { PostRow } from "@/components/PostCard";
 import { JoinButton } from "@/components/ToggleButtons";
-import { EmptyState } from "@/components/EmptyState";
+import { EmptyState, Card } from "@/components/ui";
+import { avatarColor } from "@/components/Avatar";
+import { RailSlot } from "@/components/RailSlot";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -18,40 +21,59 @@ export default async function CommunityDetailPage({ params }: { params: Promise<
     viewer ? findMembership(viewer.$id, community.$id) : Promise.resolve(null),
   ]);
   const posts = postsRes.rows;
-  const [authors, votes] = await Promise.all([
+  const [authors, votes, attachments] = await Promise.all([
     getUsersByIds(posts.map((p) => p.author_id)),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
+    listAttachmentsFor("post", posts.map((p) => p.$id)),
   ]);
 
   return (
     <div>
-      <Link href="/communities" className="font-label text-label-md text-text-meta hover:text-accent transition-colors duration-state-change ease-state-change">← all communities</Link>
-      <div className="flex items-start justify-between gap-md mt-lg pb-lg border-b border-border-hairline">
-        <div>
-          <h1 className="font-headline text-headline-lg text-text-primary">c/{community.slug}</h1>
-          <p className="font-body text-body-md text-text-body mt-1">{community.name}{community.description ? ` — ${community.description}` : ""}</p>
-          <p className="font-label text-label-sm text-text-faint mt-sm">{community.member_count ?? 0} members</p>
+      <Link href="/communities" className="inline-flex items-center gap-1.5 text-[14px] text-tx-meta hover:text-tx-primary transition-colors duration-state min-h-[44px]">
+        <Icon name="arrowLeft" size={15} /> All communities
+      </Link>
+
+      <Card className="p-4 mt-3 flex items-start gap-3.5 flex-wrap">
+        <span aria-hidden="true" className="w-12 h-12 rounded-[10px] grid place-items-center font-semibold text-[19px] text-[#0e0e10] shrink-0" style={{ background: avatarColor("c/" + community.slug) }}>
+          {(community.slug[0] || "C").toUpperCase()}
+        </span>
+        <div className="flex-1 min-w-[180px]">
+          <h1 className="text-[21px] font-semibold tracking-[-0.01em] text-tx-strong">c/{community.slug}</h1>
+          <p className="font-mono text-[12px] text-tx-meta mt-0.5">{community.member_count ?? 0} members</p>
+          <p className="text-[14.5px] leading-[22px] text-tx-body mt-2">
+            <span className="font-medium text-tx-primary">{community.name}</span>
+            {community.description ? <span> — {community.description}</span> : null}
+          </p>
         </div>
-        <div className="shrink-0 pt-1">
+        <div className="shrink-0">
           {viewer ? (
             <JoinButton communityId={community.$id} initialJoined={!!membership} />
           ) : (
-            <Link href="/login" className="font-label text-label-md text-accent hover:text-text-primary transition-colors duration-state-change ease-state-change">Join</Link>
+            <Link href="/login" className="inline-flex items-center justify-center px-3 py-[5px] rounded-btn border border-line-input text-[13.5px] text-tx-body hover:text-tx-primary min-h-[36px]">Join</Link>
           )}
         </div>
-      </div>
-      <div>
+      </Card>
+
+      <Card className="overflow-hidden mt-4">
         {posts.length === 0 ? (
           <EmptyState title="Nothing here yet. Be the first." body="Post the first thing in this community." />
         ) : (
           posts.map((p) => (
-            <PostCard key={p.$id} post={p} author={authors.get(p.author_id) ?? null} community={community} vote={votes.get(p.$id) ?? null} />
+            <PostRow key={p.$id} post={p} author={authors.get(p.author_id) ?? null} community={community} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} />
           ))
         )}
-      </div>
-      <div className="py-lg">
-        <Link href="/submit" className="font-label text-label-md text-accent hover:text-text-primary transition-colors duration-state-change ease-state-change">Post in c/{community.slug} →</Link>
-      </div>
+      </Card>
+
+      <RailSlot>
+        <Card className="p-4">
+          <h2 className="font-semibold text-tx-strong text-[14px] mb-3">About c/{community.slug}</h2>
+          <p className="text-[14px] leading-[21px] text-tx-body">{community.description || "No description yet."}</p>
+          <p className="font-mono text-[12px] text-tx-meta mt-3">{community.member_count ?? 0} members · {posts.length} recent posts shown</p>
+          <Link href={viewer ? "/submit?type=discussion" : "/login"} className="mt-3.5 w-full inline-flex items-center justify-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
+            Post in c/{community.slug}
+          </Link>
+        </Card>
+      </RailSlot>
     </div>
   );
 }

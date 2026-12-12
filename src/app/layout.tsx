@@ -1,8 +1,29 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
-import { Grain } from "@/components/Grain";
-import { TopBar } from "@/components/TopBar";
+import { AppShell } from "@/components/AppShell";
 import { getCurrentUser } from "@/server/auth";
+import { listCommunities, countUnreadNotifications } from "@/server/repos";
+
+const geistSans = localFont({
+  src: [
+    { path: "../fonts/geist-sans-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/geist-sans-500.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/geist-sans-600.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-geist",
+  display: "swap",
+  fallback: ["system-ui", "-apple-system", '"Segoe UI"', "sans-serif"],
+});
+const geistMono = localFont({
+  src: [
+    { path: "../fonts/geist-mono-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/geist-mono-500.woff2", weight: "500", style: "normal" },
+  ],
+  variable: "--font-geist-mono",
+  display: "swap",
+  fallback: ["ui-monospace", "monospace"],
+});
 
 export const metadata: Metadata = {
   title: "Ustedev — campus developer community",
@@ -11,18 +32,20 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
+  const [communitiesRes, unreadCount] = await Promise.all([
+    listCommunities(6),
+    user ? countUnreadNotifications(user.$id) : Promise.resolve(0),
+  ]);
   return (
-    <html lang="en" className="dark">
-      <body className="bg-canvas text-text-primary font-body min-h-screen antialiased relative">
-        <Grain />
-        <TopBar user={user ? { username: user.username, avatar_url: user.avatar_url, role: user.role } : null} />
-        <main className="max-w-[720px] mx-auto px-lg py-xl">{children}</main>
-        <footer className="border-t border-border-subtle mt-2xl">
-          <div className="max-w-[720px] mx-auto px-lg py-lg flex items-center justify-between gap-md flex-wrap">
-            <span className="font-label text-label-sm text-text-faint">Ustedev — campus-only. Be honest, not cruel.</span>
-            <span className="font-label text-label-sm text-text-faint">AAMUSTED · Kumasi</span>
-          </div>
-        </footer>
+    <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable}`}>
+      <body className="bg-canvas font-sans antialiased">
+        <AppShell
+          user={user ? { username: user.username, avatar_url: user.avatar_url, role: user.role } : null}
+          communities={communitiesRes.rows.map((c) => ({ slug: c.slug, name: c.name }))}
+          unreadCount={unreadCount}
+        >
+          {children}
+        </AppShell>
       </body>
     </html>
   );

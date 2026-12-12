@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Icon } from "./icons";
+
+interface Props {
+  targetType: "post" | "secret" | "comment";
+  targetId: string;
+  score: number;
+  vote: number | null;
+  layout?: "vertical" | "horizontal";
+  allowDownvote?: boolean;
+}
+
+export function VotePill({ targetType, targetId, score, vote, layout = "vertical", allowDownvote = true }: Props) {
+  const router = useRouter();
+  const [curScore, setCurScore] = useState(score);
+  const [curVote, setCurVote] = useState<number | null>(vote);
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const prevScore = useRef(score);
+
+  useEffect(() => {
+    if (prevScore.current !== curScore) {
+      prevScore.current = curScore;
+      setFlash(true);
+      const t = setTimeout(() => setFlash(false), 160);
+      return () => clearTimeout(t);
+    }
+  }, [curScore]);
+
+  async function cast(raw: 1 | -1) {
+    if (busy) return;
+    const value = raw === -1 && !allowDownvote ? 1 : raw;
+    const prevS = curScore;
+    const prevV = curVote;
+    let nextVote: number | null = value;
+    let nextScore = curScore;
+    if (curVote === value) { nextVote = null; nextScore = curScore - value; }
+    else if (curVote !== null) nextScore = curScore + (value - curVote);
+    else nextScore = curScore + value;
+    setCurVote(nextVote);
+    setCurScore(nextScore);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/votes", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ target_id: targetId, target_type: targetType, value, allow_downvote: allowDownvote }),
+      });
+      if (res.status === 401) { setCurScore(prevS); setCurVote(prevV); router.push("/login"); return; }
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) { setCurScore(prevS); setCurVote(prevV); return; }
+      setCurScore(data.score);
+      setCurVote(data.vote);
+    } catch {
+      setCurScore(prevS);
+      setCurVote(prevV);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const btnCls = (dir: 1 | -1) =>
+    `inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-btn transition-colors duration-state ${
+      curVote === dir ? "text-accent" : "text-tx-meta hover:text-accent"
+    }`;
+
+  const up = (
+    <button type="button" aria-label="Upvote" aria-pressed={curVote === 1} onClick={() => cast(1)} className={btnCls(1)}>
+      <Icon name="chevronUp" size={16} />
+    </button>
+  );
+  const down = allowDownvote ? (
+    <button type="button" aria-label="Downvote" aria-pressed={curVote === -1} onClick={() => cast(-1)} className={btnCls(-1)}>
+      <Icon name="chevronDown" size={16} />
+    </button>
+  ) : null;
+  const scoreEl = (
+    <span className={`font-mono text-[13px] font-medium transition-colors duration-state ${flash ? "text-accent" : "text-tx-primary"}`}>{curScore}</span>
+  );
+
+  if (layout === "horizontal") {
+    return (
+      <span className="inline-flex items-center gap-0.5 bg-raised border border-line rounded-btn px-1 py-0.5">
+        {up}
+        {scoreEl}
+        {down}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex flex-col items-center bg-raised border border-line rounded-btn px-0.5 py-0.5 w-[52px]">
+      {up}
+      {scoreEl}
+      {down}
+    </span>
+  );
+}

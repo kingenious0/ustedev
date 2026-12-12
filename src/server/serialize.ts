@@ -16,6 +16,7 @@ export function publicUser(user: Users, viewer: Users | null) {
     post_count: user.post_count ?? 0,
     $createdAt: user.$createdAt,
     ...(isSelf || isAdmin ? { student_id: user.student_id } : {}),
+    // phone / index number for self is only ever added by self-service endpoints, never here publicly
   };
 }
 

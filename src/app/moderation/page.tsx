@@ -76,8 +76,8 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
 
   return (
     <div>
-      <h1 className="font-headline text-headline-lg text-text-primary">Moderation</h1>
-      <p className="font-body text-body-md text-text-body mt-1">authors on secrets are visible here, and only here.</p>
+      <h1 className="text-page-title text-tx-strong">Moderation</h1>
+      <p className="text-[14.5px] text-tx-body mt-1">Authors on secrets are visible here, and only here.</p>
       <div className="mt-lg">
         <ModerationClient pending={pending} resolved={[...resolved, ...dismissed]} banned={banned} />
       </div>

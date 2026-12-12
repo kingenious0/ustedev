@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { secretSchema } from "@/lib/validation";
 import { requireActiveUser, errorResponse } from "@/server/auth";
 import { tables } from "@/server/appwrite";
-import { bumpPostCount } from "@/server/services";
+import { bumpPostCount, linkAttachments } from "@/server/services";
 
 export async function POST(req: Request) {
   try {
@@ -15,6 +15,7 @@ export async function POST(req: Request) {
       comment_count: 0,
       is_removed: false,
     } as never);
+    await linkAttachments(user, "secret", secret.$id, body.attachment_ids);
     await bumpPostCount(user.$id);
     return NextResponse.json({ id: secret.$id });
   } catch (e) {

@@ -1,0 +1,114 @@
+import type { ReactNode } from "react";
+
+export type BadgeVariant = "shipped" | "collab" | "secret" | "info" | "error" | "neutral";
+
+const BADGE_STYLES: Record<BadgeVariant, { color: string; background: string; borderColor: string }> = {
+  shipped: { color: "var(--badge-shipped-text)", background: "var(--badge-shipped-bg)", borderColor: "var(--badge-shipped-border)" },
+  collab: { color: "var(--badge-collab-text)", background: "var(--badge-collab-bg)", borderColor: "var(--badge-collab-border)" },
+  secret: { color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" },
+  info: { color: "var(--badge-info-text)", background: "var(--badge-info-bg)", borderColor: "var(--badge-info-border)" },
+  error: { color: "var(--badge-error-text)", background: "var(--badge-error-bg)", borderColor: "var(--badge-error-border)" },
+  neutral: { color: "var(--text-primary)", background: "var(--raised)", borderColor: "var(--border-emphasis)" },
+};
+
+export function Badge({ variant = "neutral", children, className = "" }: { variant?: BadgeVariant; children: ReactNode; className?: string }) {
+  const s = BADGE_STYLES[variant];
+  return (
+    <span
+      className={`inline-flex items-center font-mono text-[12px] font-medium leading-[18px] px-2 py-[2px] rounded-badge border whitespace-nowrap ${className}`}
+      style={{ color: s.color, background: s.background, borderColor: s.borderColor }}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Tag({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center font-mono text-[12px] leading-[18px] text-tx-body px-2 py-[2px] rounded-badge" style={{ background: "var(--tag-bg)" }}>
+      {children}
+    </span>
+  );
+}
+
+export function PrimaryButton({ children, className = "", ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...rest}
+      className={`inline-flex items-center justify-center gap-2 bg-accent text-on-accent font-semibold text-[14px] leading-[20px] px-4 py-2 rounded-btn min-h-[44px] transition-colors duration-state hover:brightness-110 disabled:opacity-50 disabled:pointer-events-none ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function ChipButton({
+  active = false,
+  children,
+  className = "",
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) {
+  return (
+    <button
+      {...rest}
+      aria-pressed={active}
+      className={`inline-flex items-center justify-center gap-1.5 px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${
+        active ? "text-tx-strong" : "text-tx-body hover:text-tx-primary"
+      } ${className}`}
+      style={active ? { background: "var(--segment-active)", borderColor: "var(--border-emphasis)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" }}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Field({
+  label,
+  htmlFor,
+  helper,
+  error,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  helper?: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className="block text-[13px] font-medium text-tx-primary mb-1.5">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p className="text-[12.5px] leading-[18px] mt-1.5" style={{ color: "var(--badge-error-text)" }}>{error}</p>
+      ) : helper ? (
+        <p className="text-[12.5px] leading-[18px] text-tx-meta mt-1.5">{helper}</p>
+      ) : null}
+    </div>
+  );
+}
+
+export const inputCls =
+  "w-full min-h-[44px] box-border border border-line-input bg-canvas rounded-btn px-3.5 text-[15px] leading-[22px] text-tx-primary placeholder:text-tx-meta focus:border-accent focus:outline-none transition-colors duration-state";
+export const textareaCls =
+  "w-full box-border border border-line-input bg-canvas rounded-btn px-3.5 py-3 text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta focus:border-accent focus:outline-none transition-colors duration-state resize-y";
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`bg-surface border border-line rounded-card ${className}`}>{children}</div>;
+}
+
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div aria-hidden="true" className={`bg-raised rounded-btn animate-pulse motion-reduce:animate-none ${className}`} />;
+}
+
+export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+  return (
+    <div className="mx-auto max-w-[420px] text-center py-16 px-6">
+      <h1 className="text-[21px] font-semibold text-tx-strong tracking-[-0.01em]">{title}</h1>
+      {body && <p className="text-[14px] leading-[21px] text-tx-meta mt-2">{body}</p>}
+      {action && <div className="mt-5 flex justify-center gap-3">{action}</div>}
+    </div>
+  );
+}

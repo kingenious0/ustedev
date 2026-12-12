@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { ENDPOINT, PROJECT_ID } from "./appwrite";
-import { getUserById, findActiveBan, getUserByUsername } from "./repos";
+import { getUserById, findActiveBan, getUserByUsername, getUserByStudentId } from "./repos";
 import type { Users } from "./generated/appwrite/types";
 
 export const SESSION_COOKIE = "ustedev_session";
@@ -118,6 +118,17 @@ export async function requireAdmin(): Promise<Users> {
   const user = await requireUser();
   if (user.role !== "admin") throw new HttpError(403, "Admins only.");
   return user;
+}
+
+/** Resolve a sign-in identifier (username or 10-digit index number) to a users row. */
+export async function resolveIdentifier(identifier: string): Promise<Users | null> {
+  const id = identifier.trim();
+  if (/^\d{10}$/.test(id)) return getUserByStudentId(id);
+  return getUserByUsername(id.toLowerCase());
+}
+
+export function needsPhoneVerification(user: Users): boolean {
+  return !!user.phone && !user.phone_verified;
 }
 
 export function isAdmin(user: Users | null | undefined): boolean {

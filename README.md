@@ -14,9 +14,9 @@ Live demo: [ustedev.vercel.app](https://ustedev.vercel.app)
 ## Architecture notes
 
 - **The browser never talks to Appwrite directly.** All data goes through Next.js route handlers (`src/app/api/**`) using the server API key. `src/server/repos.ts` is the only data-access layer; `src/server/services.ts` holds voting/join/follow/moderation logic; `src/server/serialize.ts` strips secrets' `author_id` and `student_id` from anything sent to non-admin clients.
-- **Auth is email-free on the surface**: users pick username + student ID + password. Server-side we map username → `<username>@ustedev.internal` synthetic email for Appwrite Auth (`src/server/auth.ts`). Student ID is stored in the `users` table, format-validated server-side, never shown publicly.
+- **Auth is email-free on the surface**: username (lowercase) + index number (10 digits, unique) + Ghana phone number (E.164, unique) + password. Phone verification uses a 6-digit OTP (`src/server/otp.ts`, provider interface — currently a dev console provider; swap in a real SMS provider for production). Sign-in accepts username **or** index number + password, with one generic error and rate limiting. Server-side we map username → `<username>@ustedev.internal` synthetic email for Appwrite Auth (`src/server/auth.ts`). Index number and phone are never shown publicly.
 - Schema lives in `appwrite.config.json` (Appwrite CLI skill workflow): edit config → `push table`. Type-safe client in `src/server/generated/` (`appwrite generate`). Note: `types.ts` has a local patch to `QueryableKeys` — reapply after regenerating.
-- Tables: `users`, `communities`, `community_members`, `follows`, `posts`, `secrets`, `comments` (polymorphic via `target_type`+`target_id`), `votes` (unique triple), `reports`, `bans`, plus `avatars` storage bucket.
+- Tables: `users`, `communities`, `community_members`, `follows`, `posts`, `secrets`, `comments` (polymorphic via `target_type`+`target_id`, threaded via `parent_id`), `votes` (unique triple, incl. comment votes), `reports`, `bans`, `attachments`, `notifications`, `otp_codes`, `rate_limits`, plus `avatars` and `attachments` storage buckets. Attachment limits live in `src/lib/attachment-config.ts`; secret images are re-encoded server-side (EXIF stripped) and all uploads are validated by magic bytes.
 
 ## Setup
 
@@ -30,14 +30,16 @@ Live demo: [ustedev.vercel.app](https://ustedev.vercel.app)
 
 - `npm run dev` / `npm run build` / `npm run typecheck`
 - `npm run seed` — seed communities + demo content (idempotent)
+- `node scripts/promote-admin.mjs <username>` — promote a signed-up user to admin
+- `node scripts/setup-redesign.mjs` — apply the redesign schema additions (phone columns, attachments/notifications/otp tables + bucket)
 - `node scripts/create-tables.mjs` — recreate tables from scratch (destructive; normally use `appwrite push table`)
 - `node scripts/create-bucket.mjs` — recreate the `avatars` bucket
 
 ## Design system
 
-Locked tokens from the Stitch reference exports: canvas `#0c0c0d`, hairlines `#1f1f21`/`#18181a`, accent `#e8b44a`, danger `#c86a5a`, zero border-radius, system-ui body 13px, monospace labels 10–11px, fixed SVG grain overlay at 3.5%. See `tailwind.config.ts`.
+Dark-only tokens defined once as CSS variables (`src/app/globals.css`) and mapped in `tailwind.config.ts` — components use tokens, never raw hex. Canvas `#0e0e10`, surface `#121214`, accent amber `#f0b43c` (only accent), status badge palette in `src/components/ui.tsx`. Fonts: self-hosted Geist + Geist Mono (`src/fonts/`, `font-display: swap`). Layout: 3-column shell (196/1fr/300, max 1180) with mobile bottom tab bar; post/new-post use 1fr/300 (max 1080); auth is a 50/50 split. Visual references: `design-reference/`. Redesign audit/plan: `docs/redesign-plan.md`.
 
-Out of scope in v1: DMs, search, notifications, settings page, password reset (no email exists), mobile app.
+Out of scope: DMs, mobile app. Password recovery is by phone OTP code (no email exists).
 
 ## Deployment (Vercel)
 

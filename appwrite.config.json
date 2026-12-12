@@ -115,6 +115,22 @@
                     "default": 0,
                     "min": -9223372036854775808,
                     "max": 9223372036854775807
+                },
+                {
+                    "key": "phone",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "phone_verified",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
                 }
             ],
             "indexes": [
@@ -128,6 +144,24 @@
                     "orders": [
                         "ASC"
                     ]
+                },
+                {
+                    "key": "phone_unique",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "phone"
+                    ],
+                    "orders": []
+                },
+                {
+                    "key": "student_id_unique",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "student_id"
+                    ],
+                    "orders": []
                 }
             ]
         },
@@ -446,6 +480,15 @@
                     "required": false,
                     "array": false,
                     "default": false
+                },
+                {
+                    "key": "link_url",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 512,
+                    "default": null,
+                    "encrypt": false
                 }
             ],
             "indexes": [
@@ -661,6 +704,15 @@
                     "required": false,
                     "array": false,
                     "default": false
+                },
+                {
+                    "key": "score",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 0,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
                 }
             ],
             "indexes": [
@@ -708,13 +760,14 @@
                 {
                     "key": "target_type",
                     "type": "string",
-                    "required": true,
+                    "required": false,
                     "array": false,
-                    "default": null,
+                    "default": "post",
                     "format": "enum",
                     "elements": [
                         "post",
-                        "secret"
+                        "secret",
+                        "comment"
                     ]
                 },
                 {
@@ -915,6 +968,348 @@
                     ]
                 }
             ]
+        },
+        {
+            "$id": "attachments",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "attachments",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "file_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "target_id",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "target_type",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "default": "post",
+                    "format": "enum",
+                    "elements": [
+                        "post",
+                        "secret"
+                    ]
+                },
+                {
+                    "key": "name",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 256,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "mime",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 128,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "size",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 0,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                },
+                {
+                    "key": "kind",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "image",
+                        "file"
+                    ]
+                },
+                {
+                    "key": "uploader_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "target_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "target_type",
+                        "target_id"
+                    ],
+                    "orders": []
+                },
+                {
+                    "key": "uploader_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "uploader_id"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "notifications",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "notifications",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "recipient_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "actor_id",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "type",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "reply",
+                        "mention",
+                        "collab_request",
+                        "milestone",
+                        "secret_reply",
+                        "follow"
+                    ]
+                },
+                {
+                    "key": "target_type",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "target_id",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "preview",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 500,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "is_read",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "recipient_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "recipient_id"
+                    ],
+                    "orders": []
+                },
+                {
+                    "key": "unread_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "recipient_id",
+                        "is_read"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "otp_codes",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "otp_codes",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "user_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "phone",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 32,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "purpose",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "verify_phone",
+                        "reset_password"
+                    ]
+                },
+                {
+                    "key": "code_hash",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 128,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "expires_at",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "attempts",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 0,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                },
+                {
+                    "key": "consumed",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "user_purpose_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "user_id",
+                        "purpose"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "rate_limits",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "rate_limits",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "rkey",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 256,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "window_start",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "hits",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 0,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "rkey_unique",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "rkey"
+                    ],
+                    "orders": []
+                }
+            ]
         }
     ],
     "buckets": [
@@ -932,6 +1327,25 @@
                 "jpg",
                 "jpeg",
                 "webp"
+            ],
+            "compression": "none",
+            "encryption": true,
+            "antivirus": true
+        },
+        {
+            "$id": "attachments",
+            "$permissions": [],
+            "fileSecurity": false,
+            "name": "attachments",
+            "enabled": true,
+            "maximumFileSize": 10485760,
+            "allowedFileExtensions": [
+                "png",
+                "jpg",
+                "jpeg",
+                "webp",
+                "pdf",
+                "zip"
             ],
             "compression": "none",
             "encryption": true,

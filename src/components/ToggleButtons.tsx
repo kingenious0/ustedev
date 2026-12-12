@@ -26,7 +26,16 @@ export function JoinButton({ communityId, initialJoined }: { communityId: string
     } catch { setJoined(prev); } finally { setBusy(false); }
   }
   return (
-    <button type="button" onClick={toggle} disabled={busy} className={`font-label text-label-md transition-colors duration-state-change ease-state-change ${joined ? "text-text-meta hover:text-danger" : "text-accent hover:text-text-primary"}`}>
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={busy}
+      aria-pressed={joined}
+      className={`inline-flex items-center justify-center px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${
+        joined ? "text-tx-strong" : "text-tx-body hover:text-tx-primary"
+      } ${busy ? "opacity-60" : ""}`}
+      style={joined ? { background: "var(--segment-active)", borderColor: "var(--border-emphasis)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" }}
+    >
       {joined ? "Joined" : "Join"}
     </button>
   );
@@ -55,7 +64,17 @@ export function FollowButton({ followeeId, initialFollowing }: { followeeId: str
     } catch { setFollowing(prev); } finally { setBusy(false); }
   }
   return (
-    <button type="button" onClick={toggle} disabled={busy} className={`font-label text-label-md transition-colors duration-state-change ease-state-change ${following ? "text-text-meta hover:text-danger" : "text-accent hover:text-text-primary"}`}>
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={busy}
+      aria-pressed={following}
+      className={`inline-flex items-center justify-center px-4 rounded-btn text-[14px] font-semibold min-h-[40px] transition duration-state ${
+        following
+          ? "border border-line-input text-tx-body hover:text-tx-primary"
+          : "bg-accent text-on-accent hover:brightness-110"
+      } ${busy ? "opacity-60" : ""}`}
+    >
       {following ? "Following" : "Follow"}
     </button>
   );

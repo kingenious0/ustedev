@@ -3,9 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseTags } from "@/lib/format";
-
-const inputCls = "w-full bg-transparent border-0 border-b border-border-hairline focus:border-accent focus:ring-0 focus:outline-none py-2 px-0 text-[13px] leading-[20px] text-text-primary placeholder:text-text-faint transition-colors duration-state-change ease-state-change";
-const labelCls = "block font-label text-label-md tracking-wide text-text-meta mb-1";
+import { Field, inputCls, textareaCls } from "./ui";
 
 export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: string[]; isOpen: boolean }) {
   const router = useRouter();
@@ -54,32 +52,28 @@ export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: st
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-lg border border-border-hairline p-lg mt-xl">
-      <div className="font-label text-label-sm text-text-faint">EDIT PROFILE</div>
-      <div>
-        <span className={labelCls}>Avatar</span>
-        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={avatarBusy} onChange={(e) => uploadAvatar(e.target.files?.[0] ?? null)} className="font-label text-label-md text-text-meta" />
-        {avatarBusy && <span className="font-label text-label-md text-text-faint ml-sm">uploading...</span>}
-      </div>
-      <div>
-        <label className={labelCls} htmlFor="p-bio">Bio</label>
-        <textarea id="p-bio" value={bioVal} onChange={(e) => setBioVal(e.target.value)} rows={3} placeholder="final-year cs. builds for campus first." className={`${inputCls} resize-y`} maxLength={500} />
-      </div>
-      <div>
-        <label className={labelCls} htmlFor="p-skills">Skills</label>
+    <form onSubmit={save} id="edit" className="bg-surface border border-line rounded-card p-4 mt-6 flex flex-col gap-5">
+      <h2 className="font-semibold text-tx-strong text-[15px]">Edit profile</h2>
+      <Field label="Avatar" htmlFor="p-avatar" helper="PNG, JPG or WebP, up to 2 MB. Shown round; otherwise your initial is used.">
+        <input id="p-avatar" type="file" accept="image/png,image/jpeg,image/webp" disabled={avatarBusy} onChange={(e) => uploadAvatar(e.target.files?.[0] ?? null)} className="text-[13.5px] text-tx-body" />
+        {avatarBusy && <span className="font-mono text-[12px] text-tx-meta ml-2">uploading...</span>}
+      </Field>
+      <Field label="Bio" htmlFor="p-bio">
+        <textarea id="p-bio" value={bioVal} onChange={(e) => setBioVal(e.target.value)} rows={3} placeholder="Final-year CS. Builds for campus first." className={textareaCls} maxLength={500} />
+      </Field>
+      <Field label="Skills" htmlFor="p-skills" helper="Separate with commas.">
         <input id="p-skills" value={skillsVal} onChange={(e) => setSkillsVal(e.target.value)} placeholder="typescript, react native, postgres" className={inputCls} />
-        <p className="font-label text-label-sm text-text-faint mt-sm">Separate with commas.</p>
-      </div>
-      <label className="flex items-center gap-sm cursor-pointer w-fit">
-        <input type="checkbox" checked={openVal} onChange={(e) => setOpenVal(e.target.checked)} className="accent-[#e8b44a] w-4 h-4" />
-        <span className="font-label text-label-md text-text-secondary">Open to collaborate</span>
+      </Field>
+      <label className="flex items-center gap-2.5 cursor-pointer w-fit min-h-[44px]">
+        <input type="checkbox" checked={openVal} onChange={(e) => setOpenVal(e.target.checked)} className="accent-[#f0b43c] w-4 h-4" />
+        <span className="text-[14px] text-tx-primary">Open to collaborate</span>
       </label>
-      {error && <p className="font-label text-label-md text-danger">{error}</p>}
-      <div className="flex items-center gap-md">
-        <button type="submit" disabled={busy} className="bg-accent text-on-accent font-label text-label-md px-lg py-2 disabled:bg-surface-container disabled:text-text-faint transition-colors duration-state-change ease-state-change">
-          {busy ? "Saving..." : "Save"}
+      {error && <p className="text-[13px]" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={busy} className="bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] disabled:opacity-50 hover:brightness-110 transition duration-state">
+          {busy ? "Saving..." : "Save changes"}
         </button>
-        {saved && <span className="font-label text-label-md text-text-meta">Saved.</span>}
+        {saved && <span className="font-mono text-[12px] text-tx-meta">Saved.</span>}
       </div>
     </form>
   );

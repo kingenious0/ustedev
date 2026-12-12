@@ -12,7 +12,7 @@ export function ReportInline({ targetId, targetType }: { targetId: string; targe
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (done) return <span className="font-label text-label-md text-text-meta">Reported. An admin will look.</span>;
+  if (done) return <span className="font-mono text-[12px] text-tx-meta">Reported. An admin will look.</span>;
 
   async function submit() {
     if (!reason || busy) return;
@@ -31,37 +31,41 @@ export function ReportInline({ targetId, targetType }: { targetId: string; targe
   }
 
   return (
-    <span className="inline-flex flex-col">
+    <span className="inline-flex flex-col relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="font-label text-label-md text-text-faint hover:text-danger transition-colors duration-state-change ease-state-change"
+        aria-expanded={open}
+        className="text-[13px] text-tx-meta hover:text-[var(--badge-error-text)] transition-colors duration-state min-h-[44px] px-1 inline-flex items-center"
       >
         Report
       </button>
       {open && (
-        <span className="flex flex-col mt-sm border border-border-hairline bg-canvas p-md gap-0 min-w-[240px]">
-          <span className="flex flex-col divide-y divide-border-subtle">
+        <span className="flex flex-col mt-1 border border-line bg-surface rounded-card p-3.5 min-w-[260px] shadow-none z-20">
+          <span className="flex flex-col divide-y divide-line">
             {REPORT_REASONS.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setReason(r)}
-                className={`w-full text-left py-2 font-label text-label-md transition-colors duration-state-change ease-state-change ${reason === r ? "text-accent" : "text-text-body hover:text-accent"}`}
+                aria-pressed={reason === r}
+                className={`w-full text-left py-2.5 font-mono text-[12px] transition-colors duration-state ${reason === r ? "text-accent" : "text-tx-body hover:text-accent"}`}
               >
                 {r}
               </button>
             ))}
           </span>
+          <label htmlFor={`report-note-${targetId}`} className="sr-only">Report note (optional)</label>
           <input
+            id={`report-note-${targetId}`}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="add a note (optional)..."
-            className="w-full bg-transparent border-0 border-b border-border-hairline focus:border-accent focus:ring-0 focus:outline-none py-2 px-0 text-[13px] leading-[20px] text-text-primary placeholder:text-text-faint"
+            placeholder="Add a note (optional)..."
+            className="w-full bg-transparent border-0 border-b border-line-input focus:border-accent focus:outline-none py-2.5 px-0 text-[14px] text-tx-primary placeholder:text-tx-meta"
           />
-          <span className="flex items-center gap-md pt-sm">
-            <button type="button" disabled={!reason || busy} onClick={submit} className="font-label text-label-md text-accent disabled:text-text-faint disabled:cursor-not-allowed">Submit report</button>
-            <button type="button" onClick={() => setOpen(false)} className="font-label text-label-md text-text-meta hover:text-text-body">Cancel</button>
+          <span className="flex items-center gap-4 pt-3">
+            <button type="button" disabled={!reason || busy} onClick={submit} className="bg-accent text-on-accent font-semibold text-[13px] px-3.5 py-2 rounded-btn min-h-[40px] disabled:opacity-50 disabled:pointer-events-none">Submit report</button>
+            <button type="button" onClick={() => setOpen(false)} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px]">Cancel</button>
           </span>
         </span>
       )}
