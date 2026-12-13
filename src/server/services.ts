@@ -67,6 +67,10 @@ export async function castVote(
   }
   await adjustScore(targetType, targetId, delta);
   const doc = targetType === "post" ? await getPost(targetId) : targetType === "secret" ? await getSecret(targetId) : await getComment(targetId);
+  const recipientId = (doc as { author_id?: string } | null)?.author_id;
+  if (recipientId && recipientId !== user.$id && delta !== 0) {
+    await adjustUserCounter(recipientId, "upvotes_received", delta);
+  }
   const score = targetType === "comment" ? ((doc as { score?: number } | null)?.score ?? 0) : ((doc as { upvotes?: number } | null)?.upvotes ?? 0);
   return { score, vote };
 }
@@ -110,6 +114,7 @@ export async function createCommentRecord(
     score: 0,
   } as never);
   await adjustCount(targetType === "post" ? "posts" : "secrets", targetId, "comment_count", 1);
+  await adjustUserCounter(user.$id, "comments_count", 1);
 
   // notifications (best-effort, de-duped per recipient)
   const notified = new Set<string>();
@@ -192,6 +197,12 @@ export async function linkAttachments(user: Users, targetType: "post" | "secret"
     if (targetType === "secret" && row.kind !== "image") throw new HttpError(400, "Secrets accept images only.");
     await tables.attachments.update(row.$id, { target_id: targetId, target_type: targetType as never } as never);
   }
+  // Mirror the file IDs onto the post/secret row itself (fast reads, spec requirement).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const linked = await tables.attachments.list({ queries: (q: any) => [q.equal("target_type", targetType), q.equal("target_id", targetId), q.limit(20)] });
+  const fileIds = linked.rows.map((r) => r.file_id);
+  if (targetType === "post") await tables.posts.update(targetId, { attachment_ids: fileIds } as never);
+  else await tables.secrets.update(targetId, { attachment_ids: fileIds } as never);
 }
 
 export async function deleteUnlinkedAttachment(user: Users, id: string) {
@@ -223,7 +234,10 @@ export async function moderateReport(admin: Users, reportId: string, action: "di
     if (report.target_type === "post") {
       const post = await getPost(report.target_id);
       authorId = post?.author_id ?? "";
-      if (post) await tables.posts.update(post.$id, { is_removed: true } as never);
+      if (post) {
+        await tables.posts.update(post.$id, { is_removed: true } as never);
+        if (post.type === "project" && post.status === "shipped") await adjustUserCounter(post.author_id, "shipped_count", -1);
+      }
     } else if (report.target_type === "secret") {
       const secret = await getSecret(report.target_id);
       authorId = secret?.author_id ?? "";
@@ -282,6 +296,11 @@ export async function toggleSave(user: Users, targetType: "post" | "secret", tar
   }
   await tables.saves.create({ user_id: user.$id, target_type: targetType as never, target_id: targetId } as never);
   return true;
+}
+
+export async function adjustUserCounter(userId: string, column: "shipped_count" | "comments_count" | "upvotes_received", delta: number) {
+  if (!userId || delta === 0) return;
+  await adjustCount("users", userId, column, delta);
 }
 
 export async function bumpPostCount(userId: string) {

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { postSchema } from "@/lib/validation";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { tables } from "@/server/appwrite";
-import { resolveCommunityId, bumpPostCount, linkAttachments } from "@/server/services";
+import { resolveCommunityId, bumpPostCount, linkAttachments, adjustUserCounter } from "@/server/services";
 
 export async function POST(req: Request) {
   try {
@@ -41,6 +41,7 @@ export async function POST(req: Request) {
     } as never);
     await linkAttachments(user, "post", post.$id, body.attachment_ids);
     await bumpPostCount(user.$id);
+    if (body.type === "project" && body.status === "shipped") await adjustUserCounter(user.$id, "shipped_count", 1);
     return NextResponse.json({ id: post.$id });
   } catch (e) {
     return errorResponse(e);

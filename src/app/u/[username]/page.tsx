@@ -90,8 +90,12 @@ export default async function ProfilePage({
           {user.is_open_to_collab && (
             <span className="mt-2"><Badge variant="collab">open to collaborate</Badge></span>
           )}
-          <p className="font-mono text-[12px] text-tx-meta mt-2.5">
-            {allPostsRes.total} {allPostsRes.total === 1 ? "post" : "posts"} · {projectsRes.total} {projectsRes.total === 1 ? "project" : "projects"} · {user.follower_count ?? 0} followers
+          <p className="font-mono text-[11px] leading-[16px] text-tx-meta mt-2">
+            Joined {new Date(user.$createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })} · {user.follower_count ?? 0} followers
+          </p>
+          {/* Developer reputation — denormalized counters, no pills/cards */}
+          <p className="font-mono text-[11px] leading-[16px] tracking-wide text-tx-body mt-1">
+            {(user.shipped_count ?? 0).toLocaleString("en-US")} Projects Shipped · {(user.comments_count ?? 0).toLocaleString("en-US")} Comments · {(user.upvotes_received ?? 0).toLocaleString("en-US")} Upvotes Received
           </p>
         </div>
         <div className="shrink-0 flex flex-col items-end gap-2">

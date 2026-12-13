@@ -14,7 +14,7 @@ Core loop: **sign up with your index number → post what you're building → ge
 ### Accounts & profiles
 - Sign up: **username** (3–20 chars, lowercase letters/numbers/underscore, unique) + **index number** (10 digits, unique, never shown publicly) + **password** (8+ chars, 1 number, 1 symbol). Account works immediately — no email, no verification step.
 - Sign in: **username or index number** + password. One generic error for any failure. Rate-limited attempts (login, signup).
-- Profile (`/u/<username>`): avatar (uploaded photo, or initial on a username-derived colour), bio, skills tags, "open to collaborate" badge, stats (posts/projects/followers), follow/unfollow, tabs for Posts / Projects / Comments, edit profile (bio, skills, avatar upload, open-to-collab toggle).
+- Profile (`/u/<username>`): avatar (uploaded photo, or initial on a username-derived colour), bio, skills tags, "open to collaborate" badge, **Developer Reputation** stats strip (Projects Shipped · Comments · Upvotes Received — denormalized counters, monospace, no pills), Joined Month Year + followers, follow/unfollow, tabs for Posts / Projects / Comments, edit profile (bio, skills, avatar upload, open-to-collab toggle).
 - Settings (`/settings`): basic — edit profile fields + sign out.
 - Banned accounts: cannot effectively log in; all mutations (post/vote/comment) are blocked server-side.
 
@@ -66,6 +66,7 @@ Core loop: **sign up with your index number → post what you're building → ge
 - Dark-only design system, tokens only (no raw hex in components): canvas `#0e0e10`, amber accent `#f0b43c`, status badges, Geist + Geist Mono self-hosted, 12/8/5px radii, round avatars.
 - Responsive: 3 columns ≥1024px, right rail hidden 768–1023px, single column + bottom tab bar (Feed/Projects/New/Secrets/Profile) below 768px.
 - Accessibility: 44px touch targets, real buttons/links, 2px amber focus rings, `aria-pressed` on votes, labelled inputs, keyboard-operable OTP-free flows, `prefers-reduced-motion` respected. No gradients/glows/shadows/grain.
+- **Installable PWA:** web app manifest (UsteDev, standalone, Ted icons 192/512 + maskable + apple-touch), service worker (`public/sw.js` — network-first navigations with `/offline` fallback, cache-first static assets, API/file downloads never cached), install button in the header when the browser offers installation, theme colour `#0e0e10`. Icons generated from `src/app/icon.svg` by `scripts/generate-pwa-icons.mjs`.
 
 ## 3. Paused (built as dormant groundwork, **off** for MVP until further notice)
 

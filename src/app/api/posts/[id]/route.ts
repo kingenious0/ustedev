@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { getPost, getCommunityBySlug } from "@/server/repos";
 import { tables } from "@/server/appwrite";
+import { adjustUserCounter } from "@/server/services";
 
 const patchSchema = z.object({
   title: z.string().trim().min(1).max(256),
@@ -31,6 +32,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const post = await loadOwnedPost(user.$id, user.role === "admin", id);
     await tables.posts.update(post.$id, { is_removed: true } as never);
+    if (post.type === "project" && post.status === "shipped") await adjustUserCounter(post.author_id, "shipped_count", -1);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);
@@ -55,6 +57,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     await tables.posts.update(post.$id, {
       edited_at: new Date().toISOString(),
+      // shipped_count adjusted below from old vs new status
       title: body.title,
       body: body.body,
       community_id: communityId,
@@ -67,6 +70,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       is_open_to_collab: body.is_open_to_collab || body.collab_intent === "seeking_teammates",
       status: post.type === "project" ? (body.status as never) : (null as never),
     } as never);
+    if (post.type === "project") {
+      const wasShipped = post.status === "shipped" ? 1 : 0;
+      const isShipped = body.status === "shipped" ? 1 : 0;
+      if (isShipped !== wasShipped) await adjustUserCounter(post.author_id, "shipped_count", isShipped - wasShipped);
+    }
     return NextResponse.json({ ok: true, id: post.$id });
   } catch (e) {
     return errorResponse(e);

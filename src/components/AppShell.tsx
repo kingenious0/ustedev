@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, avatarColor } from "./Avatar";
 import { Icon } from "./icons";
 import { TedLogo } from "./Ted";
+import { InstallButton } from "./InstallButton";
 
 export interface ShellUser { username: string; avatar_url?: string | null; role?: string | null }
 export interface ShellCommunity { slug: string; name: string; color?: string }
@@ -80,6 +81,7 @@ export function AppShell({
             <Link href="/search" aria-label="Search" className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-body hover:text-tx-primary">
               <Icon name="search" size={18} />
             </Link>
+            <InstallButton />
             {user ? (
               <>
                 <Link href="/submit" className="hidden sm:inline-flex items-center gap-1.5 bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">
