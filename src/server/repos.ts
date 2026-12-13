@@ -241,3 +241,19 @@ export async function searchUsers(q: string) {
   });
   return res.rows;
 }
+
+export async function getSavesFor(userId: string | null, targetType: string, targetIds: string[]): Promise<Map<string, boolean>> {
+  const map = new Map<string, boolean>();
+  if (!userId || targetIds.length === 0) return map;
+  const res = await tables.saves.list({
+    queries: (q: any) => [q.equal("user_id", userId), q.equal("target_type", targetType), q.equal("target_id", targetIds), q.limit(500)],
+  });
+  for (const s of res.rows) map.set(s.target_id, true);
+  return map;
+}
+export async function findSave(userId: string, targetType: string, targetId: string) {
+  const res = await tables.saves.list({
+    queries: (q: any) => [q.equal("user_id", userId), q.equal("target_type", targetType), q.equal("target_id", targetId), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}

@@ -50,7 +50,7 @@ export function AttachmentThumb({ attachments }: { attachments: Attachments[] })
   const first = attachments.find((a) => a.kind === "image");
   if (!first) return null;
   return (
-    <div className="hidden sm:block w-[132px] h-[88px] shrink-0 rounded-btn border border-line-input overflow-hidden bg-raised" aria-hidden="true">
+    <div className="hidden sm:block w-[140px] h-[96px] shrink-0 rounded-btn border border-line-input overflow-hidden bg-raised" aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={fileUrl(first)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
     </div>

@@ -208,6 +208,15 @@
                     "default": 0,
                     "min": -9223372036854775808,
                     "max": 9223372036854775807
+                },
+                {
+                    "key": "color",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": "#7cb4ff",
+                    "encrypt": false
                 }
             ],
             "indexes": [
@@ -1306,6 +1315,68 @@
                     "status": "available",
                     "columns": [
                         "rkey"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "saves",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "saves",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "user_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "target_type",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "post",
+                        "secret"
+                    ]
+                },
+                {
+                    "key": "target_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "save_unique",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "user_id",
+                        "target_type",
+                        "target_id"
+                    ],
+                    "orders": []
+                },
+                {
+                    "key": "user_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "user_id"
                     ],
                     "orders": []
                 }

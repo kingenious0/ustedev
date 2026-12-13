@@ -43,6 +43,7 @@ tableIdMap["ustedev_db"]["attachments"] = "attachments";
 tableIdMap["ustedev_db"]["notifications"] = "notifications";
 tableIdMap["ustedev_db"]["otp_codes"] = "otp_codes";
 tableIdMap["ustedev_db"]["rate_limits"] = "rate_limits";
+tableIdMap["ustedev_db"]["saves"] = "saves";
 
 const tablesWithRelationships = new Set<string>();
 

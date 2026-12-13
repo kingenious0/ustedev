@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
-import { listPosts, listSecrets, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor } from "@/server/repos";
+import { listPosts, listSecrets, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor } from "@/server/repos";
 import { PostRow, SecretRow } from "@/components/PostCard";
-import { EmptyState, Card, Badge } from "@/components/ui";
+import { EmptyState, Card } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
 import { RailSlot } from "@/components/RailSlot";
-import { timeAgo } from "@/lib/format";
+import { Icon } from "@/components/icons";
+import { Ted } from "@/components/Ted";
+import { DensityToggle } from "@/components/DensityToggle";
+import { isBlankValue } from "@/lib/format";
 import type { Posts, Secrets } from "@/server/generated/appwrite/types";
 
 export const dynamic = "force-dynamic";
@@ -56,19 +59,21 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     items.sort((a, b) => b.at.localeCompare(a.at));
   }
 
-  const [authors, communities, postVotes, secretVotes, postAttachments, secretAttachments, collabRes, openRes] = await Promise.all([
+  const [authors, communities, postVotes, secretVotes, postAttachments, secretAttachments, postSaves, secretSaves, collabRes, openRes] = await Promise.all([
     getUsersByIds(posts.map((p) => p.author_id)),
     getCommunitiesByIds(posts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
     getVotesFor(viewer?.$id ?? null, "secret", secrets.map((s) => s.$id)),
     listAttachmentsFor("post", posts.map((p) => p.$id)),
     listAttachmentsFor("secret", secrets.map((s) => s.$id)),
+    getSavesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
+    getSavesFor(viewer?.$id ?? null, "secret", secrets.map((s) => s.$id)),
     listPosts({ collabIntent: "seeking_teammates", limit: 3 }),
     listPosts({ openToCollab: true, limit: 3 }),
   ]);
   const collabMap = new Map<string, Posts>();
   [...collabRes.rows, ...openRes.rows].forEach((p) => collabMap.set(p.$id, p));
-  const collabPosts = [...collabMap.values()].slice(0, 3);
+  const collabPosts = [...collabMap.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt)).slice(0, 3);
   const collabAuthors = await getUsersByIds(collabPosts.map((p) => p.author_id));
 
   const mk = (f: string, s: string) => `/?filter=${f}&sort=${s}`;
@@ -76,25 +81,39 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     `px-3 py-1 rounded-md text-[14px] leading-[20px] min-h-[32px] inline-flex items-center transition-colors duration-state ${active ? "text-tx-strong font-medium" : "text-tx-body hover:text-tx-primary"}`;
   const segStyle = (active: boolean) => (active ? { background: "var(--segment-active)" } : undefined);
   const hasMore = items.length === limit;
+  const rowProps = { isLoggedIn: !!viewer, viewerId: viewer?.$id ?? null };
+
+  const composerIconBtn =
+    "inline-flex items-center justify-center w-10 h-10 rounded-btn border border-line-input text-tx-meta hover:text-tx-primary hover:border-line-emphasis transition-colors duration-state shrink-0";
 
   return (
     <div>
-      {/* Composer */}
-      <Card className="px-4 py-3.5 flex items-center gap-3">
-        {viewer ? (
-          <Link href={`/u/${viewer.username}`} aria-label="Your profile"><Avatar username={viewer.username} url={viewer.avatar_url} size={36} /></Link>
-        ) : (
-          <Avatar username="you" size={36} />
-        )}
-        <Link
-          href={viewer ? "/submit?type=discussion" : "/login"}
-          className="flex-1 min-h-[40px] inline-flex items-center px-3.5 rounded-btn border border-line-input bg-canvas text-tx-meta text-[14.5px] hover:border-line-emphasis transition-colors duration-state"
-        >
-          Share what you&apos;re building or ask something...
-        </Link>
-        <Link href={viewer ? "/submit?type=discussion" : "/login"} className="hidden sm:inline-flex"><Badge variant="info" className="!px-2.5 !py-1.5">text</Badge></Link>
-        <Link href={viewer ? "/submit?type=project" : "/login"} className="hidden sm:inline-flex"><Badge variant="collab" className="!px-2.5 !py-1.5">project</Badge></Link>
-      </Card>
+      {/* Composer (signed in) / join strip (signed out) */}
+      {viewer ? (
+        <Card className="px-4 py-3.5 flex items-center gap-3">
+          <Link href={`/u/${viewer.username}`} aria-label="Your profile" className="shrink-0"><Avatar username={viewer.username} url={viewer.avatar_url} size={36} /></Link>
+          <Link
+            href="/submit?type=discussion"
+            className="flex-1 min-w-0 min-h-[40px] inline-flex items-center px-3.5 rounded-btn border border-line-input bg-canvas text-tx-meta text-[14.5px] hover:border-line-emphasis transition-colors duration-state truncate"
+          >
+            Share what you&apos;re building or ask something...
+          </Link>
+          <Link href="/submit?type=discussion" aria-label="New text post" className={composerIconBtn}><Icon name="image" size={17} /></Link>
+          <Link href="/submit?type=link" aria-label="New link post" className={composerIconBtn}><Icon name="link" size={17} /></Link>
+          <Link href="/submit?type=project" aria-label="New project" className={`${composerIconBtn} !border-[var(--badge-collab-border)] text-accent`} style={{ background: "var(--badge-collab-bg)" }}><Icon name="cube" size={17} /></Link>
+        </Card>
+      ) : (
+        <Card className="px-4 py-4 flex items-center gap-4 flex-wrap">
+          <Ted state="idle" size={52} />
+          <div className="flex-1 min-w-[200px]">
+            <p className="text-[17px] font-semibold text-tx-strong leading-[24px]">Show your work. Find your team.</p>
+            <p className="text-[14px] text-tx-body mt-0.5">Join UsteDev to post, vote and find collaborators on campus.</p>
+          </div>
+          <Link href="/signup" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-5 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
+            Join UsteDev
+          </Link>
+        </Card>
+      )}
 
       {/* Sort + filter row */}
       <div className="flex items-center justify-between gap-3 mt-5 mb-3 flex-wrap">
@@ -103,16 +122,17 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <Link href={mk(filter, "new")} role="tab" aria-selected={sort === "new"} className={segCls(sort === "new")} style={segStyle(sort === "new")}>New</Link>
           <Link href={mk(filter, "top")} role="tab" aria-selected={sort === "top"} className={segCls(sort === "top")} style={segStyle(sort === "top")}>Top</Link>
         </div>
-        <div className="flex items-center gap-4 text-[14px]">
+        <div className="flex items-center gap-1 sm:gap-3">
           {(["all", "projects", "discussion", "secrets"] as Filter[]).map((f) => (
-            <Link key={f} href={mk(f, sort)} className={`min-h-[44px] inline-flex items-center transition-colors duration-state ${filter === f ? "text-tx-strong font-medium" : "text-tx-meta hover:text-tx-primary"}`}>
+            <Link key={f} href={mk(f, sort)} className={`min-h-[32px] inline-flex items-center px-1 text-[14px] transition-colors duration-state ${filter === f ? "text-tx-strong font-medium" : "text-tx-meta hover:text-tx-primary"}`}>
               {f === "all" ? "All" : f === "projects" ? "Projects" : f === "discussion" ? "Discussion" : "Secrets"}
             </Link>
           ))}
+          <DensityToggle />
         </div>
       </div>
 
-      {/* Feed list */}
+      {/* Feed list — one flat container */}
       <Card className="overflow-hidden">
         {items.length === 0 ? (
           <EmptyState title="Nothing here yet. Be the first." body="Post a project, start a discussion, or drop a secret." />
@@ -126,38 +146,59 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 community={item.post.community_id ? communities.get(item.post.community_id) ?? null : null}
                 vote={postVotes.get(item.post.$id) ?? null}
                 attachments={postAttachments.get(item.post.$id) ?? []}
+                saved={postSaves.get(item.post.$id) ?? false}
+                {...rowProps}
               />
             ) : (
-              <SecretRow key={item.secret.$id} secret={item.secret} vote={secretVotes.get(item.secret.$id) ?? null} attachments={secretAttachments.get(item.secret.$id) ?? []} />
+              <SecretRow
+                key={item.secret.$id}
+                secret={item.secret}
+                vote={secretVotes.get(item.secret.$id) ?? null}
+                attachments={secretAttachments.get(item.secret.$id) ?? []}
+                saved={secretSaves.get(item.secret.$id) ?? false}
+                {...rowProps}
+              />
             ),
           )
         )}
       </Card>
 
-      {hasMore && (
-        <div className="py-5 text-center">
-          <Link href={`/?filter=${filter}&sort=${sort}&page=${page + 1}`} className="inline-flex items-center min-h-[44px] text-accent text-[14px] font-medium hover:brightness-110">Load more</Link>
-        </div>
+      {items.length > 0 && (
+        hasMore ? (
+          <div className="py-5 text-center">
+            <Link href={`/?filter=${filter}&sort=${sort}&page=${page + 1}`} className="inline-flex items-center min-h-[44px] px-3 text-accent text-[14px] font-medium hover:brightness-110">Load more</Link>
+          </div>
+        ) : (
+          <div className="py-10 flex flex-col items-center gap-3">
+            <Ted state="idle" size={52} />
+            <p className="text-[14px] text-tx-meta">You&apos;re all caught up</p>
+          </div>
+        )
       )}
 
       <RailSlot>
-        <Card className="p-4">
-          <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Looking for collaborators</h2>
-          {collabPosts.length === 0 ? (
-            <p className="text-[13.5px] text-tx-meta leading-[20px]">No open collab posts right now. Mark a project open to collab and it will show here.</p>
-          ) : (
-            collabPosts.map((p) => (
+        {collabPosts.length > 0 && (
+          <Card className="p-4">
+            <h2 className="font-semibold text-tx-strong text-[14px] mb-2">Looking for collaborators</h2>
+            {collabPosts.map((p) => (
               <Link key={p.$id} href={`/post/${p.$id}`} className="block py-2.5 border-b border-line last:border-0 group">
-                <span className="block text-tx-primary font-medium text-[14px] leading-[20px] group-hover:text-accent transition-colors duration-state">{p.title}</span>
-                <span className="block text-[13px] text-tx-meta mt-0.5">
-                  {p.looking_for || (p.tech_stack ?? []).join(" · ") || `by @${collabAuthors.get(p.author_id)?.username ?? "someone"}`}
+                <span className="block text-tx-primary font-medium text-[14px] leading-[20px] group-hover:text-accent transition-colors duration-state line-clamp-2">{p.title}</span>
+                <span className="block text-[13px] text-tx-meta mt-0.5 truncate">
+                  {!isBlankValue(p.looking_for) ? p.looking_for : (p.tech_stack ?? []).join(" · ") || `by @${collabAuthors.get(p.author_id)?.username ?? "someone"}`}
                 </span>
               </Link>
-            ))
-          )}
+            ))}
+            <Link href="/collab" className="inline-flex items-center min-h-[44px] text-[13.5px] text-accent hover:brightness-110 transition duration-state">See all on the collab board</Link>
+          </Card>
+        )}
+        <Card className="p-4">
+          <h2 className="font-semibold text-tx-strong text-[14px] mb-2.5">About UsteDev</h2>
+          <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">A place for campus devs to show their work and find teammates.</p>
+          <Link href={viewer ? "/communities" : "/signup"} className="w-full inline-flex items-center justify-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
+            Start a community
+          </Link>
         </Card>
         <p className="text-[13px] text-tx-meta px-1">Campus only. Be honest, not cruel.</p>
-        <span className="sr-only">{timeAgo(new Date().toISOString())}</span>
       </RailSlot>
     </div>
   );

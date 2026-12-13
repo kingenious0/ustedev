@@ -125,3 +125,6 @@ input, textarea, select, button {
   .ted-root *, .ted-tilt { animation: none !important; transition: none !important; }
   .ted-tilt:hover { transform: none; }
 }
+
+/* Feed density toggle: compact hides excerpts/badges/media */
+[data-density="compact"] .feed-compact-hide { display: none !important; }

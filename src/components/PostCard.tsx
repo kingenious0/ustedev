@@ -1,14 +1,14 @@
 import Link from "next/link";
 import type { Posts, Secrets, Users, Communities, Attachments } from "@/server/generated/appwrite/types";
-import { timeAgo } from "@/lib/format";
-import { Avatar, avatarColor } from "./Avatar";
+import { timeAgo, isBlankValue } from "@/lib/format";
 import { VotePill } from "./VotePill";
-import { ReportInline } from "./ReportInline";
 import { ShareButton } from "./ShareButton";
 import { Badge, Tag } from "./ui";
 import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
 import { Ted } from "./Ted";
+import { RowMenu, SaveButton } from "./RowActions";
+import { Hideable } from "./Hideable";
 
 export function statusBadge(post: Posts) {
   if (post.status === "shipped") return (
@@ -23,133 +23,187 @@ export function statusBadge(post: Posts) {
   return null;
 }
 
-function Actions({ href, count, replyLabel = "comments", children }: { href: string; count: number; replyLabel?: string; children?: React.ReactNode }) {
+function CommunityMark({ community }: { community: Communities }) {
   return (
-    <div className="flex items-center gap-5 mt-3 text-[13px] text-tx-meta flex-wrap">
-      <Link href={href} className="inline-flex items-center gap-1.5 min-h-[44px] hover:text-tx-primary transition-colors duration-state">
-        <Icon name="comment" size={15} /> {count} {replyLabel}
+    <span
+      aria-hidden="true"
+      className="w-5 h-5 rounded-[5px] inline-block shrink-0"
+      style={{ background: community.color || "#7cb4ff" }}
+    />
+  );
+}
+
+function ActionRow({
+  targetType,
+  targetId,
+  targetHref,
+  score,
+  vote,
+  commentsCount,
+  commentsLabel,
+  isLoggedIn,
+  saved,
+  attachmentsCount,
+  allowDownvote = true,
+}: {
+  targetType: "post" | "secret";
+  targetId: string;
+  targetHref: string;
+  score: number;
+  vote: number | null;
+  commentsCount: number;
+  commentsLabel: string;
+  isLoggedIn: boolean;
+  saved: boolean;
+  attachmentsCount: number;
+  allowDownvote?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+      <VotePill targetType={targetType} targetId={targetId} score={score} vote={vote} layout="horizontal" allowDownvote={allowDownvote} />
+      <Link
+        href={targetHref}
+        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-btn text-[13px] text-tx-meta hover:text-tx-primary hover:bg-raised transition-colors duration-state"
+      >
+        <Icon name="comment" size={15} /> {commentsCount} {commentsLabel}
       </Link>
-      {children}
-      <ShareButton />
+      <ShareButton href={targetHref} />
+      <SaveButton targetType={targetType} targetId={targetId} initialSaved={saved} isLoggedIn={isLoggedIn} />
+      {attachmentsCount > 0 && (
+        <span className="ml-auto inline-flex items-center gap-1.5 text-[13px] text-tx-meta pr-1" aria-label={`${attachmentsCount} attachments`}>
+          <Icon name="clip" size={15} /> {attachmentsCount}
+        </span>
+      )}
     </div>
   );
 }
 
-interface PostRowProps {
+function ImageGallery({ attachments }: { attachments: Attachments[] }) {
+  const images = attachments.filter((a) => a.kind === "image").slice(0, 4);
+  if (images.length === 0) return null;
+  return (
+    <div className="feed-compact-hide mt-3 grid grid-cols-2 gap-2">
+      {images.map((a) => (
+        <div key={a.$id} className="aspect-[16/10] max-h-[280px] w-full overflow-hidden rounded-[10px] border border-line-input bg-raised">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={fileUrl(a)} alt={a.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export interface RowProps {
   post: Posts;
   author: Users | null;
   community: Communities | null;
   vote: number | null;
   attachments?: Attachments[];
+  saved?: boolean;
+  isLoggedIn?: boolean;
+  viewerId?: string | null;
 }
 
-export function PostRow({ post, author, community, vote, attachments = [] }: PostRowProps) {
+function needsLine(post: Posts) {
+  if (isBlankValue(post.looking_for) || post.collab_intent === "none") return null;
+  const text = post.looking_for!.trim();
+  return post.collab_intent === "seeking_teammates" ? `needs ${text}` : text;
+}
+
+function BadgeRow({ post }: { post: Posts }) {
+  const needs = needsLine(post);
+  const hasBadges = post.type === "project" ? !!post.status : true;
+  if (!hasBadges && !post.is_open_to_collab && post.collab_intent === "none" && !needs && !(post.tech_stack?.length) && !post.repo_url) return null;
   return (
-    <article className="flex gap-3.5 px-3.5 sm:px-[18px] py-[18px] pb-3.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">
-      <VotePill targetType="post" targetId={post.$id} score={post.upvotes ?? 0} vote={vote} layout="vertical" />
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-tx-meta">
-          {post.type === "project" ? statusBadge(post) : <Badge variant="info">discussion</Badge>}
-          {community && (
-            <Link href={`/c/${community.slug}`} className="font-medium text-tx-primary hover:text-accent transition-colors duration-state">c/{community.slug}</Link>
-          )}
-          {author && (
-            <span className="inline-flex items-center gap-1.5">
-              <Avatar username={author.username} url={author.avatar_url} size={18} />
-              <Link href={`/u/${author.username}`} className="hover:text-accent transition-colors duration-state">@{author.username}</Link>
-              <span aria-hidden="true">·</span> {timeAgo(post.$createdAt)}
-            </span>
-          )}
-          {!author && <span>{timeAgo(post.$createdAt)}</span>}
-        </div>
-        <Link href={`/post/${post.$id}`} className="block mt-1.5 text-post-title text-tx-strong hover:text-accent transition-colors duration-state line-clamp-2">
-          {post.title}
-        </Link>
-        {post.body && <p className="text-[14.5px] leading-[22px] text-tx-body line-clamp-2 mt-1">{post.body}</p>}
-        {(post.tech_stack?.length || (post.is_open_to_collab || post.collab_intent === "seeking_teammates")) ? (
-          <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
-            {(post.tech_stack ?? []).map((t) => <Tag key={t}>{t}</Tag>)}
-            {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
-            {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}
-          </div>
-        ) : null}
-        {post.looking_for && post.collab_intent !== "none" && (
-          <p className="text-[13px] text-tx-body mt-2">
-            <span className="font-mono text-[12px] text-tx-meta">Looking for </span>{post.looking_for}
-          </p>
-        )}
-        <div className="flex items-center flex-wrap">
-          <Actions href={`/post/${post.$id}#comments`} count={post.comment_count ?? 0}>
-            {attachments.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 min-h-[44px]">
-                <Icon name="clip" size={15} /> {attachments.length} {attachments.length === 1 ? "attachment" : "attachments"}
-              </span>
-            )}
-            {post.repo_url && (
-              <a href={post.repo_url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] hover:text-accent transition-colors duration-state">Repo ↗</a>
-            )}
-            <ReportInline targetId={post.$id} targetType="post" />
-          </Actions>
-        </div>
-      </div>
-      <Link href={`/post/${post.$id}`} aria-label={`Open ${post.title}`} className="shrink-0 self-start mt-1">
-        <AttachmentThumb attachments={attachments} />
-      </Link>
-    </article>
+    <div className="feed-compact-hide flex items-center gap-1.5 mt-2.5 flex-wrap">
+      {post.type === "project" ? statusBadge(post) : <Badge variant="info">discussion</Badge>}
+      {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
+      {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}
+      {needs && <span className="text-[13px] text-tx-meta">{needs}</span>}
+      {(post.tech_stack ?? []).map((t) => <Tag key={t}>{t}</Tag>)}
+      {post.repo_url && (
+        <a href={post.repo_url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[32px] px-1 text-[13px] text-accent hover:brightness-110 transition duration-state">Repo ↗</a>
+      )}
+      {post.live_url && (
+        <a href={post.live_url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[32px] px-1 text-[13px] text-accent hover:brightness-110 transition duration-state">Live ↗</a>
+      )}
+    </div>
   );
 }
 
-export function ProjectRow({ post, author, community, vote, attachments = [] }: PostRowProps) {
-  const tileColor = avatarColor("c/" + (community?.slug ?? post.title));
+function PostMeta({ post, author, community, isLoggedIn, viewerId, saved }: RowProps) {
+  const isAuthor = !!viewerId && viewerId === post.author_id;
   return (
-    <article className="flex gap-3.5 px-3.5 sm:px-[18px] py-[18px] pb-3.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">
-      <VotePill targetType="post" targetId={post.$id} score={post.upvotes ?? 0} vote={vote} layout="vertical" />
-      <div aria-hidden="true" className="w-12 h-12 rounded-[10px] hidden sm:grid place-items-center font-semibold text-[18px] text-[#0e0e10] shrink-0 self-start mt-0.5" style={{ background: tileColor }}>
-        {(post.title.trim()[0] || "P").toUpperCase()}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-tx-meta">
-          {statusBadge(post)}
-          {author && <Link href={`/u/${author.username}`} className="hover:text-accent transition-colors duration-state">@{author.username}</Link>}
-          {community && (
-            <>
-              <span aria-hidden="true">·</span>
-              <Link href={`/c/${community.slug}`} className="hover:text-accent transition-colors duration-state">c/{community.slug}</Link>
-            </>
-          )}
-          <span aria-hidden="true">·</span> {timeAgo(post.$createdAt)}
-        </div>
-        <Link href={`/post/${post.$id}`} className="block mt-1 text-post-title text-tx-strong hover:text-accent transition-colors duration-state line-clamp-2">
-          {post.title}
-        </Link>
-        {post.body && <p className="text-[14.5px] leading-[22px] text-tx-body line-clamp-2 mt-1">{post.body}</p>}
-        {(post.tech_stack?.length || post.is_open_to_collab || post.collab_intent !== "none") ? (
-          <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
-            {(post.tech_stack ?? []).map((t) => <Tag key={t}>{t}</Tag>)}
-            {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
-            {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}
-          </div>
-        ) : null}
-        {post.looking_for && (
-          <p className="text-[13px] text-tx-body mt-2">
-            <span className="font-mono text-[12px] text-tx-meta">Looking for </span>{post.looking_for}
-          </p>
-        )}
-        <div className="flex items-center gap-5 mt-3 text-[13px] text-tx-meta flex-wrap">
-          <Link href={`/post/${post.$id}#comments`} className="inline-flex items-center gap-1.5 min-h-[44px] hover:text-tx-primary transition-colors duration-state">
-            <Icon name="comment" size={15} /> {post.comment_count ?? 0} comments
-          </Link>
-          {post.repo_url && <a href={post.repo_url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] hover:text-accent transition-colors duration-state">Repo ↗</a>}
-          {post.live_url && <a href={post.live_url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] hover:text-accent transition-colors duration-state">Live ↗</a>}
-          <ShareButton />
-          <ReportInline targetId={post.$id} targetType="post" />
-        </div>
-      </div>
-      <Link href={`/post/${post.$id}`} aria-label={`Open ${post.title}`} className="shrink-0 self-start mt-1">
-        <AttachmentThumb attachments={attachments} />
-      </Link>
-    </article>
+    <div className="flex items-center gap-2 text-[13px] text-tx-meta min-w-0">
+      {community && <CommunityMark community={community} />}
+      {community && (
+        <Link href={`/c/${community.slug}`} className="font-medium text-tx-primary hover:text-accent transition-colors duration-state shrink-0">c/{community.slug}</Link>
+      )}
+      {community && author && <span aria-hidden="true" className="shrink-0">·</span>}
+      {author && (
+        <Link href={`/u/${author.username}`} className="hover:text-accent transition-colors duration-state truncate">@{author.username}</Link>
+      )}
+      <span aria-hidden="true" className="shrink-0">·</span>
+      <span className="shrink-0">{timeAgo(post.$createdAt)}</span>
+      <span className="ml-auto shrink-0 -mr-1">
+        <RowMenu
+          targetType="post"
+          targetId={post.$id}
+          targetHref={`/post/${post.$id}`}
+          isAuthor={isAuthor}
+          isLoggedIn={!!isLoggedIn}
+          initialSaved={!!saved}
+          canEdit={isAuthor}
+        />
+      </span>
+    </div>
   );
+}
+
+export function PostRow(props: RowProps) {
+  const { post, attachments = [] } = props;
+  const isProject = post.type === "project";
+  return (
+    <Hideable hideKey={`post:${post.$id}`}>
+      <article className="px-[18px] pt-4 pb-2.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">
+        <PostMeta {...props} />
+        <div className="flex gap-3 mt-1.5">
+          <div className="flex-1 min-w-0">
+            <Link href={`/post/${post.$id}`} className="block text-post-title text-tx-strong hover:text-accent transition-colors duration-state line-clamp-2">
+              {post.title}
+            </Link>
+            {post.body && !isBlankValue(post.body) && (
+              <p className="feed-compact-hide text-[14.5px] leading-[21px] text-tx-body line-clamp-2 mt-1">{post.body}</p>
+            )}
+          </div>
+          {isProject && (
+            <Link href={`/post/${post.$id}`} aria-label={`Open ${post.title}`} className="shrink-0 self-start mt-0.5 hidden sm:block">
+              <AttachmentThumb attachments={attachments} />
+            </Link>
+          )}
+        </div>
+        <BadgeRow post={post} />
+        {!isProject && <ImageGallery attachments={attachments} />}
+        <ActionRow
+          targetType="post"
+          targetId={post.$id}
+          targetHref={`/post/${post.$id}#comments`}
+          score={post.upvotes ?? 0}
+          vote={props.vote}
+          commentsCount={post.comment_count ?? 0}
+          commentsLabel="comments"
+          isLoggedIn={!!props.isLoggedIn}
+          saved={!!props.saved}
+          attachmentsCount={attachments.length}
+        />
+      </article>
+    </Hideable>
+  );
+}
+
+export function ProjectRow(props: RowProps) {
+  // Projects use the same tight anatomy; cover thumb handled inside PostRow for type=project.
+  return <PostRow {...props} />;
 }
 
 export function SecretRow({
@@ -157,42 +211,59 @@ export function SecretRow({
   vote,
   attachments = [],
   showRepliesLink = true,
+  saved = false,
+  isLoggedIn = false,
+  viewerId = null,
 }: {
   secret: Secrets;
   vote: number | null;
   attachments?: Attachments[];
   showRepliesLink?: boolean;
+  saved?: boolean;
+  isLoggedIn?: boolean;
+  viewerId?: string | null;
 }) {
-  const image = attachments.find((a) => a.kind === "image");
   return (
-    <article className="flex gap-3.5 px-3.5 sm:px-[18px] py-[18px] pb-3.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">
-      <VotePill targetType="secret" targetId={secret.$id} score={secret.upvotes ?? 0} vote={vote} layout="vertical" />
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-tx-meta">
+    <Hideable hideKey={`secret:${secret.$id}`}>
+      <article className="px-[18px] pt-4 pb-2.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">
+        <div className="flex items-center gap-2 text-[13px] text-tx-meta">
+          <span aria-hidden="true" className="w-5 h-5 rounded-full grid place-items-center border shrink-0" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>
+            <Icon name="ghost" size={12} />
+          </span>
+          <span>anonymous</span>
+          <span aria-hidden="true">·</span>
+          <span>{timeAgo(secret.$createdAt)}</span>
+          <span className="ml-auto shrink-0 -mr-1">
+            <RowMenu
+              targetType="secret"
+              targetId={secret.$id}
+              targetHref={`/secrets/${secret.$id}`}
+              isAuthor={!!viewerId && viewerId === secret.author_id}
+              isLoggedIn={!!isLoggedIn}
+              initialSaved={!!saved}
+            />
+          </span>
+        </div>
+        <p className="text-[16px] leading-[24px] text-tx-primary whitespace-pre-wrap line-clamp-4 mt-2">{secret.body}</p>
+        <ImageGallery attachments={attachments} />
+        <div className="feed-compact-hide mt-2.5">
           <Badge variant="secret">secret</Badge>
-          <span>anonymous · {timeAgo(secret.$createdAt)}</span>
         </div>
-        <p className="text-[16px] leading-[25px] text-tx-primary whitespace-pre-wrap mt-2">{secret.body}</p>
-        {image && (
-          <div className="mt-3 max-w-[420px]">
-            <div className="aspect-[16/10] w-full overflow-hidden rounded-[10px] border border-line-input bg-raised">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={fileUrl(image)} alt="Secret attachment" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-            </div>
-            <p className="text-[12.5px] text-tx-meta mt-1.5">image attached</p>
-          </div>
-        )}
-        <div className="flex items-center gap-5 mt-3 text-[13px] text-tx-meta flex-wrap">
-          {showRepliesLink && (
-            <Link href={`/secrets/${secret.$id}`} className="inline-flex items-center gap-1.5 min-h-[44px] hover:text-tx-primary transition-colors duration-state">
-              <Icon name="comment" size={15} /> {secret.comment_count ?? 0} replies
-            </Link>
-          )}
-          <ShareButton />
-          <ReportInline targetId={secret.$id} targetType="secret" />
-        </div>
-      </div>
-    </article>
+        <ActionRow
+          targetType="secret"
+          targetId={secret.$id}
+          targetHref={`/secrets/${secret.$id}`}
+          score={secret.upvotes ?? 0}
+          vote={vote}
+          commentsCount={secret.comment_count ?? 0}
+          commentsLabel="replies"
+          isLoggedIn={!!isLoggedIn}
+          saved={saved}
+          attachmentsCount={0}
+        />
+        {!showRepliesLink && <span className="sr-only">Secret detail</span>}
+      </article>
+    </Hideable>
   );
 }
 

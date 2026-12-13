@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor } from "@/server/repos";
-import { timeAgo } from "@/lib/format";
+import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor, getSavesFor } from "@/server/repos";
+import { timeAgo, isBlankValue } from "@/lib/format";
 import { Avatar } from "@/components/Avatar";
 import { VotePill } from "@/components/VotePill";
-import { ReportInline } from "@/components/ReportInline";
+import { RowMenu, SaveButton } from "@/components/RowActions";
 import { ShareButton } from "@/components/ShareButton";
 import { CommentThread, CommentForm } from "@/components/Comments";
 import { buildCommentTree } from "@/server/comments";
@@ -36,13 +36,14 @@ export default async function PostDetailPage({
   const post = await getPost(id);
   if (!post || post.is_removed) notFound();
 
-  const [authorMap, community, commentsRes, votes, attachmentsMap, shippedRes] = await Promise.all([
+  const [authorMap, community, commentsRes, votes, attachmentsMap, shippedRes, saves] = await Promise.all([
     getUsersByIds([post.author_id]),
     post.community_id ? getCommunityById(post.community_id) : Promise.resolve(null),
     listComments("post", post.$id),
     getVotesFor(viewer?.$id ?? null, "post", [post.$id]),
     listAttachmentsFor("post", [post.$id]),
     listPosts({ authorId: post.author_id, type: "project", status: "shipped", limit: 1 }),
+    getSavesFor(viewer?.$id ?? null, "post", [post.$id]),
   ]);
   const author = authorMap.get(post.author_id) ?? null;
   const attachments = attachmentsMap.get(post.$id) ?? [];
@@ -136,8 +137,19 @@ export default async function PostDetailPage({
         <a href="#comments" className="inline-flex items-center gap-1.5 text-[13px] text-tx-meta hover:text-tx-primary transition-colors duration-state min-h-[44px] px-2">
           <Icon name="comment" size={15} /> {post.comment_count ?? 0} comments
         </a>
-        <ShareButton />
-        <span className="ml-auto"><ReportInline targetId={post.$id} targetType="post" /></span>
+        <ShareButton href={`/post/${post.$id}`} />
+        <SaveButton targetType="post" targetId={post.$id} initialSaved={saves.get(post.$id) ?? false} isLoggedIn={!!viewer} />
+        <span className="ml-auto">
+          <RowMenu
+            targetType="post"
+            targetId={post.$id}
+            targetHref={`/post/${post.$id}`}
+            isAuthor={!!viewer && viewer.$id === post.author_id}
+            isLoggedIn={!!viewer}
+            initialSaved={saves.get(post.$id) ?? false}
+            canEdit={!!viewer && viewer.$id === post.author_id}
+          />
+        </span>
       </div>
 
       <div className="mt-5 flex gap-3.5 items-start">
@@ -161,11 +173,11 @@ export default async function PostDetailPage({
       <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} />
 
       <RailSlot>
-        {(post.looking_for || post.is_open_to_collab || post.collab_intent !== "none") && (
+        {(!isBlankValue(post.looking_for) || post.is_open_to_collab || post.collab_intent !== "none") && (
           <Card className="p-4">
             <h2 className="font-semibold text-tx-strong text-[14px] mb-2.5">Looking for</h2>
             <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">
-              {post.looking_for || "Collaborators for this project."}
+              {!isBlankValue(post.looking_for) ? post.looking_for : "Collaborators for this project."}
             </p>
             <CollabHelpButton postId={post.$id} isLoggedIn={!!viewer} />
           </Card>

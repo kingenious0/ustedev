@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
-import { searchPosts, searchCommunities, searchUsers, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor } from "@/server/repos";
+import { searchPosts, searchCommunities, searchUsers, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor } from "@/server/repos";
 import { PostRow } from "@/components/PostCard";
 import { CommunityCard } from "@/components/CommunityList";
 import { Avatar } from "@/components/Avatar";
@@ -32,11 +32,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     searchCommunities(q).catch(() => []),
     searchUsers(q).catch(() => []),
   ]);
-  const [authors, communityMap, votes, attachments] = await Promise.all([
+  const [authors, communityMap, votes, attachments, saves] = await Promise.all([
     getUsersByIds(posts.map((p) => p.author_id)),
     getCommunitiesByIds(posts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
     listAttachmentsFor("post", posts.map((p) => p.$id)),
+    getSavesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
   ]);
 
   const nothing = posts.length === 0 && communitiesList.length === 0 && usersList.length === 0;
@@ -59,7 +60,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Posts</h2>
               <Card className="overflow-hidden">
                 {posts.map((p) => (
-                  <PostRow key={p.$id} post={p} author={authors.get(p.author_id) ?? null} community={p.community_id ? communityMap.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} />
+                  <PostRow key={p.$id} post={p} author={authors.get(p.author_id) ?? null} community={p.community_id ? communityMap.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} saved={saves.get(p.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} />
                 ))}
               </Card>
             </section>

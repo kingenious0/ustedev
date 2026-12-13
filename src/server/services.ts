@@ -273,6 +273,17 @@ export async function uploadAvatar(user: Users, file: File): Promise<string> {
   return url;
 }
 
+export async function toggleSave(user: Users, targetType: "post" | "secret", targetId: string): Promise<boolean> {
+  const { findSave } = await import("./repos");
+  const existing = await findSave(user.$id, targetType, targetId);
+  if (existing) {
+    await tables.saves.delete(existing.$id);
+    return false;
+  }
+  await tables.saves.create({ user_id: user.$id, target_type: targetType as never, target_id: targetId } as never);
+  return true;
+}
+
 export async function bumpPostCount(userId: string) {
   await adjustCount("users", userId, "post_count", 1);
 }

@@ -62,28 +62,35 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
     }
   }
 
+  const isHorizontal = layout === "horizontal";
   const btnCls = (dir: 1 | -1) =>
-    `inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-btn transition-colors duration-state ${
-      curVote === dir ? "text-accent" : "text-tx-meta hover:text-accent"
-    }`;
+    isHorizontal
+      ? `inline-flex items-center justify-center h-8 min-w-[30px] px-1.5 rounded-[6px] transition-colors duration-state ${
+          curVote === dir ? "" : "text-tx-meta hover:text-accent"
+        }`
+      : `inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-btn transition-colors duration-state ${
+          curVote === dir ? "text-accent" : "text-tx-meta hover:text-accent"
+        }`;
+  const activeStyle = (dir: 1 | -1) =>
+    curVote === dir ? { background: "var(--badge-collab-bg)", color: "var(--accent)" } : undefined;
 
   const up = (
-    <button type="button" aria-label="Upvote" aria-pressed={curVote === 1} onClick={() => cast(1)} className={btnCls(1)}>
+    <button type="button" aria-label="Upvote" aria-pressed={curVote === 1} onClick={() => cast(1)} className={btnCls(1)} style={activeStyle(1)}>
       <Icon name="chevronUp" size={16} />
     </button>
   );
   const down = allowDownvote ? (
-    <button type="button" aria-label="Downvote" aria-pressed={curVote === -1} onClick={() => cast(-1)} className={btnCls(-1)}>
+    <button type="button" aria-label="Downvote" aria-pressed={curVote === -1} onClick={() => cast(-1)} className={btnCls(-1)} style={activeStyle(-1)}>
       <Icon name="chevronDown" size={16} />
     </button>
   ) : null;
   const scoreEl = (
-    <span className={`font-mono text-[13px] font-medium transition-colors duration-state ${flash ? "text-accent" : "text-tx-primary"}`}>{curScore}</span>
+    <span className={`font-mono text-[13px] font-medium px-0.5 transition-colors duration-state ${flash ? "text-accent" : "text-tx-primary"}`}>{curScore}</span>
   );
 
-  if (layout === "horizontal") {
+  if (isHorizontal) {
     return (
-      <span className="inline-flex items-center gap-0.5 bg-raised border border-line rounded-btn px-1 py-0.5">
+      <span className="inline-flex items-center h-8 bg-raised border border-line rounded-btn px-0.5 shrink-0" aria-label={`Score ${curScore}`}>
         {up}
         {scoreEl}
         {down}

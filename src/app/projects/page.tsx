@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
-import { listPosts, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor } from "@/server/repos";
+import { listPosts, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor } from "@/server/repos";
 import { ProjectRow } from "@/components/PostCard";
 import { EmptyState, Card, Tag } from "@/components/ui";
 import { RailSlot } from "@/components/RailSlot";
@@ -40,11 +40,12 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const popularStacks = [...stackCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t);
 
   const posts = res.rows;
-  const [authors, communities, votes, attachments] = await Promise.all([
+  const [authors, communities, votes, attachments, saves] = await Promise.all([
     getUsersByIds(posts.map((p) => p.author_id)),
     getCommunitiesByIds(posts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
     listAttachmentsFor("post", posts.map((p) => p.$id)),
+    getSavesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
   ]);
 
   return (
@@ -93,6 +94,9 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               community={p.community_id ? communities.get(p.community_id) ?? null : null}
               vote={votes.get(p.$id) ?? null}
               attachments={attachments.get(p.$id) ?? []}
+              saved={saves.get(p.$id) ?? false}
+              isLoggedIn={!!viewer}
+              viewerId={viewer?.$id ?? null}
             />
           ))
         )}

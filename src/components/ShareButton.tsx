@@ -14,7 +14,7 @@ export function ShareButton({ href }: { href?: string }) {
     } catch { /* clipboard unavailable */ }
   }
   return (
-    <button type="button" onClick={share} className="inline-flex items-center gap-1.5 text-[13px] text-tx-meta hover:text-tx-primary transition-colors duration-state min-h-[44px] px-1">
+    <button type="button" onClick={share} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-btn text-[13px] text-tx-meta hover:text-tx-primary hover:bg-raised transition-colors duration-state">
       <Icon name="share" size={15} /> {copied ? "Link copied" : "Share"}
     </button>
   );

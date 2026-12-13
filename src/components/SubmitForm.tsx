@@ -15,28 +15,46 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "project", label: "Project" },
 ];
 
+export interface SubmitInitial {
+  title: string;
+  body: string;
+  community_slug: string;
+  tech_stack: string[];
+  repo_url: string;
+  live_url: string;
+  link_url: string;
+  looking_for: string;
+  collab_intent: string;
+  is_open_to_collab: boolean;
+  status: string | null;
+}
+
 export function SubmitForm({
   communities,
   initialTab,
   initialTitle = "",
+  editingId,
+  initial,
 }: {
   communities: { slug: string; name: string }[];
   initialTab: Tab;
   initialTitle?: string;
+  editingId?: string;
+  initial?: SubmitInitial;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [community, setCommunity] = useState(communities[0]?.slug ?? "");
-  const [title, setTitle] = useState(initialTitle);
-  const [body, setBody] = useState("");
-  const [linkUrl, setLinkUrl] = useState("");
-  const [tags, setTags] = useState("");
-  const [repoUrl, setRepoUrl] = useState("");
-  const [liveUrl, setLiveUrl] = useState("");
-  const [lookingFor, setLookingFor] = useState("");
-  const [status, setStatus] = useState("shipped");
-  const [intent, setIntent] = useState("none");
-  const [openCollab, setOpenCollab] = useState(false);
+  const [community, setCommunity] = useState(initial?.community_slug ?? communities[0]?.slug ?? "");
+  const [title, setTitle] = useState(initial?.title ?? initialTitle);
+  const [body, setBody] = useState(initial?.body ?? "");
+  const [linkUrl, setLinkUrl] = useState(initial?.link_url ?? "");
+  const [tags, setTags] = useState((initial?.tech_stack ?? []).join(", "));
+  const [repoUrl, setRepoUrl] = useState(initial?.repo_url ?? "");
+  const [liveUrl, setLiveUrl] = useState(initial?.live_url ?? "");
+  const [lookingFor, setLookingFor] = useState(initial?.looking_for ?? "");
+  const [status, setStatus] = useState(initial?.status ?? "shipped");
+  const [intent, setIntent] = useState(initial?.collab_intent ?? "none");
+  const [openCollab, setOpenCollab] = useState(initial?.is_open_to_collab ?? false);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -70,26 +88,27 @@ export function SubmitForm({
         router.refresh();
         return;
       }
-      const attachment_ids = await uploadAttachments(files, false);
-      const res = await fetch("/api/posts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          type: tab === "project" ? "project" : "discussion",
-          title: title.trim(),
-          body: body.trim(),
-          community_slug: community,
-          tech_stack: parseTags(tags),
-          repo_url: tab === "project" ? repoUrl.trim() : "",
-          live_url: tab === "project" ? liveUrl.trim() : "",
-          link_url: tab === "link" ? linkUrl.trim() : "",
-          looking_for: lookingFor.trim(),
-          collab_intent: intent,
-          is_open_to_collab: openCollab,
-          status: tab === "project" ? status : null,
-          attachment_ids,
-        }),
-      });
+      const payload = {
+        type: tab === "project" ? "project" : "discussion",
+        title: title.trim(),
+        body: body.trim(),
+        community_slug: community,
+        tech_stack: parseTags(tags),
+        repo_url: tab === "project" ? repoUrl.trim() : "",
+        live_url: tab === "project" ? liveUrl.trim() : "",
+        link_url: tab === "link" ? linkUrl.trim() : "",
+        looking_for: lookingFor.trim(),
+        collab_intent: intent,
+        is_open_to_collab: openCollab,
+        status: tab === "project" ? status : null,
+      };
+      const res = editingId
+        ? await fetch(`/api/posts/${editingId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
+        : await fetch("/api/posts", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ...payload, attachment_ids: await uploadAttachments(files, false) }),
+          });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { router.push("/login"); return; }
       if (!res.ok) { setError(data.error || "Could not post that."); return; }
@@ -160,14 +179,19 @@ export function SubmitForm({
         </Field>
       )}
 
-      <div>
-        <span className="block text-[13px] font-medium text-tx-primary mb-1.5" id="attachments-label">
-          Attachments
-        </span>
-        <div aria-labelledby="attachments-label">
-          <AttachmentPicker secret={tab === "secret"} onChange={setFiles} />
+      {!editingId && (
+        <div>
+          <span className="block text-[13px] font-medium text-tx-primary mb-1.5" id="attachments-label">
+            Attachments
+          </span>
+          <div aria-labelledby="attachments-label">
+            <AttachmentPicker secret={tab === "secret"} onChange={setFiles} />
+          </div>
         </div>
-      </div>
+      )}
+      {editingId && (
+        <p className="text-[13px] text-tx-meta">Existing attachments stay as they are. To change them, delete this post and publish a new one.</p>
+      )}
 
       {tab !== "secret" && tab !== "project" && (
         <Field label="Tags" htmlFor="f-tags" helper="Separate with commas.">
@@ -246,7 +270,7 @@ export function SubmitForm({
           disabled={!valid || busy}
           className="bg-accent text-on-accent font-semibold text-[14px] px-5 py-2 rounded-btn min-h-[44px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state inline-flex items-center gap-2"
         >
-          {busy ? "Posting..." : tab === "secret" ? "Post secret" : "Post"}
+          {busy ? "Saving..." : editingId ? "Save changes" : tab === "secret" ? "Post secret" : "Post"}
         </button>
       </div>
     </form>

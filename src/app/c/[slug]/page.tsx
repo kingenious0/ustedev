@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { getCommunityBySlug, listPosts, getUsersByIds, getVotesFor, findMembership, listAttachmentsFor } from "@/server/repos";
+import { getCommunityBySlug, listPosts, getUsersByIds, getVotesFor, findMembership, listAttachmentsFor, getSavesFor } from "@/server/repos";
 import { PostRow } from "@/components/PostCard";
 import { JoinButton } from "@/components/ToggleButtons";
 import { EmptyState, Card } from "@/components/ui";
@@ -21,10 +21,11 @@ export default async function CommunityDetailPage({ params }: { params: Promise<
     viewer ? findMembership(viewer.$id, community.$id) : Promise.resolve(null),
   ]);
   const posts = postsRes.rows;
-  const [authors, votes, attachments] = await Promise.all([
+  const [authors, votes, attachments, saves] = await Promise.all([
     getUsersByIds(posts.map((p) => p.author_id)),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
     listAttachmentsFor("post", posts.map((p) => p.$id)),
+    getSavesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
   ]);
 
   return (
@@ -59,7 +60,7 @@ export default async function CommunityDetailPage({ params }: { params: Promise<
           <EmptyState title="Nothing here yet. Be the first." body="Post the first thing in this community." />
         ) : (
           posts.map((p) => (
-            <PostRow key={p.$id} post={p} author={authors.get(p.author_id) ?? null} community={community} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} />
+            <PostRow key={p.$id} post={p} author={authors.get(p.author_id) ?? null} community={community} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} saved={saves.get(p.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} />
           ))
         )}
       </Card>

@@ -22,6 +22,12 @@ export function statusLabel(status?: string | null): string {
   return "";
 }
 
+/** Junk placeholder values that must render as nothing (UI standard: no "nothing"/"N/A"). */
+export function isBlankValue(v?: string | null): boolean {
+  if (!v) return true;
+  return ["", "nothing", "n/a", "na", "none", "-", "null", "undefined"].includes(v.trim().toLowerCase());
+}
+
 export function parseTags(input: string): string[] {
   return input.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 12);
 }

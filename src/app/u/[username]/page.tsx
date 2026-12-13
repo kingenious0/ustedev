@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import {
   getUserByUsername, listPosts, getCommunitiesByIds, listMemberships,
-  findFollow, getVotesFor, listCommentsByAuthor, getPost, getSecret, listAttachmentsFor,
+  findFollow, getVotesFor, listCommentsByAuthor, getPost, getSecret, listAttachmentsFor, getSavesFor,
 } from "@/server/repos";
 import { PostRow, ProjectRow } from "@/components/PostCard";
 import { Avatar } from "@/components/Avatar";
@@ -40,9 +40,10 @@ export default async function ProfilePage({
   ]);
   const communities = await getCommunitiesByIds(membershipsRes.rows.map((m) => m.community_id));
   const visiblePosts = tab === "projects" ? projectsRes.rows : tab === "posts" ? allPostsRes.rows : [];
-  const [votes, attachments] = await Promise.all([
+  const [votes, attachments, saves] = await Promise.all([
     getVotesFor(viewer?.$id ?? null, "post", visiblePosts.map((p) => p.$id)),
     listAttachmentsFor("post", visiblePosts.map((p) => p.$id)),
+    getSavesFor(viewer?.$id ?? null, "post", visiblePosts.map((p) => p.$id)),
   ]);
 
   // Resolve comment targets for the Comments tab
@@ -135,9 +136,9 @@ export default async function ProfilePage({
           ) : (
             visiblePosts.map((p) =>
               p.type === "project" ? (
-                <ProjectRow key={p.$id} post={p} author={user} community={p.community_id ? communities.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} />
+                <ProjectRow key={p.$id} post={p} author={user} community={p.community_id ? communities.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} saved={saves.get(p.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} />
               ) : (
-                <PostRow key={p.$id} post={p} author={user} community={p.community_id ? communities.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} />
+                <PostRow key={p.$id} post={p} author={user} community={p.community_id ? communities.get(p.community_id) ?? null : null} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} saved={saves.get(p.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} />
               ),
             )
           )}

@@ -8,14 +8,14 @@ import { Icon } from "./icons";
 import { TedLogo } from "./Ted";
 
 export interface ShellUser { username: string; avatar_url?: string | null; role?: string | null }
-export interface ShellCommunity { slug: string; name: string }
+export interface ShellCommunity { slug: string; name: string; color?: string }
 
 const NAV = [
-  { href: "/", label: "Feed" },
-  { href: "/projects", label: "Projects" },
-  { href: "/communities", label: "Communities" },
-  { href: "/secrets", label: "Secrets" },
-  { href: "/collab", label: "Collab board" },
+  { href: "/", label: "Feed", icon: "home" as const },
+  { href: "/projects", label: "Projects", icon: "folder" as const },
+  { href: "/communities", label: "Communities", icon: "users" as const },
+  { href: "/secrets", label: "Secrets", icon: "lock" as const },
+  { href: "/collab", label: "Collab board", icon: "link" as const },
 ];
 
 const AUTH_PATHS = ["/login", "/signup"];
@@ -82,8 +82,8 @@ export function AppShell({
             </Link>
             {user ? (
               <>
-                <Link href="/submit" className="hidden sm:inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">
-                  New post
+                <Link href="/submit" className="hidden sm:inline-flex items-center gap-1.5 bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">
+                  <Icon name="plus" size={16} /> Create
                 </Link>
                 <Link href="/notifications" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-body hover:text-tx-primary transition-colors duration-state">
                   <Icon name="bell" size={18} />
@@ -165,7 +165,10 @@ export function AppShell({
                     active(l.href) ? "bg-raised text-tx-strong font-medium" : "text-tx-body hover:bg-row-hover hover:text-tx-primary"
                   }`}
                 >
-                  {l.label}
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon name={l.icon} size={18} className={active(l.href) ? "text-accent" : "text-tx-meta"} />
+                    {l.label}
+                  </span>
                 </Link>
               ))}
             </nav>
@@ -175,11 +178,14 @@ export function AppShell({
                 <nav aria-label="Communities" className="flex flex-col">
                   {communities.map((c) => (
                     <Link key={c.slug} href={`/c/${c.slug}`} className="flex items-center px-3 py-2 rounded-btn text-[14.5px] text-tx-body hover:bg-row-hover hover:text-tx-primary transition-colors duration-state">
-                      <span aria-hidden="true" className="w-[10px] h-[10px] rounded-[3px] inline-block mr-2.5 shrink-0" style={{ background: avatarColor("c/" + c.slug) }} />
+                      <span aria-hidden="true" className="w-[10px] h-[10px] rounded-[3px] inline-block mr-2.5 shrink-0" style={{ background: c.color || avatarColor("c/" + c.slug) }} />
                       <span className="truncate">c/{c.slug}</span>
                     </Link>
                   ))}
-                  <Link href="/communities" className="px-3 py-2 rounded-btn text-[14.5px] text-tx-meta hover:text-tx-primary">+ browse all</Link>
+                  <Link href="/communities" className="px-3 py-2 rounded-btn text-[14.5px] text-accent hover:brightness-110 inline-flex items-center gap-2 min-h-[40px]">
+                    <Icon name="plus" size={15} /> Start a community
+                  </Link>
+                  <Link href="/communities" className="px-3 py-2 rounded-btn text-[14.5px] text-tx-meta hover:text-tx-primary inline-flex items-center min-h-[40px]">Browse all</Link>
                 </nav>
               </>
             )}
