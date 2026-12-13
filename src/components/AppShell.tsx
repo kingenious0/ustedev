@@ -8,7 +8,7 @@ import { Icon } from "./icons";
 import { TedLogo } from "./Ted";
 import { InstallPopup } from "./InstallPopup";
 
-export interface ShellUser { username: string; avatar_url?: string | null; role?: string | null }
+export interface ShellUser { username: string; avatar_url?: string | null; role?: string | null; is_founder?: boolean | null }
 export interface ShellCommunity { slug: string; name: string; color?: string }
 
 const NAV = [
@@ -120,6 +120,9 @@ export function AppShell({
                         </Link>
                         {user.role === "admin" && (
                           <Link href="/moderation" role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">Moderation</Link>
+                        )}
+                        {user.is_founder && (
+                          <Link href="/founder/analytics" role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-accent hover:bg-raised transition-colors duration-state min-h-[44px] inline-flex items-center">Founder analytics</Link>
                         )}
                         <div className="border-t border-line mt-1 pt-1">
                           <button

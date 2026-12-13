@@ -1,0 +1,309 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getCurrentUser } from "@/server/auth";
+import { tables } from "@/server/appwrite";
+import { getUsersByIds } from "@/server/repos";
+import { Card, RoleBadge } from "@/components/ui";
+import { Avatar } from "@/components/Avatar";
+import { Ted } from "@/components/Ted";
+import { Icon } from "@/components/icons";
+import { timeAgo } from "@/lib/format";
+import type { Posts, Secrets, Comments, Users } from "@/server/generated/appwrite/types";
+
+export const dynamic = "force-dynamic";
+
+const DAY = 24 * 3600 * 1000;
+
+function daysAgoIso(n: number): string {
+  return new Date(Date.now() - n * DAY).toISOString();
+}
+function dayKey(iso: string): string {
+  return iso.slice(0, 10);
+}
+function lastNDays(n: number): string[] {
+  const out: string[] = [];
+  for (let i = n - 1; i >= 0; i--) out.push(dayKey(new Date(Date.now() - i * DAY).toISOString()));
+  return out;
+}
+function pctChange(cur: number, prev: number): { text: string; dir: "up" | "down" | "flat" } {
+  if (prev === 0) return cur > 0 ? { text: "new", dir: "up" } : { text: "—", dir: "flat" };
+  const v = Math.round(((cur - prev) / prev) * 100);
+  if (v > 0) return { text: `+${v}%`, dir: "up" };
+  if (v < 0) return { text: `${v}%`, dir: "down" };
+  return { text: "0%", dir: "flat" };
+}
+
+function Trend({ cur, prev }: { cur: number; prev: number }) {
+  const t = pctChange(cur, prev);
+  const color = t.dir === "up" ? "var(--badge-shipped-text)" : t.dir === "down" ? "var(--badge-error-text)" : "var(--text-meta)";
+  const arrow = t.dir === "up" ? "▲" : t.dir === "down" ? "▼" : "—";
+  return (
+    <span className="font-mono text-[12px] leading-[16px]" style={{ color }} aria-label={`trend ${t.text} versus previous period`}>
+      {arrow} {t.text}
+      <span className="text-tx-meta"> vs prev week</span>
+    </span>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  cur,
+  prev,
+  hint,
+}: {
+  label: string;
+  value: number;
+  cur: number;
+  prev: number;
+  hint: string;
+}) {
+  return (
+    <Card className="p-5">
+      <p className="font-mono text-[12px] tracking-wide text-tx-meta">{label}</p>
+      <p className="font-mono text-[34px] leading-[40px] font-medium text-tx-strong mt-1.5">{value.toLocaleString("en-US")}</p>
+      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+        <Trend cur={cur} prev={prev} />
+      </div>
+      <p className="text-[12.5px] text-tx-meta mt-1">{hint}</p>
+    </Card>
+  );
+}
+
+function GrowthChart({ days, signups, posts }: { days: string[]; signups: number[]; posts: number[] }) {
+  const W = 720;
+  const H = 220;
+  const PAD_L = 36;
+  const PAD_R = 12;
+  const PAD_T = 14;
+  const PAD_B = 26;
+  const max = Math.max(1, ...signups, ...posts);
+  const niceMax = Math.ceil(max * 1.15);
+  const x = (i: number) => PAD_L + (i * (W - PAD_L - PAD_R)) / (days.length - 1);
+  const y = (v: number) => PAD_T + (1 - v / niceMax) * (H - PAD_T - PAD_B);
+  const line = (vals: number[]) => vals.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const gridVals = [0, 0.5, 1].map((f) => Math.round(niceMax * f));
+
+  return (
+    <div>
+      <div className="flex items-center gap-5 mb-3 flex-wrap">
+        <span className="inline-flex items-center gap-2 text-[13px] text-tx-body">
+          <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-accent inline-block" /> Signups
+        </span>
+        <span className="inline-flex items-center gap-2 text-[13px] text-tx-body">
+          <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: "var(--text-primary)" }} /> Posts
+        </span>
+        <span className="ml-auto font-mono text-[12px] text-tx-meta">last 30 days</span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img" aria-label="Signups and posts over the last 30 days">
+        {gridVals.map((v) => (
+          <g key={v}>
+            <line x1={PAD_L} x2={W - PAD_R} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth={1} />
+            <text x={PAD_L - 8} y={y(v) + 4} textAnchor="end" fontSize={11} fill="var(--text-meta)" fontFamily="var(--font-geist-mono), monospace">{v}</text>
+          </g>
+        ))}
+        <line x1={PAD_L} x2={PAD_L} y1={PAD_T} y2={H - PAD_B} stroke="var(--border)" strokeWidth={1} />
+        <line x1={PAD_L} x2={W - PAD_R} y1={H - PAD_B} y2={H - PAD_B} stroke="var(--border)" strokeWidth={1} />
+        {days.map((d, i) => (i % 7 === 0 || i === days.length - 1) && (
+          <text key={d} x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="var(--text-meta)" fontFamily="var(--font-geist-mono), monospace">
+            {new Date(d + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
+          </text>
+        ))}
+        <path d={line(posts)} fill="none" stroke="var(--text-primary)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line(signups)} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
+export default async function FounderAnalyticsPage() {
+  const viewer = await getCurrentUser();
+  if (!viewer?.is_founder) notFound();
+
+  const since30 = daysAgoIso(30);
+  const since14 = daysAgoIso(14);
+  const since7 = daysAgoIso(7);
+  const since14Ago = daysAgoIso(14);
+  const startOfToday = new Date();
+  startOfToday.setUTCHours(0, 0, 0, 0);
+  const todayIso = startOfToday.toISOString();
+
+  const recent = (table: any, since: string, limit = 1000) =>
+    table.list({ queries: (q: any) => [q.greaterThan("$createdAt", since), q.orderAsc("$createdAt"), q.limit(limit)] });
+
+  const [usersTotalRes, postsTotalRes, secretsTotalRes, users30, posts30, secrets30, comments14, votes14, projectsAll] = await Promise.all([
+    tables.users.list({ queries: (q: any) => [q.limit(1)] }),
+    tables.posts.list({ queries: (q: any) => [q.equal("is_removed", false), q.limit(1)] }),
+    tables.secrets.list({ queries: (q: any) => [q.equal("is_removed", false), q.limit(1)] }),
+    recent(tables.users, since30),
+    recent(tables.posts, since30),
+    recent(tables.secrets, since30),
+    recent(tables.comments, since14),
+    recent(tables.votes, since14),
+    tables.posts.list({ queries: (q: any) => [q.equal("type", "project"), q.equal("is_removed", false), q.orderDesc("upvotes"), q.limit(100)] }),
+  ]);
+
+  const totalUsers = usersTotalRes.total;
+  const totalPosts = postsTotalRes.total;
+  const totalSecrets = secretsTotalRes.total;
+
+  const inWindow = (iso: string, from: string, to?: string) => iso >= from && (to ? iso < to : true);
+  const countIn = (rows: { $createdAt: string }[], from: string, to?: string) => rows.filter((r) => inWindow(r.$createdAt, from, to)).length;
+
+  const signupTrendCur = countIn(users30.rows, since7);
+  const signupTrendPrev = countIn(users30.rows, since14Ago, since7);
+  const postsTrendCur = countIn(posts30.rows, since7);
+  const postsTrendPrev = countIn(posts30.rows, since14Ago, since7);
+  const secretsTrendCur = countIn(secrets30.rows, since7);
+  const secretsTrendPrev = countIn(secrets30.rows, since14Ago, since7);
+
+  // Daily active users: distinct people who posted, commented, secret-posted or voted.
+  const actorRows: { id: string; at: string }[] = [
+    ...posts30.rows.map((p: Posts) => ({ id: p.author_id, at: p.$createdAt })),
+    ...secrets30.rows.map((s: Secrets) => ({ id: s.author_id, at: s.$createdAt })),
+    ...comments14.rows.map((c: Comments) => ({ id: c.author_id ?? "", at: c.$createdAt })),
+    ...votes14.rows.map((v: any) => ({ id: v.voter_id as string, at: v.$createdAt as string })),
+  ].filter((r) => r.id);
+  const dauToday = new Set(actorRows.filter((r) => r.at >= todayIso).map((r) => r.id)).size;
+  const avgDaily = (from: string, to?: string) => {
+    const days = lastNDays(14).filter((d) => (to ? d >= dayKey(from) && d < dayKey(to) : d >= dayKey(from)));
+    if (days.length === 0) return 0;
+    const total = days.reduce((sum, d) => sum + new Set(actorRows.filter((r) => dayKey(r.at) === d).map((r) => r.id)).size, 0);
+    return Math.round(total / days.length);
+  };
+  const dauCur = avgDaily(since7);
+  const dauPrev = avgDaily(since14Ago, since7);
+
+  // Growth chart series (last 30 days incl. today)
+  const days = lastNDays(30);
+  const signupSeries = days.map((d) => users30.rows.filter((u: Users) => dayKey(u.$createdAt) === d).length);
+  const postSeries = days.map((d) => posts30.rows.filter((p: Posts) => dayKey(p.$createdAt) === d).length);
+
+  // Top builders by project upvotes
+  const projectRows = projectsAll.rows as Posts[];
+  const sums = new Map<string, { upvotes: number; shipped: number }>();
+  for (const p of projectRows) {
+    const cur = sums.get(p.author_id) ?? { upvotes: 0, shipped: 0 };
+    cur.upvotes += p.upvotes ?? 0;
+    if (p.status === "shipped") cur.shipped += 1;
+    sums.set(p.author_id, cur);
+  }
+  const topBuilderIds = [...sums.entries()].sort((a, b) => b[1].upvotes - a[1].upvotes).slice(0, 5);
+  const builderUsers = await getUsersByIds(topBuilderIds.map(([id]) => id));
+
+  // Recent activity: merge latest posts, secrets, comments
+  type Activity =
+    | { kind: "post"; at: string; post: Posts }
+    | { kind: "secret"; at: string; secret: Secrets }
+    | { kind: "comment"; at: string; comment: Comments };
+  const activity: Activity[] = [
+    ...(posts30.rows as Posts[]).map((p): Activity => ({ kind: "post", at: p.$createdAt, post: p })),
+    ...(secrets30.rows as Secrets[]).map((s): Activity => ({ kind: "secret", at: s.$createdAt, secret: s })),
+    ...(comments14.rows as Comments[]).map((c): Activity => ({ kind: "comment", at: c.$createdAt, comment: c })),
+  ]
+    .filter((a) => (a.kind === "post" ? !a.post.is_removed : a.kind === "secret" ? !a.secret.is_removed : !a.comment.is_removed))
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 5);
+  const activityAuthors = await getUsersByIds(activity.map((a) => (a.kind === "post" ? a.post.author_id : a.kind === "secret" ? a.secret.author_id : a.comment.author_id ?? "")));
+
+  const activityText = (a: Activity): { lead: string; rest: string; href: string } => {
+    if (a.kind === "secret") return { lead: "Someone", rest: "posted a secret", href: `/secrets/${a.secret.$id}` };
+    const authorId = a.kind === "post" ? a.post.author_id : a.comment.author_id ?? "";
+    const name = activityAuthors.get(authorId)?.username ?? "someone";
+    if (a.kind === "post") {
+      const what = a.post.type === "project" ? "posted a project" : "started a discussion";
+      return { lead: `@${name}`, rest: ` ${what}: “${a.post.title}”`, href: `/post/${a.post.$id}` };
+    }
+    return { lead: `@${name}`, rest: ` commented: “${a.comment.body.slice(0, 70)}${a.comment.body.length > 70 ? "…" : ""}”`, href: a.comment.target_type === "secret" ? `/secrets/${a.comment.target_id}` : `/post/${a.comment.target_id}#comments` };
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-3.5 mb-[18px]">
+        <Ted state="idle" size={46} />
+        <div>
+          <h1 className="text-page-title text-tx-strong">Founder Analytics</h1>
+          <p className="text-[14.5px] text-tx-body mt-0.5">Live from the database — refreshed on every load. Visible only to the founder.</p>
+        </div>
+      </div>
+
+      {/* Vital signs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="TOTAL USERS" value={totalUsers} cur={signupTrendCur} prev={signupTrendPrev} hint="accounts created" />
+        <StatCard label="TOTAL POSTS" value={totalPosts} cur={postsTrendCur} prev={postsTrendPrev} hint="excluding secrets" />
+        <StatCard label="TOTAL SECRETS" value={totalSecrets} cur={secretsTrendCur} prev={secretsTrendPrev} hint="anonymous posts" />
+        <StatCard label="DAILY ACTIVE USERS" value={dauToday} cur={dauCur} prev={dauPrev} hint="posted, commented or voted today (UTC)" />
+      </div>
+
+      {/* Growth chart */}
+      <Card className="p-5 mt-4">
+        <h2 className="font-semibold text-tx-strong text-[15px] mb-1">Growth</h2>
+        <p className="text-[13px] text-tx-meta mb-4">Signups and posts per day, last 30 days.</p>
+        <GrowthChart days={days} signups={signupSeries} posts={postSeries} />
+      </Card>
+
+      {/* Leaderboard + activity */}
+      <div className="grid lg:grid-cols-2 gap-4 mt-4">
+        <Card className="overflow-hidden">
+          <h2 className="font-semibold text-tx-strong text-[15px] px-5 pt-4 pb-2">Top Builders</h2>
+          <p className="text-[12.5px] text-tx-meta px-5 pb-3">By upvotes received on projects</p>
+          <div className="divide-y divide-line border-t border-line">
+            {topBuilderIds.length === 0 && <p className="px-5 py-6 text-[13.5px] text-tx-meta">No projects yet.</p>}
+            {topBuilderIds.map(([authorId, agg], i) => {
+              const u = builderUsers.get(authorId);
+              if (!u) return null;
+              return (
+                <Link key={authorId} href={`/u/${u.username}`} className="flex items-center gap-3 px-5 py-3 hover:bg-row-hover transition-colors duration-state min-h-[56px]">
+                  <span className="font-mono text-[12px] text-tx-meta w-5 shrink-0">{i + 1}.</span>
+                  <Avatar username={u.username} url={u.avatar_url} size={32} />
+                  <span className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-[12px] text-tx-primary truncate">@{u.username}</span>
+                    <RoleBadge isFounder={u.is_founder} isAdmin={u.role === "admin"} />
+                  </span>
+                  <span className="font-mono text-[12px] text-tx-body shrink-0">{agg.upvotes.toLocaleString("en-US")} upvotes</span>
+                  <span className="font-mono text-[12px] text-tx-meta shrink-0 hidden sm:inline">{agg.shipped} shipped</span>
+                </Link>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card className="overflow-hidden">
+          <h2 className="font-semibold text-tx-strong text-[15px] px-5 pt-4 pb-2">Recent Activity</h2>
+          <p className="text-[12.5px] text-tx-meta px-5 pb-3">The last things posted across UsteDev</p>
+          <div className="divide-y divide-line border-t border-line">
+            {activity.length === 0 && <p className="px-5 py-6 text-[13.5px] text-tx-meta">Nothing yet.</p>}
+            {activity.map((a, i) => {
+              const t = activityText(a);
+              const author = a.kind === "comment" && a.comment.author_id ? activityAuthors.get(a.comment.author_id) : a.kind === "post" ? activityAuthors.get(a.post.author_id) : undefined;
+              return (
+                <Link key={i} href={t.href} className="flex items-start gap-3 px-5 py-3 hover:bg-row-hover transition-colors duration-state min-h-[56px]">
+                  {a.kind === "secret" ? (
+                    <span aria-hidden="true" className="w-8 h-8 rounded-full grid place-items-center border shrink-0 mt-0.5" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>
+                      <Icon name="ghost" size={15} />
+                    </span>
+                  ) : author ? (
+                    <Avatar username={author.username} url={author.avatar_url} size={32} />
+                  ) : (
+                    <Avatar username="someone" size={32} />
+                  )}
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[13.5px] leading-[20px] text-tx-body line-clamp-2">
+                      <span className="font-medium text-tx-primary">{t.lead}</span>{t.rest}
+                    </span>
+                    <span className="block font-mono text-[11px] text-tx-meta mt-0.5">{timeAgo(a.at)} ago</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+
+      <p className="font-mono text-[11px] text-tx-meta mt-4">
+        DAU counts distinct users who created a post, secret, comment or vote that day (UTC). Secret authors stay anonymous here too — only aggregates are shown.
+      </p>
+    </div>
+  );
+}

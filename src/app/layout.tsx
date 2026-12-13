@@ -51,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="bg-canvas font-sans antialiased">
         <ServiceWorker />
         <AppShell
-          user={user ? { username: user.username, avatar_url: user.avatar_url, role: user.role } : null}
+          user={user ? { username: user.username, avatar_url: user.avatar_url, role: user.role, is_founder: user.is_founder } : null}
           communities={communitiesRes.rows.map((c) => ({ slug: c.slug, name: c.name, color: c.color ?? "#7cb4ff" }))}
           unreadCount={unreadCount}
         >
