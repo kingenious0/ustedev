@@ -6,7 +6,7 @@ import { parseTags } from "@/lib/format";
 import { AttachmentPicker, uploadAttachments } from "./AttachmentPicker";
 import { Field, inputCls, textareaCls } from "./ui";
 import { Icon } from "./icons";
-import { Ted } from "./Ted";
+import { LogoMarkSmall } from "./Logo";
 
 type Tab = "text" | "link" | "project" | "secret";
 
@@ -265,7 +265,7 @@ export function SubmitForm({
 
       {error && (
         <p className="flex items-center gap-2 text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">
-          <Ted state="error" size={22} /> {error}
+          <LogoMarkSmall size={18} /> {error}
         </p>
       )}
 

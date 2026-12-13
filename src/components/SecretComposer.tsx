@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AttachmentPicker, uploadAttachments } from "./AttachmentPicker";
 import { Icon } from "./icons";
 import { Ted } from "./Ted";
+import { LogoMarkSmall } from "./Logo";
 
 export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
   const router = useRouter();
@@ -44,7 +45,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
     return (
       <div className="bg-surface border border-line rounded-card p-4">
         <div className="flex gap-3">
-          <Ted state="secret" size={38} />
+          <Ted state="secret" size={40} />
           <div className="flex-1 min-w-0">
             <label htmlFor="secret-anon" className="sr-only">Secret</label>
             <textarea
@@ -68,7 +69,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
   return (
     <form onSubmit={submit} className="bg-surface border border-line rounded-card p-4">
       <div className="flex gap-3">
-        <Ted state="secret" size={38} />
+        <Ted state="secret" size={40} />
         <div className="flex-1 min-w-0">
           <label htmlFor="secret-body" className="sr-only">Secret</label>
           <textarea
@@ -89,7 +90,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
       )}
       {error && (
         <p className="flex items-center gap-2 text-[13px] mt-2" style={{ color: "var(--badge-error-text)" }} role="alert">
-          <Ted state="error" size={22} /> {error}
+          <LogoMarkSmall size={18} /> {error}
         </p>
       )}
       <div className="flex items-center justify-between mt-3 gap-3 flex-wrap">

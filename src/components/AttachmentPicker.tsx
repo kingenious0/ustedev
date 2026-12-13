@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ATTACHMENT_CONFIG, formatBytes } from "@/lib/attachment-config";
 import { Icon } from "./icons";
-import { Ted } from "./Ted";
+import { LogoMarkSmall } from "./Logo";
 
 interface Selected { file: File; preview?: string }
 
@@ -88,7 +88,7 @@ export function AttachmentPicker({
       />
       {error && (
         <p className="flex items-center gap-2 text-[12.5px] mt-2" style={{ color: "var(--badge-error-text)" }} role="alert">
-          <Ted state="error" size={20} /> {error}
+          <LogoMarkSmall size={18} /> {error}
         </p>
       )}
       {selected.length > 0 && (

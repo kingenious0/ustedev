@@ -1,5 +1,5 @@
 import { Ted, type TedState } from "@/components/Ted";
-import { Card } from "@/components/ui";
+import { Card, RoleBadge } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +34,7 @@ export default function DevTedPage() {
 
       <h2 className="text-[17px] font-semibold text-tx-strong mt-8 mb-3">Sizes</h2>
       <Card className="p-5 flex items-end gap-8 flex-wrap">
-        {[24, 40, 58, 96, 120].map((s) => (
+        {[40, 58, 96, 120].map((s) => (
           <div key={s} className="flex flex-col items-center gap-2">
             <Ted state="idle" size={s} />
             <span className="font-mono text-[12px] text-tx-meta">{s}px</span>
@@ -42,12 +42,11 @@ export default function DevTedPage() {
         ))}
       </Card>
 
-      <h2 className="text-[17px] font-semibold text-tx-strong mt-8 mb-3">Shipped badge (hover to animate)</h2>
+      <h2 className="text-[17px] font-semibold text-tx-strong mt-8 mb-3">Role badges</h2>
       <Card className="p-5 flex items-center gap-3 flex-wrap">
-        <span className="ted-badge inline-flex items-center gap-1.5 font-mono text-[12px] font-medium px-2 py-[2px] rounded-badge border" style={{ color: "var(--badge-shipped-text)", background: "var(--badge-shipped-bg)", borderColor: "var(--badge-shipped-border)" }}>
-          <Ted state="shipped" size={18} /> shipped
-        </span>
-        <span className="text-[13px] text-tx-meta">Ted rests until you hover the badge.</span>
+        <RoleBadge isFounder />
+        <RoleBadge isAdmin />
+        <span className="text-[13px] text-tx-meta">Founder gets the flat logo mark at 16px; Admin is text-only. Shaded Ted is never used below 40px.</span>
       </Card>
     </div>
   );

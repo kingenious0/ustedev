@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseTags } from "@/lib/format";
 import { Field, inputCls, textareaCls } from "./ui";
-import { Ted } from "./Ted";
+import { LogoMark } from "./Logo";
 
 export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: string[]; isOpen: boolean }) {
   const router = useRouter();
@@ -76,7 +76,7 @@ export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: st
         </button>
         {saved && (
           <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-tx-meta">
-            <Ted state="shipped" size={20} /> Saved.
+            <LogoMark height={18} /> Saved.
           </span>
         )}
       </div>

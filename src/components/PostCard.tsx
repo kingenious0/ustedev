@@ -6,18 +6,11 @@ import { ShareButton } from "./ShareButton";
 import { Badge, Tag, RoleBadge } from "./ui";
 import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
-import { Ted } from "./Ted";
 import { RowMenu, SaveButton } from "./RowActions";
 import { Hideable } from "./Hideable";
 
 export function statusBadge(post: Posts) {
-  if (post.status === "shipped") return (
-    <Badge variant="shipped">
-      <span className="ted-badge inline-flex items-center gap-1">
-        <Ted state="shipped" size={16} /> shipped
-      </span>
-    </Badge>
-  );
+  if (post.status === "shipped") return <Badge variant="shipped">shipped</Badge>;
   if (post.status === "in_progress") return <Badge variant="info">in progress</Badge>;
   if (post.status === "abandoned") return <Badge variant="error">abandoned</Badge>;
   return null;
@@ -134,7 +127,7 @@ function BadgeRow({ post }: { post: Posts }) {
 function PostMeta({ post, author, community, isLoggedIn, viewerId, saved }: RowProps) {
   const isAuthor = !!viewerId && viewerId === post.author_id;
   return (
-    <div className="flex items-center gap-2 text-[13px] text-tx-meta min-w-0">
+    <div className="flex items-center gap-2 flex-wrap text-[13px] text-tx-meta min-w-0">
       {community && <CommunityMark community={community} />}
       {community && (
         <Link href={`/c/${community.slug}`} className="font-medium text-tx-primary hover:text-accent transition-colors duration-state shrink-0">c/{community.slug}</Link>

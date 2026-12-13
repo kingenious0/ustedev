@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Field, inputCls, Card, PrimaryButton } from "./ui";
 import { passwordRules } from "@/lib/validation";
-import { Ted } from "./Ted";
+import { LogoMark, LogoMarkSmall } from "./Logo";
 
 export function ChangePasswordForm() {
   const [current, setCurrent] = useState("");
@@ -61,12 +61,12 @@ export function ChangePasswordForm() {
         </Field>
         {error && (
           <p className="flex items-center gap-2 text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">
-            <Ted state="error" size={22} /> {error}
+            <LogoMarkSmall size={18} /> {error}
           </p>
         )}
         {done && (
           <p className="flex items-center gap-2 text-[13px] text-tx-body" role="status">
-            <Ted state="shipped" size={22} /> Password changed.
+            <LogoMark height={20} /> Password changed.
           </p>
         )}
         <div>
@@ -127,7 +127,7 @@ export function DeleteAccountForm() {
           </Field>
           {error && (
             <p className="flex items-center gap-2 text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">
-              <Ted state="error" size={22} /> {error}
+              <LogoMarkSmall size={18} /> {error}
             </p>
           )}
           <div className="flex items-center gap-3">

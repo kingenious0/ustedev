@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Ted, type TedVariant } from "./Ted";
+import { LogoMarkSmall } from "./Logo";
 
 export type BadgeVariant = "shipped" | "collab" | "secret" | "info" | "error" | "neutral";
 
@@ -24,28 +25,39 @@ export function Badge({ variant = "neutral", children, className = "" }: { varia
   );
 }
 
-/** Role badge next to a username: FOUNDER (special, Ted) takes precedence over ADMIN (shield). */
+/** Role badge next to a username. FOUNDER gets the flat logo mark (16px); ADMIN is text-only. */
 export function RoleBadge({ isFounder, isAdmin }: { isFounder?: boolean | null; isAdmin?: boolean | null }) {
   if (isFounder) {
     return (
-      <Badge variant="collab">
-        <span className="ted-badge inline-flex items-center gap-1">
-          <Ted state="shipped" size={15} /> FOUNDER
-        </span>
-      </Badge>
+      <span
+        className="inline-flex items-center h-6 whitespace-nowrap shrink-0 rounded-[6px] border font-mono text-[12px] font-semibold uppercase"
+        style={{
+          padding: "0 9px 0 6px",
+          gap: 6,
+          letterSpacing: ".06em",
+          color: "var(--badge-collab-text)",
+          background: "var(--badge-collab-bg)",
+          borderColor: "var(--badge-collab-border)",
+        }}
+      >
+        <LogoMarkSmall size={16} /> Founder
+      </span>
     );
   }
   if (isAdmin) {
     return (
-      <Badge variant="info">
-        <span className="inline-flex items-center gap-1">
-          <svg width={13} height={13} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M8 2l5 2v4c0 3.2-2.2 5.4-5 6.5C5.2 13.4 3 11.2 3 8V4z" />
-            <path d="M5.9 8.1l1.5 1.5 2.8-3" />
-          </svg>
-          ADMIN
-        </span>
-      </Badge>
+      <span
+        className="inline-flex items-center h-6 whitespace-nowrap shrink-0 rounded-[6px] border font-mono text-[12px] font-semibold uppercase"
+        style={{
+          padding: "0 9px",
+          letterSpacing: ".06em",
+          color: "var(--badge-info-text)",
+          background: "var(--badge-info-bg)",
+          borderColor: "var(--badge-info-border)",
+        }}
+      >
+        Admin
+      </span>
     );
   }
   return null;
