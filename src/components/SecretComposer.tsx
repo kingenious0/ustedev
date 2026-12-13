@@ -87,7 +87,11 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
           <AttachmentPicker secret onChange={setFiles} />
         </div>
       )}
-      {error && <p className="text-[13px] mt-2" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
+      {error && (
+        <p className="flex items-center gap-2 text-[13px] mt-2" style={{ color: "var(--badge-error-text)" }} role="alert">
+          <Ted state="error" size={22} /> {error}
+        </p>
+      )}
       <div className="flex items-center justify-between mt-3 gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <button

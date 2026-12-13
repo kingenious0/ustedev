@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import { listNotifications, getUsersByIds } from "@/server/repos";
 import { Avatar } from "@/components/Avatar";
-import { EmptyState, Card, ChipButton } from "@/components/ui";
+import { EmptyState, Card, chipLinkCls, chipStyle } from "@/components/ui";
 import { MarkAllReadButton } from "@/components/NotificationsClient";
 import { timeAgo } from "@/lib/format";
 
@@ -52,9 +52,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
 
       <div className="flex items-center gap-2 flex-wrap mb-3.5">
         {Object.entries(FILTERS).map(([key, f]) => (
-          <Link key={key} href={key === "all" ? "/notifications" : `/notifications?filter=${key}`} aria-pressed={filterKey === key}>
-            <ChipButton active={filterKey === key}>{f.label}</ChipButton>
-          </Link>
+          <Link key={key} href={key === "all" ? "/notifications" : `/notifications?filter=${key}`} aria-pressed={filterKey === key} className={chipLinkCls(filterKey === key)} style={chipStyle(filterKey === key)}>{f.label}</Link>
         ))}
       </div>
 

@@ -20,7 +20,7 @@ export default async function CommunitiesPage() {
         {viewer && <CreateCommunityForm />}
       </div>
       <CommunityList
-        communities={res.rows.map((c) => ({ id: c.$id, slug: c.slug, name: c.name, description: c.description ?? "", member_count: c.member_count ?? 0 }))}
+        communities={res.rows.map((c) => ({ id: c.$id, slug: c.slug, name: c.name, description: c.description ?? "", member_count: c.member_count ?? 0, color: c.color ?? undefined }))}
         joinedIds={joinedIds}
         isLoggedIn={!!viewer}
       />

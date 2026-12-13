@@ -35,7 +35,7 @@ export default async function CommunityDetailPage({ params }: { params: Promise<
       </Link>
 
       <Card className="p-4 mt-3 flex items-start gap-3.5 flex-wrap">
-        <span aria-hidden="true" className="w-12 h-12 rounded-[10px] grid place-items-center font-semibold text-[19px] text-[#0e0e10] shrink-0" style={{ background: avatarColor("c/" + community.slug) }}>
+        <span aria-hidden="true" className="w-12 h-12 rounded-[10px] grid place-items-center font-semibold text-[19px] text-[#0e0e10] shrink-0" style={{ background: community.color || avatarColor("c/" + community.slug) }}>
           {(community.slug[0] || "C").toUpperCase()}
         </span>
         <div className="flex-1 min-w-[180px]">

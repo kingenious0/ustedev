@@ -134,7 +134,7 @@ export default async function PostDetailPage({
 
       <div className="flex items-center gap-3 mt-6 py-3 border-y border-line flex-wrap">
         <VotePill targetType="post" targetId={post.$id} score={post.upvotes ?? 0} vote={votes.get(post.$id) ?? null} layout="horizontal" />
-        <a href="#comments" className="inline-flex items-center gap-1.5 text-[13px] text-tx-meta hover:text-tx-primary transition-colors duration-state min-h-[44px] px-2">
+        <a href="#comments" className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-btn text-[13px] text-tx-meta hover:text-tx-primary hover:bg-raised transition-colors duration-state">
           <Icon name="comment" size={15} /> {post.comment_count ?? 0} comments
         </a>
         <ShareButton href={`/post/${post.$id}`} />
@@ -153,7 +153,7 @@ export default async function PostDetailPage({
       </div>
 
       <div className="mt-5 flex gap-3.5 items-start">
-        <Avatar username={viewer?.username ?? "anon"} url={viewer?.avatar_url} size={36} />
+        {viewer && <Avatar username={viewer.username} url={viewer.avatar_url} size={36} />}
         <div className="flex-1 min-w-0">
           <CommentForm targetId={post.$id} targetType="post" isLoggedIn={!!viewer} />
         </div>
@@ -189,7 +189,7 @@ export default async function PostDetailPage({
               <Avatar username={author.username} url={author.avatar_url} size={36} />
               <span>
                 <span className="block text-tx-primary font-medium text-[14px] group-hover:text-accent transition-colors duration-state">{author.username}</span>
-                <span className="block text-[13px] text-tx-meta">{author.bio ? author.bio.slice(0, 60) : "Student developer"}</span>
+                <span className="block text-[13px] text-tx-meta line-clamp-2">{author.bio || "Student developer"}</span>
               </span>
             </Link>
             <p className="text-[14px] leading-[21px] text-tx-body mt-3">

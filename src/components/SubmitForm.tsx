@@ -6,6 +6,7 @@ import { parseTags } from "@/lib/format";
 import { AttachmentPicker, uploadAttachments } from "./AttachmentPicker";
 import { Field, inputCls, textareaCls } from "./ui";
 import { Icon } from "./icons";
+import { Ted } from "./Ted";
 
 type Tab = "text" | "link" | "project" | "secret";
 
@@ -262,7 +263,11 @@ export function SubmitForm({
         </div>
       )}
 
-      {error && <p className="text-[13px]" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
+      {error && (
+        <p className="flex items-center gap-2 text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">
+          <Ted state="error" size={22} /> {error}
+        </p>
+      )}
 
       <div className="flex items-center justify-end gap-2.5">
         <button

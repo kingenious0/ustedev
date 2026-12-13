@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
 import { listPosts, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor } from "@/server/repos";
 import { ProjectRow, PostRow } from "@/components/PostCard";
-import { EmptyState, Card, ChipButton } from "@/components/ui";
+import { EmptyState, Card, chipLinkCls, chipStyle } from "@/components/ui";
 import { RailSlot } from "@/components/RailSlot";
 import type { Posts } from "@/server/generated/appwrite/types";
 
@@ -44,9 +44,7 @@ export default async function CollabPage({ searchParams }: { searchParams: Promi
   ]);
 
   const tab = (key: string, label: string) => (
-    <Link key={key} href={key === "all" ? "/collab" : `/collab?filter=${key}`} aria-pressed={filter === key}>
-      <ChipButton active={filter === key}>{label}</ChipButton>
-    </Link>
+    <Link key={key} href={key === "all" ? "/collab" : `/collab?filter=${key}`} aria-pressed={filter === key} className={chipLinkCls(filter === key)} style={chipStyle(filter === key)}>{label}</Link>
   );
 
   return (

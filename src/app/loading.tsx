@@ -7,9 +7,9 @@ export default function Loading() {
       <div className="flex justify-center py-4">
         <Ted state="loading" size={52} />
       </div>
-      <Skeleton className="h-[120px] rounded-card" />
-      <Skeleton className="h-[120px] rounded-card" />
-      <Skeleton className="h-[120px] rounded-card" />
+      <Skeleton className="h-[164px] rounded-card" />
+      <Skeleton className="h-[164px] rounded-card" />
+      <Skeleton className="h-[164px] rounded-card" />
     </div>
   );
 }

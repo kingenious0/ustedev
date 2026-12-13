@@ -43,6 +43,17 @@ export function PrimaryButton({ children, className = "", ...rest }: React.Butto
   );
 }
 
+export function chipLinkCls(active: boolean, extra = ""): string {
+  return `inline-flex items-center justify-center gap-1.5 px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${
+    active ? "text-tx-strong" : "text-tx-body hover:text-tx-primary"
+  } ${extra}`;
+}
+export function chipStyle(active: boolean): React.CSSProperties {
+  return active
+    ? { background: "var(--segment-active)", borderColor: "var(--border-emphasis)" }
+    : { borderColor: "var(--border-input)", background: "var(--canvas)" };
+}
+
 export function ChipButton({
   active = false,
   children,
@@ -50,14 +61,7 @@ export function ChipButton({
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) {
   return (
-    <button
-      {...rest}
-      aria-pressed={active}
-      className={`inline-flex items-center justify-center gap-1.5 px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${
-        active ? "text-tx-strong" : "text-tx-body hover:text-tx-primary"
-      } ${className}`}
-      style={active ? { background: "var(--segment-active)", borderColor: "var(--border-emphasis)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" }}
-    >
+    <button {...rest} aria-pressed={active} className={chipLinkCls(active, className)} style={chipStyle(active)}>
       {children}
     </button>
   );

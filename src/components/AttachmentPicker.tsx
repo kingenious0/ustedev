@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ATTACHMENT_CONFIG, formatBytes } from "@/lib/attachment-config";
 import { Icon } from "./icons";
+import { Ted } from "./Ted";
 
 interface Selected { file: File; preview?: string }
 
@@ -85,7 +86,11 @@ export function AttachmentPicker({
         aria-label={secret ? "Attach image" : "Attach files"}
         onChange={(e) => { pick(e.target.files); e.target.value = ""; }}
       />
-      {error && <p className="text-[12.5px] mt-2" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
+      {error && (
+        <p className="flex items-center gap-2 text-[12.5px] mt-2" style={{ color: "var(--badge-error-text)" }} role="alert">
+          <Ted state="error" size={20} /> {error}
+        </p>
+      )}
       {selected.length > 0 && (
         <div className="flex flex-col gap-2 mt-2.5">
           {selected.map((s, i) => (

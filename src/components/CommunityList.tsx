@@ -7,7 +7,7 @@ import { avatarColor } from "./Avatar";
 import { JoinButton } from "./ToggleButtons";
 import { EmptyState } from "./ui";
 
-export interface CommunityView { id: string; slug: string; name: string; description: string; member_count: number }
+export interface CommunityView { id: string; slug: string; name: string; description: string; member_count: number; color?: string }
 
 export function CommunityCard({ c, joined, isLoggedIn }: { c: CommunityView; joined: boolean; isLoggedIn: boolean }) {
   return (
@@ -18,7 +18,7 @@ export function CommunityCard({ c, joined, isLoggedIn }: { c: CommunityView; joi
           aria-hidden="true"
           tabIndex={-1}
           className="w-10 h-10 rounded-[10px] grid place-items-center font-semibold text-[16px] text-[#0e0e10] shrink-0"
-          style={{ background: avatarColor("c/" + c.slug) }}
+          style={{ background: c.color || avatarColor("c/" + c.slug) }}
         >
           {(c.slug[0] || "C").toUpperCase()}
         </Link>

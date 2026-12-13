@@ -4,7 +4,7 @@ import { listPosts, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachm
 import { ProjectRow } from "@/components/PostCard";
 import { EmptyState, Card, Tag } from "@/components/ui";
 import { RailSlot } from "@/components/RailSlot";
-import { ChipButton } from "@/components/ui";
+import { chipLinkCls, chipStyle } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -62,13 +62,9 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
       <div className="flex items-center gap-2 flex-wrap mb-3.5">
         {STATUSES.map((s) => (
-          <Link key={s.label} href={link(s.key, tech, openOnly, sort)} aria-current={status === s.key ? "true" : undefined}>
-            <ChipButton active={status === s.key}>{s.label}</ChipButton>
-          </Link>
+          <Link key={s.label} href={link(s.key, tech, openOnly, sort)} aria-current={status === s.key ? "true" : undefined} className={chipLinkCls(status === s.key)} style={chipStyle(status === s.key)}>{s.label}</Link>
         ))}
-        <Link href={link(status, tech, !openOnly, sort)} aria-pressed={openOnly}>
-          <ChipButton active={openOnly}>Open to collab</ChipButton>
-        </Link>
+        <Link href={link(status, tech, !openOnly, sort)} aria-pressed={openOnly} className={chipLinkCls(openOnly)} style={chipStyle(openOnly)}>Open to collab</Link>
         <span className="ml-auto text-[13.5px] inline-flex items-center gap-2">
           <span className="text-tx-meta">Sort:</span>
           <Link href={link(status, tech, openOnly, "top")} className={`min-h-[44px] inline-flex items-center ${sort === "top" ? "text-tx-strong font-medium" : "text-tx-meta hover:text-tx-primary"}`}>Most upvoted</Link>
