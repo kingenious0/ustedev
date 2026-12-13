@@ -8,6 +8,8 @@ import type { Posts } from "@/server/generated/appwrite/types";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Collab board" };
+
 export default async function CollabPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
   const sp = await searchParams;
   const filter = ["teammates", "join"].includes(sp.filter ?? "") ? sp.filter : "all";

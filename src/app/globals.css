@@ -89,6 +89,7 @@ input, textarea, select, button {
 @keyframes ted-tilt { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
 @keyframes ted-fade { 0%,10% { opacity: 0; } 30%,70% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ted-conf { 0% { transform: translate(0,0) rotate(0deg); opacity: 0; } 8% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+@keyframes ted-pop { 0%,30% { transform: scale(0); } 42% { transform: scale(1.25); } 52%,88% { transform: scale(1); } 100% { transform: scale(0); } }
 
 .ted-a-bob { animation: ted-bob 3.2s ease-in-out infinite; }
 .ted-a-bob2 { animation: ted-bob 1.8s ease-in-out infinite; }
@@ -107,6 +108,7 @@ input, textarea, select, button {
 .ted-a-tilt { transform-box: view-box; transform-origin: 40px 62px; animation: ted-tilt 4s ease-in-out infinite; }
 .ted-a-th { opacity: 0; animation: ted-fade 2.4s infinite; }
 .ted-a-conf { opacity: 0; animation: ted-conf 2.4s ease-out infinite; }
+.ted-a-pop { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: ted-pop 2.4s ease-in-out infinite; }
 
 /* Hover tilt — pointer devices only */
 .ted-tilt { transition: transform 300ms ease; will-change: transform; }
@@ -124,6 +126,8 @@ input, textarea, select, button {
 @media (prefers-reduced-motion: reduce) {
   .ted-root *, .ted-tilt { animation: none !important; transition: none !important; }
   .ted-tilt:hover { transform: none; }
+  .ted-a-pop { transform: scale(1) !important; }
+  .ted-a-conf { opacity: 0 !important; }
 }
 
 /* Feed density toggle: compact hides excerpts/badges/media */

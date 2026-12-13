@@ -11,6 +11,8 @@ import { timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Saved items" };
+
 export default async function SavedPage() {
   const viewer = await getCurrentUser();
   if (!viewer) redirect("/login");

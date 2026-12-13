@@ -27,11 +27,31 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "UsteDev — campus developer community",
-  description: "A campus-only developer community for AAMUSTED students. Projects, discussions, collab, and secrets.",
+  title: { default: "UsteDev", template: "%s · UsteDev" },
+  description: "Build. Talk. Team up.",
   applicationName: "UsteDev",
+  manifest: "/site.webmanifest",
   appleWebApp: { capable: true, title: "UsteDev", statusBarStyle: "black-translucent" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon-180.png",
+    shortcut: "/favicon.ico",
+  },
+  openGraph: {
+    title: "UsteDev",
+    description: "Build. Talk. Team up.",
+    type: "website",
+    images: [{ url: "/og-image-1200x630.png", width: 1200, height: 630, alt: "UsteDev — Build. Talk. Team up." }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "UsteDev",
+    description: "Build. Talk. Team up.",
+    images: ["/og-image-1200x630.png"],
+  },
 };
 
 export const viewport: Viewport = {

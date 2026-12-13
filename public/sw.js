@@ -1,5 +1,5 @@
-const CACHE = "ustedev-v1";
-const CORE = ["/offline", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/manifest.webmanifest"];
+const CACHE = "ustedev-v2";
+const CORE = ["/offline", "/icon-192.png", "/icon-512.png", "/apple-touch-icon-180.png", "/site.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -35,9 +35,13 @@ self.addEventListener("fetch", (event) => {
 
   const isStatic =
     url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname === "/manifest.webmanifest" ||
-    url.pathname === "/favicon.ico";
+    url.pathname.startsWith("/icon-") ||
+    url.pathname.startsWith("/brand/") ||
+    url.pathname === "/site.webmanifest" ||
+    url.pathname === "/favicon.ico" ||
+    url.pathname === "/favicon.svg" ||
+    url.pathname === "/apple-touch-icon-180.png" ||
+    url.pathname === "/og-image-1200x630.png";
   if (isStatic) {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {

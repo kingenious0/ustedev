@@ -8,6 +8,8 @@ import { RailSlot } from "@/components/RailSlot";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "New post" };
+
 export default async function SubmitPage({ searchParams }: { searchParams: Promise<{ type?: string; title?: string; edit?: string }> }) {
   const sp = await searchParams;
   const viewer = await getCurrentUser();

@@ -18,6 +18,12 @@ import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const post = await getPost(id).catch(() => null);
+  return { title: post?.title ?? "Post" };
+}
+
 function ago(iso: string): string {
   const t = timeAgo(iso);
   return t === "now" ? "now" : `${t} ago`;

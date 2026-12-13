@@ -8,6 +8,8 @@ import { RailSlot } from "@/components/RailSlot";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Secrets" };
+
 export default async function SecretsPage() {
   const viewer = await getCurrentUser();
   const res = await listSecrets(30, 0, "new");

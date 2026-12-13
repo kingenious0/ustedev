@@ -4,6 +4,8 @@ import { CommunityList, CreateCommunityForm } from "@/components/CommunityList";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Communities" };
+
 export default async function CommunitiesPage() {
   const viewer = await getCurrentUser();
   const res = await listCommunities(100);

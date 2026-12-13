@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { Ted } from "./Ted";
 
@@ -9,36 +9,70 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-const DISMISSED_KEY = "ustedev:install-dismissed";
+const STATE_KEY = "ustedev:install-state";
+const DISMISS_DAYS = 90;
 
-/** Install prompt as a popup card (not a header button — saves mobile header space). */
+interface InstallState { dismissedAt?: number; installed?: boolean }
+
+function readState(): InstallState {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    return raw ? (JSON.parse(raw) as InstallState) : {};
+  } catch {
+    return {};
+  }
+}
+function writeState(patch: InstallState) {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ ...readState(), ...patch }));
+  } catch { /* ignore */ }
+}
+function recentlyDismissed(): boolean {
+  const { dismissedAt } = readState();
+  return !!dismissedAt && Date.now() - dismissedAt < DISMISS_DAYS * 24 * 3600 * 1000;
+}
+
+/**
+ * Install prompt as a popup card. Persistent dismissal: shows at most once
+ * per 90 days, never after install, never inside the installed app.
+ */
 export function InstallPopup() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(display-mode: standalone)").matches) return;
-    let dismissed = false;
-    try { dismissed = sessionStorage.getItem(DISMISSED_KEY) === "1"; } catch { /* ignore */ }
-    if (dismissed) return;
+    if (window.matchMedia("(display-mode: standalone)").matches) {
+      writeState({ installed: true });
+      return;
+    }
+    const existing = readState();
+    if (existing.installed || recentlyDismissed()) return;
 
     const onPrompt = (e: Event) => {
       e.preventDefault();
+      if (readState().installed || recentlyDismissed()) return;
       setDeferred(e as BeforeInstallPromptEvent);
-      setVisible(true);
+      // Small delay so it never feels like it pops on every page load.
+      timerRef.current = setTimeout(() => setVisible(true), 1500);
     };
-    const onInstalled = () => { setVisible(false); setDeferred(null); };
+    const onInstalled = () => {
+      writeState({ installed: true });
+      setVisible(false);
+      setDeferred(null);
+    };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
   function dismiss() {
+    writeState({ dismissedAt: Date.now() });
     setVisible(false);
-    try { sessionStorage.setItem(DISMISSED_KEY, "1"); } catch { /* ignore */ }
   }
 
   if (!visible || !deferred) return null;
@@ -57,9 +91,9 @@ export function InstallPopup() {
           <button
             type="button"
             onClick={async () => {
-              await deferred.prompt().catch(() => undefined);
-              const choice = await deferred.userChoice.catch(() => null);
+              const choice = await deferred.prompt().catch(() => null).then(() => deferred.userChoice.catch(() => null));
               if (choice?.outcome === "accepted") {
+                writeState({ installed: true });
                 setVisible(false);
               } else {
                 dismiss();

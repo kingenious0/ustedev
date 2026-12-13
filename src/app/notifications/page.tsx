@@ -16,6 +16,8 @@ const FILTERS: Record<string, { label: string; types: string[] }> = {
   collab: { label: "Collab requests", types: ["collab_request"] },
 };
 
+export const metadata = { title: "Notifications" };
+
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
   const sp = await searchParams;
   const filterKey = FILTERS[sp.filter ?? ""] ? sp.filter! : "all";

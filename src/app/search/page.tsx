@@ -8,6 +8,8 @@ import { EmptyState, Card } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Search" };
+
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();

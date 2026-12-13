@@ -117,6 +117,8 @@ function GrowthChart({ days, signups, posts }: { days: string[]; signups: number
   );
 }
 
+export const metadata = { title: "Founder Analytics" };
+
 export default async function FounderAnalyticsPage() {
   const viewer = await getCurrentUser();
   if (!viewer?.is_founder) notFound();

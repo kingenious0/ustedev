@@ -1,4 +1,8 @@
+<p align="center"><img src="public/brand/logo-wordmark-dark.svg" width="227" alt="UsteDev" /></p>
+
 # UsteDev
+
+**Build. Talk. Team up.**
 
 [![CI](https://github.com/kingenious0/ustedev/actions/workflows/ci.yml/badge.svg)](https://github.com/kingenious0/ustedev/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

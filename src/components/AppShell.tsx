@@ -59,7 +59,7 @@ export function AppShell({
       <header className="sticky top-0 z-40 h-14 border-b border-line" style={{ background: "rgba(14,14,16,.9)", backdropFilter: "blur(10px)" }}>
         <div className="h-full px-3 sm:px-6 flex items-center gap-2 sm:gap-5 max-w-shell mx-auto">
           <Link href="/" className="flex items-center shrink-0" aria-label="UsteDev home">
-            <TedLogo size={30} textSize={17} />
+            <TedLogo size={32} textSize={19} />
           </Link>
 
           <form

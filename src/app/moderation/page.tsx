@@ -44,6 +44,8 @@ async function toViews(reports: Awaited<ReturnType<typeof listReportsByStatus>>[
   return out;
 }
 
+export const metadata = { title: "Moderation" };
+
 export default async function ModerationPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await searchParams;
   const viewer = await getCurrentUser();

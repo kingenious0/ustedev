@@ -17,6 +17,8 @@ const STATUSES = [
   { key: "abandoned", label: "Abandoned" },
 ];
 
+export const metadata = { title: "Projects" };
+
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ status?: string; tech?: string; open?: string; sort?: string; mine?: string }> }) {
   const sp = await searchParams;
   const status = STATUSES.some((s) => s.key === sp.status) ? sp.status ?? "" : "";

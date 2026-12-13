@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { LogoMark } from "./Logo";
 
 export type TedState = "idle" | "loading" | "shipped" | "error" | "thinking" | "secret";
 /** @deprecated alias kept for internal imports */
@@ -13,12 +14,6 @@ const GRADIENTS: Record<TedState, [string, string, string]> = {
   error: ["#ffb7ab", "#f08a7c", "#c15c4e"],
   thinking: ["#ffd98a", "#f0b43c", "#c98b16"],
   secret: ["#dcc9ff", "#c4a8ff", "#8f6fd6"],
-};
-const ANTENNA: Record<TedState, string> = {
-  idle: "#c98b16", loading: "#c98b16", shipped: "#2f9f76", error: "#c15c4e", thinking: "#c98b16", secret: "#8f6fd6",
-};
-const BODY: Record<TedState, string> = {
-  idle: "#f0b43c", loading: "#f0b43c", shipped: "#5fd3a4", error: "#f08a7c", thinking: "#f0b43c", secret: "#c4a8ff",
 };
 const INK = "#17130a";
 
@@ -39,6 +34,16 @@ function Eyes({ glance }: { glance?: "look" | "dart" }) {
   return wrapCls ? <g className={wrapCls}>{eyes}</g> : <>{eyes}</>;
 }
 
+/** The >_ prompt as a mouth (loading / error). Underscore blinks via CSS. */
+function PromptMouth({ fast = false }: { fast?: boolean }) {
+  return (
+    <>
+      <path d="M33 47L39 51L33 55" fill="none" stroke={INK} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      <path className={fast ? "ted-a-cur3" : "ted-a-cur"} d="M42 56H49" stroke={INK} strokeWidth={3} strokeLinecap="round" />
+    </>
+  );
+}
+
 function Face({ state }: { state: TedState }) {
   if (state === "shipped") {
     return (
@@ -52,7 +57,7 @@ function Face({ state }: { state: TedState }) {
     return (
       <>
         <path d="M28 37l8 8M36 37l-8 8M44 37l8 8M52 37l-8 8" stroke={INK} strokeWidth={3} strokeLinecap="round" fill="none" />
-        <path d="M32 54q4-4 8 0t8 0" fill="none" stroke={INK} strokeWidth={3} strokeLinecap="round" />
+        <PromptMouth fast />
       </>
     );
   }
@@ -70,9 +75,7 @@ function Face({ state }: { state: TedState }) {
     return (
       <>
         <Eyes glance="look" />
-        <circle className="ted-a-dot" cx={34} cy={53} r={2.4} fill={INK} />
-        <circle className="ted-a-dot" style={{ animationDelay: ".15s" }} cx={40} cy={53} r={2.4} fill={INK} />
-        <circle className="ted-a-dot" style={{ animationDelay: ".3s" }} cx={46} cy={53} r={2.4} fill={INK} />
+        <PromptMouth />
       </>
     );
   }
@@ -110,12 +113,9 @@ const BODY_ANIM: Record<TedState, string> = {
   thinking: "ted-a-tilt",
   secret: "ted-a-bob",
 };
-const CURSOR_ANIM: Record<TedState, string> = {
-  idle: "ted-a-cur", loading: "ted-a-cur2", shipped: "ted-a-cur", error: "ted-a-cur3", thinking: "ted-a-cur", secret: "ted-a-cur",
-};
 
 /**
- * Ted — the UsteDev mascot. Animated inline SVG (CSS transform/opacity only).
+ * Ted v2 — the UsteDev mascot. Animated inline SVG (CSS transform/opacity only).
  * Pause when off-screen via IntersectionObserver; reduced-motion handled in CSS.
  */
 export function Ted({
@@ -153,7 +153,7 @@ export function Ted({
       <svg
         width={size}
         height={size}
-        viewBox="0 0 80 80"
+        viewBox="0 2 80 78"
         role="img"
         aria-label={`Ted, ${state}`}
         className="ted-root block overflow-visible"
@@ -169,50 +169,52 @@ export function Ted({
         <ellipse className={state === "shipped" ? "ted-a-sh" : undefined} cx={40} cy={75} rx={17} ry={3} fill="#000" opacity={0.35} />
 
         <g className={BODY_ANIM[state]}>
-          <rect x={14} y={26} width={52} height={36} rx={18} fill={`url(#${gradId})`} />
-          <path d="M22 58L20 71L36 61Z" fill={`url(#${gradId})`} />
+          <rect x={14} y={26} width={52} height={36} rx={16} fill={`url(#${gradId})`} />
+          <path d="M21 56L18 71L37 61Z" fill={`url(#${gradId})`} />
           <ellipse cx={29} cy={34} rx={11} ry={4.5} fill="#fff" opacity={0.28} transform="rotate(-12 29 34)" />
-          <rect x={14} y={26} width={52} height={36} rx={18} fill="none" stroke="#000" strokeOpacity={0.12} strokeWidth={1.5} />
-          <g className={state === "shipped" ? "ted-a-ant2" : "ted-a-ant"}>
-            <path d="M44 26L48 18" stroke={ANTENNA[state]} strokeWidth={3} strokeLinecap="round" fill="none" />
-            <rect className={CURSOR_ANIM[state]} x={46} y={10} width={7} height={9} rx={1.5} fill={BODY[state]} />
-          </g>
+          <rect x={14} y={26} width={52} height={36} rx={16} fill="none" stroke="#000" strokeOpacity={0.12} strokeWidth={1.5} />
           <Face state={state} />
         </g>
 
         {state === "thinking" && (
-          <>
-            <circle className="ted-a-th" cx={50} cy={70} r={1.8} fill="#a1a1a6" opacity={0} transform="translate(12 -46)" />
-            <circle className="ted-a-th" style={{ animationDelay: ".4s" }} cx={50} cy={70} r={2.4} fill="#a1a1a6" opacity={0} transform="translate(16 -52)" />
-            <circle className="ted-a-th" style={{ animationDelay: ".8s" }} cx={50} cy={70} r={3} fill="#a1a1a6" opacity={0} transform="translate(21 -60)" />
-          </>
+          <g className="ted-a-bob2">
+            <path d="M50 8L56 14L50 20" fill="none" stroke="#f0b43c" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+            <path className="ted-a-cur" d="M59 21H67" stroke="#f0b43c" strokeWidth={3.4} strokeLinecap="round" />
+          </g>
         )}
 
-        {state === "shipped" &&
-          CONFETTI.map((c, i) => (
-            <rect
-              key={i}
-              className="ted-a-conf"
-              style={{ "--x": c.x, "--y": c.y, "--r": c.r, animationDelay: c.delay } as React.CSSProperties}
-              x={38}
-              y={30}
-              width={3.6}
-              height={3.6}
-              rx={0.8}
-              fill={c.fill}
-            />
-          ))}
+        {state === "shipped" && (
+          <>
+            {CONFETTI.map((c, i) => (
+              <rect
+                key={i}
+                className="ted-a-conf"
+                style={{ "--x": c.x, "--y": c.y, "--r": c.r, animationDelay: c.delay } as React.CSSProperties}
+                x={38}
+                y={30}
+                width={3.6}
+                height={3.6}
+                rx={0.8}
+                fill={c.fill}
+              />
+            ))}
+            <g className="ted-a-pop">
+              <circle cx={66} cy={22} r={8} fill="#5fd3a4" />
+              <path d="M62.2 22.2l2.8 3 5-5.4" fill="none" stroke={INK} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          </>
+        )}
       </svg>
     </span>
   );
 }
 
-/** Header/auth lockup: Ted mark + wordmark. */
-export function TedLogo({ size = 30, textSize = 17 }: { size?: number; textSize?: number }) {
+/** Header lockup: official logo mark + UsteDev wordmark text. */
+export function TedLogo({ size = 32, textSize = 19 }: { size?: number; textSize?: number }) {
   return (
-    <span className="inline-flex items-center gap-[9px]">
-      <Ted state="idle" size={size} />
-      <span className="font-semibold tracking-[-0.02em] text-tx-strong" style={{ fontSize: textSize, lineHeight: 1 }}>
+    <span className="inline-flex items-center gap-2.5">
+      <LogoMark height={size} />
+      <span className="font-semibold text-tx-strong" style={{ fontSize: textSize, lineHeight: 1, letterSpacing: "-0.03em" }}>
         UsteDev
       </span>
     </span>

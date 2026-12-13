@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { ENDPOINT, PROJECT_ID } from "./appwrite";
 import { getUserById, findActiveBan, getUserByUsername, getUserByStudentId } from "./repos";
@@ -75,18 +75,33 @@ export async function deleteSession(session: string) {
   await accountFetch("/account/sessions/current", { method: "DELETE" }, session).catch(() => undefined);
 }
 
+/** Share the session across ustedev.tech and www.ustedev.tech (apex 308s to www). */
+async function sessionCookieDomain(): Promise<string | undefined> {
+  try {
+    const host = (await headers()).get("host") ?? "";
+    if (host === "ustedev.tech" || host.endsWith(".ustedev.tech")) return ".ustedev.tech";
+  } catch { /* headers unavailable */ }
+  return undefined;
+}
+
 export async function setSessionCookie(secret: string) {
   const store = await cookies();
+  const domain = await sessionCookieDomain();
   store.set(SESSION_COOKIE, secret, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
     secure: process.env.NODE_ENV === "production",
+    ...(domain ? { domain } : {}),
   });
 }
 export async function clearSessionCookie() {
   const store = await cookies();
+  const domain = await sessionCookieDomain();
+  if (domain) {
+    store.set(SESSION_COOKIE, "", { path: "/", domain, expires: new Date(0), maxAge: 0 });
+  }
   store.delete(SESSION_COOKIE);
 }
 export async function getSessionSecret(): Promise<string | null> {
