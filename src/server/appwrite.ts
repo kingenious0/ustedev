@@ -31,6 +31,7 @@ export const tables = {
   otpCodes: db.use("otp_codes"),
   rateLimits: db.use("rate_limits"),
   saves: db.use("saves"),
+  hiddenItems: db.use("hidden_items"),
 };
 export const ATTACHMENTS_BUCKET = "attachments";
 export { ENDPOINT, PROJECT_ID };

@@ -11,6 +11,7 @@ export function buildCommentTree(
     viewerIsAdmin: boolean;
     viewerId?: string | null;
     votes: Map<string, number>;
+    saves?: Map<string, boolean>;
   },
 ): CommentNode[] {
   const byId = new Map<string, CommentNode & { parentId: string }>();
@@ -27,6 +28,9 @@ export function buildCommentTree(
       isOp: !opts.isSecret && !!c.author_id && c.author_id === opts.postAuthorId,
       adminAuthor: opts.viewerIsAdmin && anonymous ? author?.username ?? null : null,
       isMine: !!opts.viewerId && c.author_id === opts.viewerId,
+      isAdmin: !anonymous && author?.role === "admin",
+      isFounder: !anonymous && !!author?.is_founder,
+      saved: opts.saves?.get(c.$id) ?? false,
       editedAt: c.edited_at ?? null,
       score: c.score ?? 0,
       vote: opts.votes.get(c.$id) ?? null,

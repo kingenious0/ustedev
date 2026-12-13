@@ -55,12 +55,14 @@ export default async function PostDetailPage({
 
   const commentAuthors = await getUsersByIds(commentRows.map((c) => c.author_id ?? ""));
   const commentVotes = await getVotesFor(viewer?.$id ?? null, "comment", commentRows.map((c) => c.$id));
+  const commentSaves = await getSavesFor(viewer?.$id ?? null, "comment", commentRows.map((c) => c.$id));
   const tree = buildCommentTree(commentRows, commentAuthors, {
     isSecret: false,
     postAuthorId: post.author_id,
     viewerIsAdmin: viewer?.role === "admin",
     viewerId: viewer?.$id ?? null,
     votes: commentVotes,
+    saves: commentSaves,
   });
 
   const repoHost = post.repo_url ? (() => { try { return new URL(post.repo_url).hostname.replace(/^www\./, ""); } catch { return "repo"; } })() : "";
@@ -172,7 +174,7 @@ export default async function PostDetailPage({
         </div>
       </div>
 
-      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} />
+      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} />
 
       <RailSlot>
         {(!isBlankValue(post.looking_for) || post.is_open_to_collab || post.collab_intent !== "none") && (

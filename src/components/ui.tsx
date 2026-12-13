@@ -24,6 +24,33 @@ export function Badge({ variant = "neutral", children, className = "" }: { varia
   );
 }
 
+/** Role badge next to a username: FOUNDER (special, Ted) takes precedence over ADMIN (shield). */
+export function RoleBadge({ isFounder, isAdmin }: { isFounder?: boolean | null; isAdmin?: boolean | null }) {
+  if (isFounder) {
+    return (
+      <Badge variant="collab">
+        <span className="ted-badge inline-flex items-center gap-1">
+          <Ted state="shipped" size={15} /> FOUNDER
+        </span>
+      </Badge>
+    );
+  }
+  if (isAdmin) {
+    return (
+      <Badge variant="info">
+        <span className="inline-flex items-center gap-1">
+          <svg width={13} height={13} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8 2l5 2v4c0 3.2-2.2 5.4-5 6.5C5.2 13.4 3 11.2 3 8V4z" />
+            <path d="M5.9 8.1l1.5 1.5 2.8-3" />
+          </svg>
+          ADMIN
+        </span>
+      </Badge>
+    );
+  }
+  return null;
+}
+
 export function Tag({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex items-center font-mono text-[12px] leading-[18px] text-tx-body px-2 py-[2px] rounded-badge" style={{ background: "var(--tag-bg)" }}>

@@ -29,6 +29,16 @@ export function Hideable({ hideKey, children }: { hideKey: string; children: Rea
 
   useEffect(() => {
     setHidden(readHidden().includes(hideKey));
+    // Server is the source of truth when signed in: sync hidden list from the DB.
+    fetch("/api/hidden")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.hidden)) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data.hidden)); } catch { /* ignore */ }
+          setHidden(data.hidden.includes(hideKey));
+        }
+      })
+      .catch(() => undefined);
     const onHide = (e: Event) => {
       if ((e as CustomEvent<string>).detail === hideKey) setHidden(true);
     };

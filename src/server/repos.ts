@@ -257,3 +257,27 @@ export async function findSave(userId: string, targetType: string, targetId: str
   });
   return res.rows[0] ?? null;
 }
+
+export async function listUserSaves(userId: string) {
+  return tables.saves.list({
+    queries: (q: any) => [q.equal("user_id", userId), q.orderDesc("$createdAt"), q.limit(200)],
+  });
+}
+export async function listUserHidden(userId: string) {
+  return tables.hiddenItems.list({
+    queries: (q: any) => [q.equal("user_id", userId), q.orderDesc("$createdAt"), q.limit(500)],
+  });
+}
+export async function findHidden(userId: string, targetType: string, targetId: string) {
+  const res = await tables.hiddenItems.list({
+    queries: (q: any) => [q.equal("user_id", userId), q.equal("target_type", targetType), q.equal("target_id", targetId), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+export async function getHiddenKeySet(userId: string | null): Promise<Set<string>> {
+  const set = new Set<string>();
+  if (!userId) return set;
+  const res = await listUserHidden(userId);
+  for (const h of res.rows) set.add(`${h.target_type}:${h.target_id}`);
+  return set;
+}

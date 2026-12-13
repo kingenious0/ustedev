@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
+import { SortSelect } from "@/components/SortSelect";
 import { listPosts, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor } from "@/server/repos";
 import { ProjectRow } from "@/components/PostCard";
 import { EmptyState, Card, Tag } from "@/components/ui";
@@ -15,24 +17,27 @@ const STATUSES = [
   { key: "abandoned", label: "Abandoned" },
 ];
 
-export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ status?: string; tech?: string; open?: string; sort?: string }> }) {
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ status?: string; tech?: string; open?: string; sort?: string; mine?: string }> }) {
   const sp = await searchParams;
   const status = STATUSES.some((s) => s.key === sp.status) ? sp.status ?? "" : "";
   const tech = (sp.tech ?? "").trim().toLowerCase();
   const openOnly = sp.open === "1";
   const sort = sp.sort === "new" ? "new" : "top";
+  const mine = sp.mine === "1";
   const viewer = await getCurrentUser();
+  if (mine && !viewer) redirect("/login");
 
-  const link = (s: string, t: string, o: boolean, so: string) =>
+  const link = (s: string, t: string, o: boolean, so: string, m = mine) =>
     `/projects?${new URLSearchParams({
       ...(s ? { status: s } : {}),
       ...(t ? { tech: t } : {}),
       ...(o ? { open: "1" } : {}),
       ...(so !== "top" ? { sort: so } : {}),
+      ...(m ? { mine: "1" } : {}),
     }).toString()}`;
 
   const [res, allProjects] = await Promise.all([
-    listPosts({ type: "project", status: status || undefined, tech: tech || undefined, openToCollab: openOnly || undefined, sort, limit: 30 }),
+    listPosts({ type: "project", status: status || undefined, tech: tech || undefined, openToCollab: openOnly || undefined, authorId: mine && viewer ? viewer.$id : undefined, sort, limit: 30 }),
     listPosts({ type: "project", limit: 100 }),
   ]);
   const stackCounts = new Map<string, number>();
@@ -60,6 +65,11 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         </Link>
       </div>
 
+      <div className="flex items-center gap-2 flex-wrap mb-2.5">
+        <Link href={link(status, tech, openOnly, sort, false)} aria-pressed={!mine} className={chipLinkCls(!mine)} style={chipStyle(!mine)}>All Projects</Link>
+        <Link href={link(status, tech, openOnly, sort, true)} aria-pressed={mine} className={chipLinkCls(mine)} style={chipStyle(mine)}>My Projects</Link>
+      </div>
+
       <div className="flex items-center gap-2 flex-wrap mb-3.5">
         {STATUSES.map((s) => (
           <Link key={s.label} href={link(s.key, tech, openOnly, sort)} aria-current={status === s.key ? "true" : undefined} className={chipLinkCls(status === s.key)} style={chipStyle(status === s.key)}>{s.label}</Link>
@@ -67,8 +77,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         <Link href={link(status, tech, !openOnly, sort)} aria-pressed={openOnly} className={chipLinkCls(openOnly)} style={chipStyle(openOnly)}>Open to collab</Link>
         <span className="ml-auto text-[13.5px] inline-flex items-center gap-2">
           <span className="text-tx-meta">Sort:</span>
-          <Link href={link(status, tech, openOnly, "top")} className={`min-h-[44px] inline-flex items-center ${sort === "top" ? "text-tx-strong font-medium" : "text-tx-meta hover:text-tx-primary"}`}>Most upvoted</Link>
-          <Link href={link(status, tech, openOnly, "new")} className={`min-h-[44px] inline-flex items-center ${sort === "new" ? "text-tx-strong font-medium" : "text-tx-meta hover:text-tx-primary"}`}>Newest</Link>
+          <SortSelect value={sort} options={[{ value: "new", label: "Newest" }, { value: "top", label: "Most Upvoted" }]} />
         </span>
       </div>
       {tech && (
@@ -80,7 +89,20 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
       <Card className="overflow-hidden">
         {posts.length === 0 ? (
-          <EmptyState mascot={status === "shipped" ? "shipped" : "idle"} title="No projects here yet." body="Be the first to ship one." />
+          mine ? (
+            <EmptyState
+              mascot="shipped"
+              title="No projects yet"
+              body="Ship something, then post it here so people can find it."
+              action={
+                <Link href="/submit?type=project" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
+                  Post a project
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState mascot={status === "shipped" ? "shipped" : "idle"} title="No projects here yet." body="Be the first to ship one." />
+          )
         ) : (
           posts.map((p) => (
             <ProjectRow

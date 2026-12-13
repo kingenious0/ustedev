@@ -3,7 +3,7 @@ import type { Posts, Secrets, Users, Communities, Attachments } from "@/server/g
 import { timeAgo, isBlankValue } from "@/lib/format";
 import { VotePill } from "./VotePill";
 import { ShareButton } from "./ShareButton";
-import { Badge, Tag } from "./ui";
+import { Badge, Tag, RoleBadge } from "./ui";
 import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
 import { Ted } from "./Ted";
@@ -143,6 +143,7 @@ function PostMeta({ post, author, community, isLoggedIn, viewerId, saved }: RowP
       {author && (
         <Link href={`/u/${author.username}`} className="hover:text-accent transition-colors duration-state truncate">@{author.username}</Link>
       )}
+      {author && <RoleBadge isFounder={author.is_founder} isAdmin={author.role === "admin"} />}
       <span aria-hidden="true" className="shrink-0">·</span>
       <span className="shrink-0">{timeAgo(post.$createdAt)}</span>
       <span className="ml-auto shrink-0 -mr-1">
@@ -206,6 +207,16 @@ export function ProjectRow(props: RowProps) {
   return <PostRow {...props} />;
 }
 
+export interface SecretRowProps {
+  secret: Secrets;
+  vote: number | null;
+  attachments?: Attachments[];
+  showRepliesLink?: boolean;
+  saved?: boolean;
+  isLoggedIn?: boolean;
+  viewerId?: string | null;
+}
+
 export function SecretRow({
   secret,
   vote,
@@ -214,15 +225,7 @@ export function SecretRow({
   saved = false,
   isLoggedIn = false,
   viewerId = null,
-}: {
-  secret: Secrets;
-  vote: number | null;
-  attachments?: Attachments[];
-  showRepliesLink?: boolean;
-  saved?: boolean;
-  isLoggedIn?: boolean;
-  viewerId?: string | null;
-}) {
+}: SecretRowProps) {
   return (
     <Hideable hideKey={`secret:${secret.$id}`}>
       <article className="px-[18px] pt-4 pb-2.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">

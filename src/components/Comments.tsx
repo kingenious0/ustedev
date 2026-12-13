@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
 import { VotePill } from "./VotePill";
 import { ReportInline } from "./ReportInline";
-import { Badge } from "./ui";
+import { Badge, RoleBadge } from "./ui";
 import { Ted } from "./Ted";
 import { timeAgo } from "@/lib/format";
 
@@ -17,6 +17,9 @@ export interface CommentNode {
   isAnonymous: boolean;
   isOp: boolean;
   isMine: boolean;
+  isAdmin: boolean;
+  isFounder: boolean;
+  saved: boolean;
   editedAt: string | null;
   adminAuthor: string | null;
   score: number;
@@ -111,6 +114,41 @@ export function CommentForm({
   );
 }
 
+function CommentSaveButton({ commentId, initialSaved, isLoggedIn }: { commentId: string; initialSaved: boolean; isLoggedIn: boolean }) {
+  const router = useRouter();
+  const [saved, setSaved] = useState(initialSaved);
+  return (
+    <button
+      type="button"
+      aria-label={saved ? "Unsave comment" : "Save comment"}
+      aria-pressed={saved}
+      onClick={async () => {
+        if (!isLoggedIn) { router.push("/login"); return; }
+        const prev = saved;
+        setSaved(!prev);
+        try {
+          const res = await fetch("/api/saves", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ target_type: "comment", target_id: commentId }),
+          });
+          if (res.status === 401) { setSaved(prev); router.push("/login"); return; }
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data) { setSaved(prev); return; }
+          setSaved(data.saved);
+        } catch { setSaved(prev); }
+      }}
+      className={`inline-flex items-center justify-center min-w-[36px] min-h-[36px] rounded-btn transition-colors duration-state ${saved ? "text-accent" : "text-tx-meta hover:text-tx-primary"}`}
+    >
+      <span className={saved ? "[&_path]:fill-current" : ""}>
+        <svg width={15} height={15} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 2.5h8V14l-4-2.8L4 14z" />
+        </svg>
+      </span>
+    </button>
+  );
+}
+
 function CommentItem({
   node,
   targetId,
@@ -181,6 +219,7 @@ function CommentItem({
                   @{node.authorUsername}
                 </button>
                 {node.isOp && <Badge variant="collab">OP</Badge>}
+                <RoleBadge isFounder={node.isFounder} isAdmin={node.isAdmin} />
               </>
             )}
             <span>· {timeAgo(node.createdAt)}</span>
@@ -233,6 +272,7 @@ function CommentItem({
                   </button>
                 )}
                 <ReportInline targetId={node.id} targetType="comment" />
+                <CommentSaveButton commentId={node.id} initialSaved={node.saved} isLoggedIn={isLoggedIn} />
               </div>
               {replyOpen && (
                 <div className="mt-3 max-w-[560px]">
@@ -277,6 +317,7 @@ export function CommentThread({
   targetType,
   isSecret = false,
   isLoggedIn,
+  showForm = true,
 }: {
   tree: CommentNode[];
   total: number;
@@ -284,6 +325,7 @@ export function CommentThread({
   targetType: "post" | "secret";
   isSecret?: boolean;
   isLoggedIn: boolean;
+  showForm?: boolean;
 }) {
   return (
     <section id="comments" className="mt-6">
@@ -303,9 +345,11 @@ export function CommentThread({
           <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} />
         ))}
       </div>
-      <div className="mt-5">
-        <CommentForm targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} />
-      </div>
+      {showForm && (
+        <div className="mt-5">
+          <CommentForm targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} />
+        </div>
+      )}
     </section>
   );
 }

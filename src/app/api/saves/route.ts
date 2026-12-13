@@ -4,7 +4,7 @@ import { requireActiveUser, errorResponse } from "@/server/auth";
 import { toggleSave } from "@/server/services";
 
 const schema = z.object({
-  target_type: z.enum(["post", "secret"]),
+  target_type: z.enum(["post", "secret", "comment"]),
   target_id: z.string().min(1),
 });
 

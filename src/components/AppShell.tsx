@@ -114,6 +114,7 @@ export function AppShell({
                         </div>
                         <Link href={`/u/${user.username}`} role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">My profile</Link>
                         <Link href="/settings" role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">Settings</Link>
+                        <Link href="/saved" role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">Saved items</Link>
                         <Link href="/notifications" role="menuitem" className="px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[44px] inline-flex items-center">
                           Notifications{unreadCount > 0 ? <span className="ml-auto font-mono text-[12px] text-accent">{unreadCount} unread</span> : null}
                         </Link>

@@ -158,6 +158,13 @@
                     "default": 0,
                     "min": -9223372036854775808,
                     "max": 9223372036854775807
+                },
+                {
+                    "key": "is_founder",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
                 }
             ],
             "indexes": [
@@ -1403,13 +1410,14 @@
                 {
                     "key": "target_type",
                     "type": "string",
-                    "required": true,
+                    "required": false,
                     "array": false,
-                    "default": null,
+                    "default": "post",
                     "format": "enum",
                     "elements": [
                         "post",
-                        "secret"
+                        "secret",
+                        "comment"
                     ]
                 },
                 {
@@ -1425,6 +1433,69 @@
             "indexes": [
                 {
                     "key": "save_unique",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "user_id",
+                        "target_type",
+                        "target_id"
+                    ],
+                    "orders": []
+                },
+                {
+                    "key": "user_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "user_id"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "hidden_items",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "hidden_items",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "user_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "target_type",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "post",
+                        "secret",
+                        "comment"
+                    ]
+                },
+                {
+                    "key": "target_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "hidden_unique",
                     "type": "unique",
                     "status": "available",
                     "columns": [

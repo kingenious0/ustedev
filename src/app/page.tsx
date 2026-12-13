@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
-import { listPosts, listSecrets, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor } from "@/server/repos";
+import { listPosts, listSecrets, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor, getHiddenKeySet } from "@/server/repos";
 import { PostRow, SecretRow } from "@/components/PostCard";
 import { EmptyState, Card } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
@@ -43,6 +43,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   let posts = postsRes.rows;
   let secrets = secretsRes.rows;
+  const hiddenKeys = await getHiddenKeySet(viewer?.$id ?? null);
+  if (hiddenKeys.size > 0) {
+    posts = posts.filter((p) => !hiddenKeys.has(`post:${p.$id}`));
+    secrets = secrets.filter((s) => !hiddenKeys.has(`secret:${s.$id}`));
+  }
   type Item = { kind: "post"; at: string; score: number; post: Posts } | { kind: "secret"; at: string; score: number; secret: Secrets };
   let items: Item[] = [
     ...posts.map((p) => ({ kind: "post" as const, at: p.$createdAt, score: p.upvotes ?? 0, post: p })),

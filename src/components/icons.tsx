@@ -27,6 +27,7 @@ const PATHS: Record<string, string[]> = {
   cube: ["M8 1.8 13.5 4.8v6.4L8 14.2 2.5 11.2V4.8z", "M2.5 4.8 8 7.8l5.5-3", "M8 7.8v6.4"],
   link: ["M6.5 9.5a3 3 0 0 0 4.2 0l3-3a3 3 0 1 0-4.2-4.2l-1.1 1.1", "M9.5 6.5a3 3 0 0 0-4.2 0l-3 3a3 3 0 1 0 4.2 4.2l1.1-1.1"],
   dots: [],
+  shield: ["M8 2l5 2v4c0 3.2-2.2 5.4-5 6.5C5.2 13.4 3 11.2 3 8V4z", "M5.9 8.1l1.5 1.5 2.8-3"],
 };
 
 export function Icon({ name, size = 16, className }: { name: keyof typeof PATHS; size?: number; className?: string }) {

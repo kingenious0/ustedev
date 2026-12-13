@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import {
   getUserByUsername, listPosts, getCommunitiesByIds, listMemberships,
-  findFollow, getVotesFor, listCommentsByAuthor, getPost, getSecret, listAttachmentsFor, getSavesFor,
+  findFollow, getVotesFor, listCommentsByAuthor, getPost, getSecret, listAttachmentsFor, getSavesFor, listUserHidden,
 } from "@/server/repos";
-import { PostRow, ProjectRow } from "@/components/PostCard";
+import { resolveItems } from "@/server/resolve-items";
+import { PostRow, ProjectRow, SecretRow } from "@/components/PostCard";
+import { UnhideButton } from "@/components/SavedItems";
+import { RoleBadge } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/ToggleButtons";
 import { SignOutButton } from "@/components/SignOutButton";
@@ -24,11 +27,11 @@ export default async function ProfilePage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const [{ username }, sp] = await Promise.all([params, searchParams]);
-  const tab = sp.tab === "projects" || sp.tab === "comments" ? sp.tab : "posts";
   const user = await getUserByUsername(username);
   if (!user) notFound();
   const viewer = await getCurrentUser();
   const isSelf = viewer?.$id === user.$id;
+  const tab = sp.tab === "projects" || sp.tab === "comments" || (sp.tab === "hidden" && isSelf) ? sp.tab : "posts";
   const following = viewer && !isSelf ? await findFollow(viewer.$id, user.$id) : null;
 
   const [allPostsRes, projectsRes, membershipsRes, commentsRes, seekingRes] = await Promise.all([
@@ -62,6 +65,8 @@ export default async function ProfilePage({
     void getSecret;
   }
 
+  const hiddenResolved = tab === "hidden" && isSelf ? await resolveItems((await listUserHidden(user.$id)).rows, viewer) : null;
+
   const seeking = seekingRes.rows[0];
   const tabLink = (key: string, label: string) => (
     <Link
@@ -82,7 +87,10 @@ export default async function ProfilePage({
       <Card className="p-4 flex items-start gap-4 flex-wrap">
         <Avatar username={user.username} url={user.avatar_url} size={72} fontSize={28} />
         <div className="flex-1 min-w-[200px]">
-          <h1 className="text-[22px] font-semibold tracking-[-0.01em] text-tx-strong leading-[28px]">{user.username}</h1>
+          <h1 className="flex items-center gap-2 flex-wrap text-[22px] font-semibold tracking-[-0.01em] text-tx-strong leading-[28px]">
+            {user.username}
+            <RoleBadge isFounder={user.is_founder} isAdmin={user.role === "admin"} />
+          </h1>
           <p className="font-mono text-[13px] text-tx-meta mt-0.5">
             @{user.username}
             {user.bio ? <span> · {user.bio}</span> : null}
@@ -106,6 +114,9 @@ export default async function ProfilePage({
               <a href="#edit" className="inline-flex items-center justify-center px-3 py-[5px] rounded-btn border border-line-input text-[13.5px] text-tx-body hover:text-tx-primary min-h-[36px] transition-colors duration-state">
                 Edit profile
               </a>
+              <Link href="/saved" className="inline-flex items-center justify-center px-3 py-[5px] rounded-btn border border-line-input text-[13.5px] text-tx-body hover:text-tx-primary min-h-[36px] transition-colors duration-state">
+                Saved items
+              </Link>
               <SignOutButton />
             </>
           )}
@@ -116,9 +127,69 @@ export default async function ProfilePage({
         {tabLink("posts", "Posts")}
         {tabLink("projects", "Projects")}
         {tabLink("comments", "Comments")}
+        {isSelf && tabLink("hidden", "Hidden")}
       </div>
 
-      {tab === "comments" ? (
+      {tab === "hidden" && hiddenResolved ? (
+        hiddenResolved.postItems.length === 0 && hiddenResolved.secretItems.length === 0 && hiddenResolved.commentItems.length === 0 ? (
+          <EmptyState title="Nothing hidden" body="Posts, secrets and comments you hit Hide on will wait here. Unhide anything and it comes back to your feed." />
+        ) : (
+          <div className="flex flex-col gap-6">
+            {hiddenResolved.postItems.length > 0 && (
+              <section>
+                <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Hidden posts</h2>
+                <Card className="overflow-hidden">
+                  {hiddenResolved.postItems.map((item) => (
+                    <div key={item.post.$id}>
+                      <PostRow {...item} />
+                      <div className="flex items-center justify-between px-[18px] py-2 border-b border-line last:border-0 bg-inset">
+                        <span className="font-mono text-[12px] text-tx-meta">Hidden from your feed</span>
+                        <UnhideButton targetType="post" targetId={item.post.$id} />
+                      </div>
+                    </div>
+                  ))}
+                </Card>
+              </section>
+            )}
+            {hiddenResolved.secretItems.length > 0 && (
+              <section>
+                <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Hidden secrets</h2>
+                <Card className="overflow-hidden">
+                  {hiddenResolved.secretItems.map((item) => (
+                    <div key={item.secret.$id}>
+                      <SecretRow {...item} />
+                      <div className="flex items-center justify-between px-[18px] py-2 border-b border-line last:border-0 bg-inset">
+                        <span className="font-mono text-[12px] text-tx-meta">Hidden from your feed</span>
+                        <UnhideButton targetType="secret" targetId={item.secret.$id} />
+                      </div>
+                    </div>
+                  ))}
+                </Card>
+              </section>
+            )}
+            {hiddenResolved.commentItems.length > 0 && (
+              <section>
+                <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Hidden comments</h2>
+                <Card className="overflow-hidden divide-y divide-line">
+                  {hiddenResolved.commentItems.map((c) => (
+                    <div key={c.commentId} className="px-4 py-3.5 flex items-start gap-3 hover:bg-row-hover transition-colors duration-state">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-mono text-[12px] text-tx-meta">
+                          {c.isAnonymous ? "Anon" : `@${c.authorUsername}`} · {timeAgo(c.createdAt)} · {c.contextLabel}
+                        </p>
+                        <Link href={c.href} className="block text-[14.5px] leading-[22px] text-tx-reading whitespace-pre-wrap line-clamp-3 mt-1 hover:text-tx-primary transition-colors duration-state">
+                          {c.body}
+                        </Link>
+                      </div>
+                      <UnhideButton targetType="comment" targetId={c.commentId} />
+                    </div>
+                  ))}
+                </Card>
+              </section>
+            )}
+          </div>
+        )
+      ) : tab === "comments" ? (
         <Card className="overflow-hidden divide-y divide-line">
           {commentsRes.rows.length === 0 ? (
             <EmptyState title="No comments yet." />

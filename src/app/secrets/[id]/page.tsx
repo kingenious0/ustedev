@@ -23,12 +23,14 @@ export default async function SecretDetailPage({ params }: { params: Promise<{ i
   ]);
   const authors = await getUsersByIds(commentsRes.rows.map((c) => c.author_id ?? ""));
   const commentVotes = await getVotesFor(viewer?.$id ?? null, "comment", commentsRes.rows.map((c) => c.$id));
+  const commentSaves = await getSavesFor(viewer?.$id ?? null, "comment", commentsRes.rows.map((c) => c.$id));
   const tree = buildCommentTree(commentsRes.rows, authors, {
     isSecret: true,
     postAuthorId: secret.author_id,
     viewerIsAdmin: viewer?.role === "admin",
     viewerId: viewer?.$id ?? null,
     votes: commentVotes,
+    saves: commentSaves,
   });
 
   return (

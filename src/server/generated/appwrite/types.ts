@@ -71,7 +71,14 @@ export enum OtpCodesPurpose {
 
 export enum SavesTargetType {
     POST = "post",
-    SECRET = "secret"
+    SECRET = "secret",
+    COMMENT = "comment"
+}
+
+export enum HiddenItemsTargetType {
+    POST = "post",
+    SECRET = "secret",
+    COMMENT = "comment"
 }
 export type UsersCreate = {
     "username": string;
@@ -90,6 +97,7 @@ export type UsersCreate = {
     "shipped_count"?: number;
     "comments_count"?: number;
     "upvotes_received"?: number;
+    "is_founder"?: boolean;
 }
 
 export type Users = Models.Row & {
@@ -109,6 +117,7 @@ export type Users = Models.Row & {
     "shipped_count"?: number;
     "comments_count"?: number;
     "upvotes_received"?: number;
+    "is_founder"?: boolean;
 }
 
 export type CommunitiesCreate = {
@@ -359,13 +368,25 @@ export type RateLimits = Models.Row & {
 
 export type SavesCreate = {
     "user_id": string;
-    "target_type": SavesTargetType;
+    "target_type"?: SavesTargetType;
     "target_id": string;
 }
 
 export type Saves = Models.Row & {
     "user_id": string;
-    "target_type": SavesTargetType;
+    "target_type"?: SavesTargetType;
+    "target_id": string;
+}
+
+export type HiddenItemsCreate = {
+    "user_id": string;
+    "target_type": HiddenItemsTargetType;
+    "target_id": string;
+}
+
+export type HiddenItems = Models.Row & {
+    "user_id": string;
+    "target_type": HiddenItemsTargetType;
     "target_id": string;
 }
 
@@ -448,6 +469,7 @@ export type DatabaseTableMap = {
         "shipped_count"?: number;
         "comments_count"?: number;
         "upvotes_received"?: number;
+        "is_founder"?: boolean;
       }, options?: { rowId?: string; permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<Users>;
       get: (id: string) => Promise<Users>;
       update: (id: string, data: Partial<{
@@ -467,6 +489,7 @@ export type DatabaseTableMap = {
         "shipped_count"?: number;
         "comments_count"?: number;
         "upvotes_received"?: number;
+        "is_founder"?: boolean;
       }>, options?: { permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<Users>;
       delete: (id: string, options?: { transactionId?: string }) => Promise<void>;
       list: (options?: { queries?: (q: { equal: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; notEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; lessThan: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; lessThanEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; greaterThan: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; greaterThanEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; contains: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; search: <K extends QueryableKeys<Users>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<Users>>(field: K) => string; isNotNull: <K extends QueryableKeys<Users>>(field: K) => string; startsWith: <K extends QueryableKeys<Users>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<Users>>(field: K, value: string) => string; between: <K extends QueryableKeys<Users>>(field: K, start: ExtractQueryValue<Users[K]>, end: ExtractQueryValue<Users[K]>) => string; select: <K extends keyof Users>(fields: K[]) => string; orderAsc: <K extends keyof Users>(field: K) => string; orderDesc: <K extends keyof Users>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[] }) => Promise<{ total: number; rows: Users[] }>;
@@ -487,6 +510,7 @@ export type DatabaseTableMap = {
         "shipped_count"?: number;
         "comments_count"?: number;
         "upvotes_received"?: number;
+        "is_founder"?: boolean;
       } & { $id?: string; $permissions?: string[] }>, options?: { transactionId?: string }) => Promise<{ total: number; rows: Users[] }>;
       updateMany: (data: Partial<{
         "username": string;
@@ -505,6 +529,7 @@ export type DatabaseTableMap = {
         "shipped_count"?: number;
         "comments_count"?: number;
         "upvotes_received"?: number;
+        "is_founder"?: boolean;
       }>, options?: { queries?: (q: { equal: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; notEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; lessThan: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; lessThanEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; greaterThan: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; greaterThanEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; contains: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; search: <K extends QueryableKeys<Users>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<Users>>(field: K) => string; isNotNull: <K extends QueryableKeys<Users>>(field: K) => string; startsWith: <K extends QueryableKeys<Users>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<Users>>(field: K, value: string) => string; between: <K extends QueryableKeys<Users>>(field: K, start: ExtractQueryValue<Users[K]>, end: ExtractQueryValue<Users[K]>) => string; select: <K extends keyof Users>(fields: K[]) => string; orderAsc: <K extends keyof Users>(field: K) => string; orderDesc: <K extends keyof Users>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: Users[] }>;
       deleteMany: (options?: { queries?: (q: { equal: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; notEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; lessThan: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; lessThanEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; greaterThan: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; greaterThanEqual: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; contains: <K extends QueryableKeys<Users>>(field: K, value: ExtractQueryValue<Users[K]>) => string; search: <K extends QueryableKeys<Users>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<Users>>(field: K) => string; isNotNull: <K extends QueryableKeys<Users>>(field: K) => string; startsWith: <K extends QueryableKeys<Users>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<Users>>(field: K, value: string) => string; between: <K extends QueryableKeys<Users>>(field: K, start: ExtractQueryValue<Users[K]>, end: ExtractQueryValue<Users[K]>) => string; select: <K extends keyof Users>(fields: K[]) => string; orderAsc: <K extends keyof Users>(field: K) => string; orderDesc: <K extends keyof Users>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: Users[] }>;
     };
@@ -1029,28 +1054,54 @@ export type DatabaseTableMap = {
     "saves": {
       create: (data: {
         "user_id": string;
-        "target_type": SavesTargetType;
+        "target_type"?: SavesTargetType;
         "target_id": string;
       }, options?: { rowId?: string; permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<Saves>;
       get: (id: string) => Promise<Saves>;
       update: (id: string, data: Partial<{
         "user_id": string;
-        "target_type": SavesTargetType;
+        "target_type"?: SavesTargetType;
         "target_id": string;
       }>, options?: { permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<Saves>;
       delete: (id: string, options?: { transactionId?: string }) => Promise<void>;
       list: (options?: { queries?: (q: { equal: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; notEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; lessThan: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; lessThanEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; greaterThan: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; greaterThanEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; contains: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; search: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<Saves>>(field: K) => string; isNotNull: <K extends QueryableKeys<Saves>>(field: K) => string; startsWith: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; between: <K extends QueryableKeys<Saves>>(field: K, start: ExtractQueryValue<Saves[K]>, end: ExtractQueryValue<Saves[K]>) => string; select: <K extends keyof Saves>(fields: K[]) => string; orderAsc: <K extends keyof Saves>(field: K) => string; orderDesc: <K extends keyof Saves>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[] }) => Promise<{ total: number; rows: Saves[] }>;
       createMany: (rows: Array<{
         "user_id": string;
-        "target_type": SavesTargetType;
+        "target_type"?: SavesTargetType;
         "target_id": string;
       } & { $id?: string; $permissions?: string[] }>, options?: { transactionId?: string }) => Promise<{ total: number; rows: Saves[] }>;
       updateMany: (data: Partial<{
         "user_id": string;
-        "target_type": SavesTargetType;
+        "target_type"?: SavesTargetType;
         "target_id": string;
       }>, options?: { queries?: (q: { equal: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; notEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; lessThan: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; lessThanEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; greaterThan: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; greaterThanEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; contains: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; search: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<Saves>>(field: K) => string; isNotNull: <K extends QueryableKeys<Saves>>(field: K) => string; startsWith: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; between: <K extends QueryableKeys<Saves>>(field: K, start: ExtractQueryValue<Saves[K]>, end: ExtractQueryValue<Saves[K]>) => string; select: <K extends keyof Saves>(fields: K[]) => string; orderAsc: <K extends keyof Saves>(field: K) => string; orderDesc: <K extends keyof Saves>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: Saves[] }>;
       deleteMany: (options?: { queries?: (q: { equal: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; notEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; lessThan: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; lessThanEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; greaterThan: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; greaterThanEqual: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; contains: <K extends QueryableKeys<Saves>>(field: K, value: ExtractQueryValue<Saves[K]>) => string; search: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<Saves>>(field: K) => string; isNotNull: <K extends QueryableKeys<Saves>>(field: K) => string; startsWith: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<Saves>>(field: K, value: string) => string; between: <K extends QueryableKeys<Saves>>(field: K, start: ExtractQueryValue<Saves[K]>, end: ExtractQueryValue<Saves[K]>) => string; select: <K extends keyof Saves>(fields: K[]) => string; orderAsc: <K extends keyof Saves>(field: K) => string; orderDesc: <K extends keyof Saves>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: Saves[] }>;
+    };
+    "hidden_items": {
+      create: (data: {
+        "user_id": string;
+        "target_type": HiddenItemsTargetType;
+        "target_id": string;
+      }, options?: { rowId?: string; permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<HiddenItems>;
+      get: (id: string) => Promise<HiddenItems>;
+      update: (id: string, data: Partial<{
+        "user_id": string;
+        "target_type": HiddenItemsTargetType;
+        "target_id": string;
+      }>, options?: { permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<HiddenItems>;
+      delete: (id: string, options?: { transactionId?: string }) => Promise<void>;
+      list: (options?: { queries?: (q: { equal: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; notEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; lessThan: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; lessThanEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; greaterThan: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; greaterThanEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; contains: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; search: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<HiddenItems>>(field: K) => string; isNotNull: <K extends QueryableKeys<HiddenItems>>(field: K) => string; startsWith: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; between: <K extends QueryableKeys<HiddenItems>>(field: K, start: ExtractQueryValue<HiddenItems[K]>, end: ExtractQueryValue<HiddenItems[K]>) => string; select: <K extends keyof HiddenItems>(fields: K[]) => string; orderAsc: <K extends keyof HiddenItems>(field: K) => string; orderDesc: <K extends keyof HiddenItems>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[] }) => Promise<{ total: number; rows: HiddenItems[] }>;
+      createMany: (rows: Array<{
+        "user_id": string;
+        "target_type": HiddenItemsTargetType;
+        "target_id": string;
+      } & { $id?: string; $permissions?: string[] }>, options?: { transactionId?: string }) => Promise<{ total: number; rows: HiddenItems[] }>;
+      updateMany: (data: Partial<{
+        "user_id": string;
+        "target_type": HiddenItemsTargetType;
+        "target_id": string;
+      }>, options?: { queries?: (q: { equal: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; notEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; lessThan: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; lessThanEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; greaterThan: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; greaterThanEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; contains: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; search: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<HiddenItems>>(field: K) => string; isNotNull: <K extends QueryableKeys<HiddenItems>>(field: K) => string; startsWith: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; between: <K extends QueryableKeys<HiddenItems>>(field: K, start: ExtractQueryValue<HiddenItems[K]>, end: ExtractQueryValue<HiddenItems[K]>) => string; select: <K extends keyof HiddenItems>(fields: K[]) => string; orderAsc: <K extends keyof HiddenItems>(field: K) => string; orderDesc: <K extends keyof HiddenItems>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: HiddenItems[] }>;
+      deleteMany: (options?: { queries?: (q: { equal: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; notEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; lessThan: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; lessThanEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; greaterThan: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; greaterThanEqual: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; contains: <K extends QueryableKeys<HiddenItems>>(field: K, value: ExtractQueryValue<HiddenItems[K]>) => string; search: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<HiddenItems>>(field: K) => string; isNotNull: <K extends QueryableKeys<HiddenItems>>(field: K) => string; startsWith: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<HiddenItems>>(field: K, value: string) => string; between: <K extends QueryableKeys<HiddenItems>>(field: K, start: ExtractQueryValue<HiddenItems[K]>, end: ExtractQueryValue<HiddenItems[K]>) => string; select: <K extends keyof HiddenItems>(fields: K[]) => string; orderAsc: <K extends keyof HiddenItems>(field: K) => string; orderDesc: <K extends keyof HiddenItems>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: HiddenItems[] }>;
     }
   }
 };

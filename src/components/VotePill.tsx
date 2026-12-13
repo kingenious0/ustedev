@@ -19,6 +19,7 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
   const [curVote, setCurVote] = useState<number | null>(vote);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(false);
+  const [error, setError] = useState("");
   const prevScore = useRef(score);
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
     setCurVote(nextVote);
     setCurScore(nextScore);
     setBusy(true);
+    setError("");
     try {
       const res = await fetch("/api/votes", {
         method: "POST",
@@ -51,12 +53,20 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
       });
       if (res.status === 401) { setCurScore(prevS); setCurVote(prevV); router.push("/login"); return; }
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data) { setCurScore(prevS); setCurVote(prevV); return; }
+      if (!res.ok || !data) {
+        setCurScore(prevS);
+        setCurVote(prevV);
+        setError("Couldn't vote — try again");
+        setTimeout(() => setError(""), 2600);
+        return;
+      }
       setCurScore(data.score);
       setCurVote(data.vote);
     } catch {
       setCurScore(prevS);
       setCurVote(prevV);
+      setError("Couldn't vote — try again");
+      setTimeout(() => setError(""), 2600);
     } finally {
       setBusy(false);
     }
@@ -90,10 +100,15 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
 
   if (isHorizontal) {
     return (
-      <span className="inline-flex items-center h-8 bg-raised border border-line rounded-btn px-0.5 shrink-0" aria-label={`Score ${curScore}`}>
-        {up}
-        {scoreEl}
-        {down}
+      <span className="inline-flex flex-col shrink-0">
+        <span className="inline-flex items-center h-8 bg-raised border border-line rounded-btn px-0.5" aria-label={`Score ${curScore}`}>
+          {up}
+          {scoreEl}
+          {down}
+        </span>
+        {error && (
+          <span role="alert" className="text-[11px] leading-[14px] mt-1 whitespace-nowrap" style={{ color: "var(--badge-error-text)" }}>{error}</span>
+        )}
       </span>
     );
   }

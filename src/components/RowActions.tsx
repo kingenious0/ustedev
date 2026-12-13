@@ -111,9 +111,18 @@ export function RowMenu({
     } catch { /* clipboard unavailable */ }
   }
 
-  function doHide() {
-    hideItem(`${targetType}:${targetId}`);
+  async function doHide() {
+    if (!isLoggedIn) { router.push("/login"); return; }
     close();
+    hideItem(`${targetType}:${targetId}`); // instant local hide
+    try {
+      const res = await fetch("/api/hidden", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ target_type: targetType, target_id: targetId }),
+      });
+      if (res.status === 401) router.push("/login");
+    } catch { /* local hide still applies on this device */ }
   }
 
   async function submitReport() {

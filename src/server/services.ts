@@ -65,14 +65,15 @@ export async function castVote(
     delta = value - (existing.value ?? 0);
     vote = value;
   }
+  // Read the pre-vote score first so the response is exact (no read-after-write lag dependence).
+  const before = targetType === "post" ? await getPost(targetId) : targetType === "secret" ? await getSecret(targetId) : await getComment(targetId);
+  const beforeScore = targetType === "comment" ? ((before as { score?: number } | null)?.score ?? 0) : ((before as { upvotes?: number } | null)?.upvotes ?? 0);
   await adjustScore(targetType, targetId, delta);
-  const doc = targetType === "post" ? await getPost(targetId) : targetType === "secret" ? await getSecret(targetId) : await getComment(targetId);
-  const recipientId = (doc as { author_id?: string } | null)?.author_id;
+  const recipientId = (before as { author_id?: string } | null)?.author_id;
   if (recipientId && recipientId !== user.$id && delta !== 0) {
     await adjustUserCounter(recipientId, "upvotes_received", delta);
   }
-  const score = targetType === "comment" ? ((doc as { score?: number } | null)?.score ?? 0) : ((doc as { upvotes?: number } | null)?.upvotes ?? 0);
-  return { score, vote };
+  return { score: beforeScore + delta, vote };
 }
 
 export async function toggleCommunityMembership(user: Users, communityId: string): Promise<boolean> {
@@ -287,7 +288,7 @@ export async function uploadAvatar(user: Users, file: File): Promise<string> {
   return url;
 }
 
-export async function toggleSave(user: Users, targetType: "post" | "secret", targetId: string): Promise<boolean> {
+export async function toggleSave(user: Users, targetType: "post" | "secret" | "comment", targetId: string): Promise<boolean> {
   const { findSave } = await import("./repos");
   const existing = await findSave(user.$id, targetType, targetId);
   if (existing) {
@@ -301,6 +302,19 @@ export async function toggleSave(user: Users, targetType: "post" | "secret", tar
 export async function adjustUserCounter(userId: string, column: "shipped_count" | "comments_count" | "upvotes_received", delta: number) {
   if (!userId || delta === 0) return;
   await adjustCount("users", userId, column, delta);
+}
+
+export async function hideItemDb(user: Users, targetType: "post" | "secret" | "comment", targetId: string) {
+  const { findHidden } = await import("./repos");
+  const existing = await findHidden(user.$id, targetType, targetId);
+  if (!existing) {
+    await tables.hiddenItems.create({ user_id: user.$id, target_type: targetType as never, target_id: targetId } as never);
+  }
+}
+export async function unhideItemDb(user: Users, targetType: "post" | "secret" | "comment", targetId: string) {
+  const { findHidden } = await import("./repos");
+  const existing = await findHidden(user.$id, targetType, targetId);
+  if (existing) await tables.hiddenItems.delete(existing.$id);
 }
 
 export async function bumpPostCount(userId: string) {
