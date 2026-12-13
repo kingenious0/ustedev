@@ -12,7 +12,6 @@ export function MentionText({ text, className }: { text: string; className?: str
             key={i}
             href={`/u/${part.username}`}
             className="text-accent hover:underline transition-colors duration-state"
-            onClick={(e) => e.stopPropagation()}
           >
             {part.value}
           </Link>

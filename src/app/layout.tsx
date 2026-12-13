@@ -27,6 +27,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ustedev.tech"),
   title: { default: "UsteDev", template: "%s · UsteDev" },
   description: "Build. Talk. Team up.",
   applicationName: "UsteDev",
