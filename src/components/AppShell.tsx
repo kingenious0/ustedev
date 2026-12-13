@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, avatarColor } from "./Avatar";
 import { Icon } from "./icons";
 import { TedLogo } from "./Ted";
-import { InstallButton } from "./InstallButton";
+import { InstallPopup } from "./InstallPopup";
 
 export interface ShellUser { username: string; avatar_url?: string | null; role?: string | null }
 export interface ShellCommunity { slug: string; name: string; color?: string }
@@ -57,7 +57,7 @@ export function AppShell({
     <div className="min-h-screen bg-canvas text-tx-body font-sans">
       {/* Header */}
       <header className="sticky top-0 z-40 h-14 border-b border-line" style={{ background: "rgba(14,14,16,.9)", backdropFilter: "blur(10px)" }}>
-        <div className="h-full px-4 sm:px-6 flex items-center gap-4 sm:gap-5 max-w-shell mx-auto">
+        <div className="h-full px-3 sm:px-6 flex items-center gap-2 sm:gap-5 max-w-shell mx-auto">
           <Link href="/" className="flex items-center shrink-0" aria-label="UsteDev home">
             <TedLogo size={30} textSize={17} />
           </Link>
@@ -81,7 +81,6 @@ export function AppShell({
             <Link href="/search" aria-label="Search" className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-body hover:text-tx-primary">
               <Icon name="search" size={18} />
             </Link>
-            <InstallButton />
             {user ? (
               <>
                 <Link href="/submit" className="hidden sm:inline-flex items-center gap-1.5 bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">
@@ -229,6 +228,8 @@ export function AppShell({
           ))}
         </div>
       </nav>
+
+      <InstallPopup />
     </div>
   );
 }
