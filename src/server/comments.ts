@@ -9,6 +9,7 @@ export function buildCommentTree(
     isSecret: boolean;
     postAuthorId: string;
     viewerIsAdmin: boolean;
+    viewerId?: string | null;
     votes: Map<string, number>;
   },
 ): CommentNode[] {
@@ -25,6 +26,8 @@ export function buildCommentTree(
       isAnonymous: anonymous,
       isOp: !opts.isSecret && !!c.author_id && c.author_id === opts.postAuthorId,
       adminAuthor: opts.viewerIsAdmin && anonymous ? author?.username ?? null : null,
+      isMine: !!opts.viewerId && c.author_id === opts.viewerId,
+      editedAt: c.edited_at ?? null,
       score: c.score ?? 0,
       vote: opts.votes.get(c.$id) ?? null,
       createdAt: c.$createdAt,

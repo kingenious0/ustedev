@@ -54,6 +54,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       communityId = "";
     }
     await tables.posts.update(post.$id, {
+      edited_at: new Date().toISOString(),
       title: body.title,
       body: body.body,
       community_id: communityId,

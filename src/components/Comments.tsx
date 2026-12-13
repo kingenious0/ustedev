@@ -16,6 +16,8 @@ export interface CommentNode {
   authorAvatarUrl: string | null;
   isAnonymous: boolean;
   isOp: boolean;
+  isMine: boolean;
+  editedAt: string | null;
   adminAuthor: string | null;
   score: number;
   vote: number | null;
@@ -127,7 +129,33 @@ function CommentItem({
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editBody, setEditBody] = useState(node.body);
+  const [editError, setEditError] = useState("");
+  const [saving, setSaving] = useState(false);
   const anonymous = node.isAnonymous || isSecret;
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editBody.trim() || saving) return;
+    setSaving(true);
+    setEditError("");
+    try {
+      const res = await fetch(`/api/comments/${node.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ body: editBody.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setEditError(data.error || "Could not save that edit."); return; }
+      setEditing(false);
+      router.refresh();
+    } catch {
+      setEditError("Could not save that edit.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div className={depth > 0 ? "ml-4 sm:ml-7 pl-4 border-l border-line-input" : ""}>
@@ -156,11 +184,36 @@ function CommentItem({
               </>
             )}
             <span>· {timeAgo(node.createdAt)}</span>
+            {node.editedAt && <span>· edited</span>}
           </div>
 
           {!collapsed && (
             <>
-              <p className="text-[15px] leading-[23px] text-tx-reading whitespace-pre-wrap mt-1">{node.body}</p>
+              {editing ? (
+                <form onSubmit={saveEdit} className="mt-2 max-w-[560px]">
+                  <label htmlFor={`edit-comment-${node.id}`} className="sr-only">Edit comment</label>
+                  <textarea
+                    id={`edit-comment-${node.id}`}
+                    value={editBody}
+                    onChange={(e) => setEditBody(e.target.value)}
+                    rows={3}
+                    maxLength={4000}
+                    autoFocus
+                    className="w-full box-border border border-line-input bg-surface rounded-btn px-3 py-2.5 text-[15px] leading-[23px] text-tx-primary focus:border-accent focus:outline-none resize-y transition-colors duration-state"
+                  />
+                  {editError && <p className="text-[13px] mt-1.5" style={{ color: "var(--badge-error-text)" }} role="alert">{editError}</p>}
+                  <div className="flex items-center gap-3 mt-2">
+                    <button type="submit" disabled={!editBody.trim() || saving} className="bg-accent text-on-accent font-semibold text-[13px] px-3.5 py-2 rounded-btn min-h-[40px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state">
+                      {saving ? "Saving..." : "Save edit"}
+                    </button>
+                    <button type="button" onClick={() => { setEditing(false); setEditBody(node.body); setEditError(""); }} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <p className="text-[15px] leading-[23px] text-tx-reading whitespace-pre-wrap mt-1">{node.body}</p>
+              )}
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 <VotePill targetType="comment" targetId={node.id} score={node.score} vote={node.vote} layout="horizontal" />
                 <button
@@ -170,6 +223,15 @@ function CommentItem({
                 >
                   Reply
                 </button>
+                {node.isMine && !editing && (
+                  <button
+                    type="button"
+                    onClick={() => { setEditing(true); setReplyOpen(false); }}
+                    className="text-[13px] text-tx-meta hover:text-tx-primary transition-colors duration-state min-h-[44px] px-2"
+                  >
+                    Edit
+                  </button>
+                )}
                 <ReportInline targetId={node.id} targetType="comment" />
               </div>
               {replyOpen && (

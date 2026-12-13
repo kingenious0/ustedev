@@ -59,6 +59,7 @@ export default async function PostDetailPage({
     isSecret: false,
     postAuthorId: post.author_id,
     viewerIsAdmin: viewer?.role === "admin",
+    viewerId: viewer?.$id ?? null,
     votes: commentVotes,
   });
 
@@ -91,6 +92,7 @@ export default async function PostDetailPage({
           </>
         )}
         <span>{ago(post.$createdAt)}</span>
+        {post.edited_at && <span>· edited</span>}
         {post.type === "project" ? statusBadge(post) : <Badge variant="info">discussion</Badge>}
         {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
         {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}

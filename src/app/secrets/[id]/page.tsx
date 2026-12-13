@@ -27,6 +27,7 @@ export default async function SecretDetailPage({ params }: { params: Promise<{ i
     isSecret: true,
     postAuthorId: secret.author_id,
     viewerIsAdmin: viewer?.role === "admin",
+    viewerId: viewer?.$id ?? null,
     votes: commentVotes,
   });
 
