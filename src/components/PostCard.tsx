@@ -8,6 +8,7 @@ import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
 import { RowMenu, SaveButton } from "./RowActions";
 import { Hideable } from "./Hideable";
+import { MentionText } from "./MentionText";
 
 export function statusBadge(post: Posts) {
   if (post.status === "shipped") return <Badge variant="shipped">shipped</Badge>;
@@ -167,7 +168,7 @@ export function PostRow(props: RowProps) {
               {post.title}
             </Link>
             {post.body && !isBlankValue(post.body) && (
-              <p className="feed-compact-hide text-[14.5px] leading-[21px] text-tx-body line-clamp-2 mt-1">{post.body}</p>
+              <p className="feed-compact-hide text-[14.5px] leading-[21px] text-tx-body line-clamp-2 mt-1"><MentionText text={post.body} /></p>
             )}
           </div>
           {isProject && (
@@ -240,7 +241,7 @@ export function SecretRow({
             />
           </span>
         </div>
-        <p className="text-[16px] leading-[24px] text-tx-primary whitespace-pre-wrap line-clamp-4 mt-2">{secret.body}</p>
+        <p className="text-[16px] leading-[24px] text-tx-primary whitespace-pre-wrap line-clamp-4 mt-2"><MentionText text={secret.body} /></p>
         <ImageGallery attachments={attachments} />
         <div className="feed-compact-hide mt-2.5">
           <Badge variant="secret">secret</Badge>

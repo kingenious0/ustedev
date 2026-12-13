@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { getPost, getCommunityBySlug } from "@/server/repos";
 import { tables } from "@/server/appwrite";
-import { adjustUserCounter } from "@/server/services";
+import { adjustUserCounter, notifyMentions } from "@/server/services";
+import { findMentions } from "@/lib/mentions";
 
 const patchSchema = z.object({
   title: z.string().trim().min(1).max(256),
@@ -74,6 +75,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const wasShipped = post.status === "shipped" ? 1 : 0;
       const isShipped = body.status === "shipped" ? 1 : 0;
       if (isShipped !== wasShipped) await adjustUserCounter(post.author_id, "shipped_count", isShipped - wasShipped);
+    }
+    const oldMentions = new Set(findMentions(`${post.title} ${post.body ?? ""}`));
+    const addedMentions = findMentions(`${body.title} ${body.body}`).filter((n) => !oldMentions.has(n));
+    if (addedMentions.length > 0) {
+      await notifyMentions(user, [body.title, body.body], "post", post.$id, body.body || body.title, { onlyUsernames: addedMentions });
     }
     return NextResponse.json({ ok: true, id: post.$id });
   } catch (e) {

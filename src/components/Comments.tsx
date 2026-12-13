@@ -7,6 +7,8 @@ import { VotePill } from "./VotePill";
 import { ReportInline } from "./ReportInline";
 import { Badge, RoleBadge } from "./ui";
 import { Ted } from "./Ted";
+import { MentionText } from "./MentionText";
+import { MentionTextarea } from "./MentionTextarea";
 import { timeAgo } from "@/lib/format";
 
 export interface CommentNode {
@@ -91,10 +93,11 @@ export function CommentForm({
       <label htmlFor={`comment-${targetId}-${parentId || "root"}`} className="sr-only">
         {isSecret ? "Reply anonymously" : "Add a comment"}
       </label>
-      <textarea
+      <MentionTextarea
         id={`comment-${targetId}-${parentId || "root"}`}
+        ariaLabel={isSecret ? "Reply anonymously" : "Add a comment"}
         value={body}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={setBody}
         rows={compact ? 2 : 3}
         placeholder={placeholder}
         className="w-full bg-transparent border-0 focus:outline-none resize-y text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta"
@@ -196,7 +199,7 @@ function CommentItem({
   }
 
   return (
-    <div className={depth > 0 ? "ml-4 sm:ml-7 pl-4 border-l border-line-input" : ""}>
+    <div id={`comment-${node.id}`} className={`scroll-mt-24 ${depth > 0 ? "ml-4 sm:ml-7 pl-4 border-l border-line-input" : ""}`}>
       <div className="flex gap-3 py-3.5">
         {!anonymous && node.authorAvatarUrl !== undefined && node.authorUsername && (
           <Avatar username={node.authorUsername} url={node.authorAvatarUrl} size={32} />
@@ -231,13 +234,13 @@ function CommentItem({
               {editing ? (
                 <form onSubmit={saveEdit} className="mt-2 max-w-[560px]">
                   <label htmlFor={`edit-comment-${node.id}`} className="sr-only">Edit comment</label>
-                  <textarea
+                  <MentionTextarea
                     id={`edit-comment-${node.id}`}
+                    ariaLabel="Edit comment"
                     value={editBody}
-                    onChange={(e) => setEditBody(e.target.value)}
+                    onChange={setEditBody}
                     rows={3}
                     maxLength={4000}
-                    autoFocus
                     className="w-full box-border border border-line-input bg-surface rounded-btn px-3 py-2.5 text-[15px] leading-[23px] text-tx-primary focus:border-accent focus:outline-none resize-y transition-colors duration-state"
                   />
                   {editError && <p className="text-[13px] mt-1.5" style={{ color: "var(--badge-error-text)" }} role="alert">{editError}</p>}
@@ -251,7 +254,7 @@ function CommentItem({
                   </div>
                 </form>
               ) : (
-                <p className="text-[15px] leading-[23px] text-tx-reading whitespace-pre-wrap mt-1">{node.body}</p>
+                <p className="text-[15px] leading-[23px] text-tx-reading whitespace-pre-wrap mt-1"><MentionText text={node.body} /></p>
               )}
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 <VotePill targetType="comment" targetId={node.id} score={node.score} vote={node.vote} layout="horizontal" />

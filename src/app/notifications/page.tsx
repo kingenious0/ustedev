@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { listNotifications, getUsersByIds } from "@/server/repos";
+import { listNotifications, getUsersByIds, getComment } from "@/server/repos";
 import { Avatar } from "@/components/Avatar";
 import { EmptyState, Card, chipLinkCls, chipStyle } from "@/components/ui";
 import { MarkAllReadButton } from "@/components/NotificationsClient";
@@ -28,13 +28,28 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const rows = res.rows.filter((n) => FILTERS[filterKey].types.includes(n.type));
   const actors = await getUsersByIds(res.rows.map((n) => n.actor_id ?? ""));
 
+  // Deep links: comment-targeted notifications jump straight to that comment.
+  const commentHrefs = new Map<string, string>();
+  await Promise.all(
+    res.rows
+      .filter((n) => (n.target_type ?? "") === "comment")
+      .map(async (n) => {
+        if (!n.target_id) return;
+        const comment = await getComment(n.target_id).catch(() => null);
+        if (comment) {
+          commentHrefs.set(n.$id, comment.target_type === "secret" ? `/secrets/${comment.target_id}#comment-${comment.$id}` : `/post/${comment.target_id}#comment-${comment.$id}`);
+        }
+      }),
+  );
+  const hrefFor = (n: (typeof rows)[number], fallback: string) => commentHrefs.get(n.$id) ?? fallback;
+
   const textFor = (n: (typeof rows)[number]): { lead: string; rest: string; href: string } => {
     const actor = n.actor_id ? actors.get(n.actor_id) : null;
     const who = actor ? `@${actor.username}` : "Someone";
     switch (n.type) {
-      case "reply": return { lead: who, rest: ` replied: “${n.preview}”`, href: `/post/${n.target_id}` };
-      case "secret_reply": return { lead: "Someone", rest: " replied to your secret", href: `/secrets/${n.target_id}` };
-      case "mention": return { lead: who, rest: ` mentioned you: “${n.preview}”`, href: n.target_type === "secret" ? `/secrets/${n.target_id}` : `/post/${n.target_id}` };
+      case "reply": return { lead: who, rest: ` replied: “${n.preview}”`, href: hrefFor(n, `/post/${n.target_id}`) };
+      case "secret_reply": return { lead: "Someone", rest: " replied to your secret", href: hrefFor(n, `/secrets/${n.target_id}`) };
+      case "mention": return { lead: who, rest: ` mentioned you: “${n.preview}”`, href: hrefFor(n, n.target_type === "secret" ? `/secrets/${n.target_id}` : n.target_type === "comment" ? `/post/${n.target_id}` : `/post/${n.target_id}`) };
       case "collab_request": return { lead: who, rest: ` wants to help with “${n.preview}”`, href: `/post/${n.target_id}` };
       case "follow": return { lead: who, rest: " followed you", href: actor ? `/u/${actor.username}` : "/" };
       case "milestone": return { lead: "Milestone", rest: `: ${n.preview}`, href: `/post/${n.target_id}` };

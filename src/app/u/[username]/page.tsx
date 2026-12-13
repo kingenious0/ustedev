@@ -9,6 +9,7 @@ import { resolveItems } from "@/server/resolve-items";
 import { PostRow, ProjectRow, SecretRow } from "@/components/PostCard";
 import { UnhideButton } from "@/components/SavedItems";
 import { RoleBadge } from "@/components/ui";
+import { MentionText } from "@/components/MentionText";
 import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/ToggleButtons";
 import { SignOutButton } from "@/components/SignOutButton";
@@ -98,7 +99,7 @@ export default async function ProfilePage({
           </h1>
           <p className="font-mono text-[13px] text-tx-meta mt-0.5">
             @{user.username}
-            {user.bio ? <span> · {user.bio}</span> : null}
+            {user.bio ? <span> · <MentionText text={user.bio} /></span> : null}
           </p>
           {user.is_open_to_collab && (
             <span className="mt-2"><Badge variant="collab">open to collaborate</Badge></span>

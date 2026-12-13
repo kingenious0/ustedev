@@ -7,6 +7,7 @@ import { AttachmentPicker, uploadAttachments } from "./AttachmentPicker";
 import { Field, inputCls, textareaCls } from "./ui";
 import { Icon } from "./icons";
 import { LogoMarkSmall } from "./Logo";
+import { MentionTextarea } from "./MentionTextarea";
 
 type Tab = "text" | "link" | "project" | "secret";
 
@@ -169,14 +170,14 @@ export function SubmitForm({
           )}
 
           <Field label="Body" htmlFor="f-body" helper="Plain text. Code blocks work best pasted as-is.">
-            <textarea id="f-body" value={body} onChange={(e) => setBody(e.target.value)} rows={7} placeholder="Write something. Say what it does, what's working, and exactly what you need." className={`${textareaCls} min-h-[180px]`} />
+            <MentionTextarea id="f-body" ariaLabel="Body" value={body} onChange={setBody} rows={7} placeholder="Write something. Say what it does, what's working, and exactly what you need." className={`${textareaCls} min-h-[180px]`} />
           </Field>
         </>
       )}
 
       {tab === "secret" && (
         <Field label="Secret" htmlFor="f-secret" helper="Anonymous to everyone but admins. Be honest, not cruel.">
-          <textarea id="f-secret" value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="Say it. Nobody will know it was you." maxLength={4000} className={`${textareaCls} min-h-[150px]`} />
+          <MentionTextarea id="f-secret" ariaLabel="Secret" value={body} onChange={setBody} rows={6} placeholder="Say it. Nobody will know it was you." maxLength={4000} className={`${textareaCls} min-h-[150px]`} />
         </Field>
       )}
 

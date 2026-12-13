@@ -13,6 +13,7 @@ import { Badge, Card, Tag } from "@/components/ui";
 import { AttachmentList } from "@/components/AttachmentList";
 import { RailSlot } from "@/components/RailSlot";
 import { CollabHelpButton } from "@/components/CollabHelp";
+import { MentionText } from "@/components/MentionText";
 import { statusBadge } from "@/components/PostCard";
 import { Icon } from "@/components/icons";
 
@@ -109,7 +110,7 @@ export default async function PostDetailPage({
       <h1 className="text-[28px] leading-[35px] font-semibold tracking-[-0.02em] text-tx-strong mt-3">{post.title}</h1>
 
       {post.body && (
-        <div className="mt-4 max-w-[680px] text-reading text-[16.5px] leading-[28px] whitespace-pre-wrap">{post.body}</div>
+        <div className="mt-4 max-w-[680px] text-reading text-[16.5px] leading-[28px] whitespace-pre-wrap"><MentionText text={post.body} /></div>
       )}
 
       <AttachmentList attachments={attachments} />
@@ -199,7 +200,7 @@ export default async function PostDetailPage({
               <Avatar username={author.username} url={author.avatar_url} size={36} />
               <span>
                 <span className="block text-tx-primary font-medium text-[14px] group-hover:text-accent transition-colors duration-state">{author.username}</span>
-                <span className="block text-[13px] text-tx-meta line-clamp-2">{author.bio || "Student developer"}</span>
+                <span className="block text-[13px] text-tx-meta line-clamp-2">{author.bio ? <MentionText text={author.bio} /> : "Student developer"}</span>
               </span>
             </Link>
             <p className="text-[14px] leading-[21px] text-tx-body mt-3">

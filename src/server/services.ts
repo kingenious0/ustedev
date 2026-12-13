@@ -6,6 +6,7 @@ import {
   findMembership, findFollow, getCommunityBySlug, getUserById, getUserByUsername, getAttachment,
 } from "./repos";
 import { sniffMime } from "./sniff";
+import { findMentions } from "@/lib/mentions";
 import { ATTACHMENT_CONFIG } from "@/lib/attachment-config";
 import type { Users } from "./generated/appwrite/types";
 
@@ -117,12 +118,12 @@ export async function createCommentRecord(
   await adjustCount(targetType === "post" ? "posts" : "secrets", targetId, "comment_count", 1);
   await adjustUserCounter(user.$id, "comments_count", 1);
 
-  // notifications (best-effort, de-duped per recipient)
+  // notifications (best-effort, de-duped per recipient). Targets point at THIS comment for deep-linking.
   const notified = new Set<string>();
   const send = async (recipientId: string, type: Parameters<typeof notify>[2], actorId: string) => {
     if (!recipientId || recipientId === user.$id || notified.has(recipientId)) return;
     notified.add(recipientId);
-    await notify(recipientId, targetType === "secret" ? "" : actorId, type, targetType, targetId, body);
+    await notify(recipientId, targetType === "secret" ? "" : actorId, type, "comment", comment.$id, body);
   };
   if (targetType === "secret") {
     const secret = await getSecret(targetId);
@@ -138,13 +139,33 @@ export async function createCommentRecord(
     }
     const post = await getPost(targetId);
     await send(post?.author_id ?? "", "reply", user.$id);
-    const mentions = [...new Set([...body.matchAll(/@([a-z0-9_]{3,20})/gi)].map((m) => m[1].toLowerCase()))];
-    for (const name of mentions) {
-      const mentioned = await getUserByUsername(name).catch(() => null);
-      if (mentioned) await send(mentioned.$id, "mention", user.$id);
-    }
+  }
+  // @mentions (posts and secrets alike; secret mentions stay anonymous)
+  for (const name of findMentions(body)) {
+    const mentioned = await getUserByUsername(name).catch(() => null);
+    if (mentioned) await send(mentioned.$id, "mention", user.$id);
   }
   return comment;
+}
+
+/** Notify every @mentioned user in the given texts (skipping self and excluded usernames). */
+export async function notifyMentions(
+  actor: Users,
+  texts: string[],
+  targetType: "post" | "secret" | "comment",
+  targetId: string,
+  preview: string,
+  opts?: { excludeUsernames?: Set<string>; onlyUsernames?: string[]; anonymous?: boolean },
+) {
+  const names = [...new Set(texts.flatMap((t) => findMentions(t)))].filter(
+    (n) => n !== actor.username.toLowerCase() && !opts?.excludeUsernames?.has(n) && (!opts?.onlyUsernames || opts.onlyUsernames.includes(n)),
+  );
+  for (const name of names) {
+    const mentioned = await getUserByUsername(name).catch(() => null);
+    if (!mentioned || mentioned.$id === actor.$id) continue;
+    const anonymous = opts?.anonymous ?? targetType === "secret";
+    await notify(mentioned.$id, anonymous ? "" : actor.$id, "mention", targetType, targetId, preview);
+  }
 }
 
 export async function sendCollabRequest(user: Users, postId: string) {
