@@ -5,13 +5,30 @@ import { tables } from "@/server/appwrite";
 import { getPost } from "@/server/repos";
 import { currentUserPayload } from "@/server/serialize";
 
+/** "example.dev" -> "https://example.dev"; full URLs are kept as-is. */
+const withScheme = (v: string) => {
+  const t = v.trim();
+  if (!t) return "";
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+};
+
+/** Accepts "@name", a full github.com URL or a bare username; stores the username. */
+const githubHandle = (v: string) =>
+  v.trim()
+    .replace(/^@/, "")
+    .replace(/^https?:\/\/(www\.)?github\.com\//i, "")
+    .replace(/\/+$/, "");
+
 const schema = z.object({
-  bio: z.string().trim().max(160).default(""),
+  // 500 matches the DB column so an existing long bio never blocks an unrelated edit.
+  bio: z.string().trim().max(500).default(""),
   skills: z.array(z.string().trim().min(1).max(64)).max(12).default([]),
   is_open_to_collab: z.boolean().default(false),
   display_name: z.string().trim().max(64).default(""),
-  github_username: z.string().trim().max(64).regex(/^[a-zA-Z0-9-]*$/, "Letters, numbers and dashes only.").default(""),
-  portfolio_url: z.string().trim().max(512).refine((v) => !v || /^https?:\/\/\S+$/i.test(v), "Start with https://").default(""),
+  github_username: z.string().trim().max(200).default("").transform(githubHandle)
+    .refine((v) => /^[a-zA-Z0-9-]*$/.test(v), "GitHub usernames use letters, numbers and dashes only."),
+  portfolio_url: z.string().trim().max(500).default("").transform(withScheme)
+    .refine((v) => !v || /^https?:\/\/[^\s]+\.[^\s]+$/i.test(v), "Enter a valid URL, like example.dev"),
   looking_for: z.string().trim().max(128).default(""),
   pinned_post_id: z.string().trim().max(64).default(""),
 });

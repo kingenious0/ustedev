@@ -57,6 +57,7 @@ export function ProfileEditor({
   const [error, setError] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const bioRef = useAutoResize(bio);
 
   const close = useCallback(() => setOpen(false), []);
@@ -65,7 +66,7 @@ export function ProfileEditor({
   useEffect(() => {
     if (!open) return;
     setDisplayName(initial.displayName);
-    setBio(initial.bio.slice(0, MAX_BIO));
+    setBio(initial.bio);
     setSkills(initial.skills);
     setOpenToCollab(initial.isOpen);
     setLookingFor(initial.lookingFor);
@@ -79,6 +80,11 @@ export function ProfileEditor({
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Make a rejected save impossible to miss (the error sits at the bottom of a scrollable panel).
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -149,6 +155,12 @@ export function ProfileEditor({
     setBusy(true);
     setError("");
     try {
+      // Normalize the same way the API does, so "example.dev" or a full GitHub URL just works.
+      const cleanGithub = github.trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\/+$/, "");
+      const rawPortfolio = portfolio.trim();
+      const cleanPortfolio = !rawPortfolio || /^https?:\/\//i.test(rawPortfolio) ? rawPortfolio : `https://${rawPortfolio}`;
+      setGithub(cleanGithub);
+      setPortfolio(cleanPortfolio);
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
@@ -157,8 +169,8 @@ export function ProfileEditor({
           skills,
           is_open_to_collab: openToCollab,
           display_name: displayName,
-          github_username: github,
-          portfolio_url: portfolio,
+          github_username: cleanGithub,
+          portfolio_url: cleanPortfolio,
           looking_for: lookingFor,
           pinned_post_id: pinned,
         }),
@@ -259,12 +271,15 @@ export function ProfileEditor({
                   id="pe-bio"
                   ref={bioRef}
                   value={bio}
-                  onChange={(e) => setBio(e.target.value.slice(0, MAX_BIO))}
+                  onChange={(e) => setBio(e.target.value)}
                   maxLength={MAX_BIO}
                   rows={3}
                   placeholder="Final-year CS. Builds for campus first."
                   className={`${textareaCls} min-h-[100px] sm:min-h-[120px]`}
                 />
+                {bio.length > MAX_BIO && (
+                  <p className="text-[12.5px] leading-[18px] text-tx-meta mt-1.5">Your saved bio is longer than the new {MAX_BIO}-character limit. It&apos;s kept as-is until you trim it.</p>
+                )}
               </div>
 
               <div>
@@ -298,12 +313,32 @@ export function ProfileEditor({
               <Field label="GitHub" htmlFor="pe-github">
                 <div className="flex items-center w-full min-h-[44px] box-border border border-line-input bg-canvas rounded-btn focus-within:border-accent transition-colors duration-state">
                   <span className="pl-3.5 pr-1 font-mono text-[13.5px] text-tx-meta shrink-0">github.com/</span>
-                  <input id="pe-github" value={github} onChange={(e) => setGithub(e.target.value)} maxLength={64} placeholder="kingenious0" className="flex-1 min-w-0 bg-transparent border-0 py-2.5 pr-3.5 text-[15px] text-tx-primary placeholder:text-tx-meta focus:outline-none" />
+                  <input
+                    id="pe-github"
+                    value={github}
+                    onChange={(e) => setGithub(e.target.value)}
+                    onBlur={() => setGithub(github.trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\/+$/, ""))}
+                    maxLength={200}
+                    placeholder="kingenious0"
+                    className="flex-1 min-w-0 bg-transparent border-0 py-2.5 pr-3.5 text-[15px] text-tx-primary placeholder:text-tx-meta focus:outline-none"
+                  />
                 </div>
               </Field>
 
-              <Field label="Portfolio URL" htmlFor="pe-portfolio">
-                <input id="pe-portfolio" value={portfolio} onChange={(e) => setPortfolio(e.target.value)} maxLength={512} placeholder="https://your-site.dev" inputMode="url" className={inputCls} />
+              <Field label="Portfolio URL" htmlFor="pe-portfolio" helper="A full URL or just your domain (example.dev) — https:// is added for you.">
+                <input
+                  id="pe-portfolio"
+                  value={portfolio}
+                  onChange={(e) => setPortfolio(e.target.value)}
+                  onBlur={() => {
+                    const t = portfolio.trim();
+                    if (t && !/^https?:\/\//i.test(t)) setPortfolio(`https://${t}`);
+                  }}
+                  maxLength={500}
+                  placeholder="your-site.dev"
+                  inputMode="url"
+                  className={inputCls}
+                />
               </Field>
 
               <div className="flex items-center justify-between gap-3 min-h-[44px]">
@@ -333,7 +368,7 @@ export function ProfileEditor({
 
               <p className="text-[12px] leading-[18px] text-tx-meta border-t border-line pt-3">Your index number and phone number are never shown on your profile.</p>
 
-              {error && <p className="text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">{error}</p>}
+              {error && <p ref={errorRef} className="text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">{error}</p>}
 
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button type="button" onClick={close} className="text-[13.5px] text-tx-meta hover:text-tx-primary min-h-[40px] px-3">Cancel</button>
