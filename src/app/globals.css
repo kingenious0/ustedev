@@ -132,3 +132,20 @@ input, textarea, select, button {
 
 /* Feed density toggle: compact hides excerpts/badges/media */
 [data-density="compact"] .feed-compact-hide { display: none !important; }
+
+/* Writing surfaces: auto-grow textareas (useAutoResize) never show the native
+   scrollbar — it's ugly and steals width on mobile. Scrolling still works. */
+textarea {
+  scrollbar-width: none;
+}
+textarea::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep the caret clear of the fixed bottom tab bar when the mobile keyboard
+   opens and useAutoResize scrolls the box into view. */
+@media (pointer: coarse) {
+  textarea {
+    scroll-margin-bottom: 72px;
+  }
+}

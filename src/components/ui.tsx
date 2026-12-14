@@ -137,7 +137,7 @@ export function Field({
 export const inputCls =
   "w-full min-h-[44px] box-border border border-line-input bg-canvas rounded-btn px-3.5 text-[15px] leading-[22px] text-tx-primary placeholder:text-tx-meta focus:border-accent focus:outline-none transition-colors duration-state";
 export const textareaCls =
-  "w-full box-border border border-line-input bg-canvas rounded-btn px-3.5 py-3 text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta focus:border-accent focus:outline-none transition-colors duration-state resize-y";
+  "w-full box-border border border-line-input bg-canvas rounded-btn px-3.5 py-3 text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta focus:border-accent focus:outline-none transition-colors duration-state resize-none";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`bg-surface border border-line rounded-card ${className}`}>{children}</div>;

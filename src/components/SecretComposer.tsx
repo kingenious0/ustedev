@@ -51,7 +51,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
           placeholder="Say it. Nobody will know it was you."
           readOnly
           onFocus={() => router.push("/login")}
-          className="w-full bg-transparent border-0 focus:outline-none resize-y text-[15px] text-tx-primary placeholder:text-tx-meta cursor-pointer"
+          className="w-full bg-transparent border-0 focus:outline-none resize-none min-h-[200px] text-[15px] text-tx-primary placeholder:text-tx-meta cursor-pointer"
         />
         <div className="flex items-center justify-between mt-2">
           <span className="text-[12.5px] text-tx-meta">Images only. Location data is removed.</span>
@@ -71,7 +71,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
         rows={3}
         placeholder="Say it. Nobody will know it was you."
         maxLength={4000}
-        className="w-full bg-transparent border-0 focus:outline-none resize-y text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta"
+        className="w-full bg-transparent border-0 focus:outline-none resize-none min-h-[200px] text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta"
       />
       {attachOpen && (
         <div className="mt-3">

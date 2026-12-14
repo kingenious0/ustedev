@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Avatar } from "./Avatar";
+import { useAutoResize } from "@/lib/useAutoResize";
 
 interface MentionUser { id: string; username: string; avatar_url?: string }
 interface TokenState { query: string; start: number; end: number }
@@ -25,7 +26,7 @@ export function MentionTextarea({
   className?: string;
   ariaLabel?: string;
 }) {
-  const taRef = useRef<HTMLTextAreaElement>(null);
+  const taRef = useAutoResize(value);
   const [token, setToken] = useState<TokenState | null>(null);
   const [users, setUsers] = useState<MentionUser[]>([]);
   const [open, setOpen] = useState(false);
@@ -117,13 +118,13 @@ export function MentionTextarea({
         placeholder={placeholder}
         rows={rows}
         maxLength={maxLength}
-        className={className}
         onChange={(e) => { onChange(e.target.value); requestAnimationFrame(detect); }}
         onSelect={detect}
         onClick={detect}
         onKeyUp={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") requestAnimationFrame(detect); }}
         onKeyDown={onKeyDown}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
+        className={`resize-none max-h-[400px] overflow-y-auto ${className}`}
       />
       {showDropdown && (
         <div

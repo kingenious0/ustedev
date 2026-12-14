@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseTags } from "@/lib/format";
+import { useAutoResize } from "@/lib/useAutoResize";
 import { Field, inputCls, textareaCls } from "./ui";
 import { LogoMark } from "./Logo";
 
@@ -15,6 +16,7 @@ export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: st
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const bioRef = useAutoResize(bioVal);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -60,7 +62,7 @@ export function ProfileEditor({ bio, skills, isOpen }: { bio: string; skills: st
         {avatarBusy && <span className="font-mono text-[12px] text-tx-meta ml-2">uploading...</span>}
       </Field>
       <Field label="Bio" htmlFor="p-bio">
-        <textarea id="p-bio" value={bioVal} onChange={(e) => setBioVal(e.target.value)} rows={3} placeholder="Final-year CS. Builds for campus first." className={textareaCls} maxLength={500} />
+        <textarea id="p-bio" ref={bioRef} value={bioVal} onChange={(e) => setBioVal(e.target.value)} rows={3} placeholder="Final-year CS. Builds for campus first." className={`${textareaCls} min-h-[100px] sm:min-h-[120px]`} maxLength={500} />
       </Field>
       <Field label="Skills" htmlFor="p-skills" helper="Separate with commas.">
         <input id="p-skills" value={skillsVal} onChange={(e) => setSkillsVal(e.target.value)} placeholder="typescript, react native, postgres" className={inputCls} />

@@ -106,7 +106,7 @@ export function CommentForm({
         onChange={setBody}
         rows={compact ? 2 : 3}
         placeholder={placeholder}
-        className="w-full bg-transparent border-0 focus:outline-none resize-y text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta"
+        className="w-full bg-transparent border-0 focus:outline-none resize-none min-h-[100px] sm:min-h-[120px] text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta"
       />
       {isSecret && <p className="text-[12.5px] text-tx-meta mt-1">Replies are anonymous. Admins still see them. Be honest, not cruel.</p>}
       {error && <p className="text-[13px] mt-2" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
@@ -441,7 +441,7 @@ export function CommentItem({
                     onChange={setEditBody}
                     rows={3}
                     maxLength={4000}
-                    className="w-full box-border border border-line-input bg-surface rounded-btn px-3 py-2.5 text-[15px] leading-[23px] text-tx-primary focus:border-accent focus:outline-none resize-y transition-colors duration-state"
+                    className="w-full box-border border border-line-input bg-surface rounded-btn px-3 py-2.5 text-[15px] leading-[23px] text-tx-primary focus:border-accent focus:outline-none resize-none min-h-[100px] sm:min-h-[120px] transition-colors duration-state"
                   />
                   {editError && <p className="text-[13px] mt-1.5" style={{ color: "var(--badge-error-text)" }} role="alert">{editError}</p>}
                   <div className="flex items-center gap-3 mt-2">
