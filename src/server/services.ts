@@ -36,7 +36,7 @@ export async function notify(
     } as never);
   } catch { /* notifications are best-effort */ }
 }
-async function adjustCount(tableId: string, rowId: string, column: string, delta: number) {
+export async function adjustCount(tableId: string, rowId: string, column: string, delta: number) {
   try {
     await adjustColumn(tableId, rowId, column, delta);
   } catch { /* ignore */ }
@@ -336,6 +336,37 @@ export async function unhideItemDb(user: Users, targetType: "post" | "secret" | 
   const { findHidden } = await import("./repos");
   const existing = await findHidden(user.$id, targetType, targetId);
   if (existing) await tables.hiddenItems.delete(existing.$id);
+}
+
+/**
+ * Count a post view exactly once per viewer: the deduped insert into
+ * post_views (unique post_id+viewer_id) gates the daily rollup increment.
+ * Author self-views never count.
+ */
+export async function countPostView(postId: string, viewerKey: string, authorId: string): Promise<boolean> {
+  if (!viewerKey || viewerKey === authorId) return false;
+  try {
+    await tables.postViews.create({ post_id: postId, viewer_id: viewerKey } as never);
+  } catch {
+    return false; // already counted (unique violation) or storage error
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const existing = await tables.postViewsDaily.list({ queries: (q: any) => [q.equal("post_id", postId), q.equal("day", day), q.limit(1)] });
+  const row = existing.rows[0];
+  if (!row) {
+    try {
+      await tables.postViewsDaily.create({ post_id: postId, day, count: 1 } as never);
+    } catch {
+      // raced create: fall through to increment by refetching
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const again = await tables.postViewsDaily.list({ queries: (q: any) => [q.equal("post_id", postId), q.equal("day", day), q.limit(1)] });
+      if (again.rows[0]) await adjustCount("post_views_daily", again.rows[0].$id, "count", 1);
+    }
+  } else {
+    await adjustCount("post_views_daily", row.$id, "count", 1);
+  }
+  return true;
 }
 
 export async function bumpPostCount(userId: string) {

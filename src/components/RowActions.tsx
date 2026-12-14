@@ -244,17 +244,19 @@ export function RowMenu({
                 <button type="button" role="menuitem" onClick={doHide} className={itemCls}>
                   <Icon name="eyeOff" size={15} /> Hide
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    if (!isLoggedIn) { router.push("/login"); return; }
-                    setReportOpen(true);
-                  }}
-                  className={`${itemCls} hover:!text-[var(--badge-error-text)]`}
-                >
-                  <Icon name="flag" size={15} /> Report
-                </button>
+                {!isAuthor && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      if (!isLoggedIn) { router.push("/login"); return; }
+                      setReportOpen(true);
+                    }}
+                    className={`${itemCls} hover:!text-[var(--badge-error-text)]`}
+                  >
+                    <Icon name="flag" size={15} /> Report
+                  </button>
+                )}
                 {isAuthor && canEdit && (
                   <>
                     <div className="border-t border-line my-1" />

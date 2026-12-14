@@ -32,6 +32,8 @@ export const tables = {
   rateLimits: db.use("rate_limits"),
   saves: db.use("saves"),
   hiddenItems: db.use("hidden_items"),
+  postViews: db.use("post_views"),
+  postViewsDaily: db.use("post_views_daily"),
 };
 export const ATTACHMENTS_BUCKET = "attachments";
 export { ENDPOINT, PROJECT_ID };

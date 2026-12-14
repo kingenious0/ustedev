@@ -12,11 +12,12 @@ export function buildCommentTree(
     viewerId?: string | null;
     votes: Map<string, number>;
     saves?: Map<string, boolean>;
+    includeDeleted?: boolean;
   },
 ): CommentNode[] {
   const byId = new Map<string, CommentNode & { parentId: string }>();
   for (const c of comments) {
-    if (c.is_removed) continue;
+    if (c.is_removed && !opts.includeDeleted) continue;
     const author = c.author_id ? authors.get(c.author_id) : null;
     const anonymous = !!c.is_anonymous || opts.isSecret;
     byId.set(c.$id, {
@@ -27,6 +28,7 @@ export function buildCommentTree(
       isAnonymous: anonymous,
       isOp: !opts.isSecret && !!c.author_id && c.author_id === opts.postAuthorId,
       adminAuthor: opts.viewerIsAdmin && anonymous ? author?.username ?? null : null,
+      deleted: !!c.is_removed,
       isMine: !!opts.viewerId && c.author_id === opts.viewerId,
       isAdmin: !anonymous && author?.role === "admin",
       isFounder: !anonymous && !!author?.is_founder,

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { getComment } from "@/server/repos";
 import { tables } from "@/server/appwrite";
-import { notifyMentions } from "@/server/services";
+import { notifyMentions, adjustCount, adjustUserCounter } from "@/server/services";
 import { findMentions } from "@/lib/mentions";
 
 const schema = z.object({ body: z.string().trim().min(1).max(4000) });
@@ -25,6 +25,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         anonymous: comment.target_type === "secret",
       });
     }
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return errorResponse(e);
+  }
+}
+
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const user = await requireActiveUser();
+    const { id } = await params;
+    const comment = await getComment(id);
+    if (!comment || comment.is_removed) throw new HttpError(404, "That comment doesn't exist.");
+    if (comment.author_id !== user.$id && user.role !== "admin") throw new HttpError(403, "That's not your comment.");
+    await tables.comments.update(comment.$id, { is_removed: true } as never);
+    await adjustCount(comment.target_type === "secret" ? "secrets" : "posts", comment.target_id, "comment_count", -1);
+    await adjustUserCounter(comment.author_id ?? user.$id, "comments_count", -1);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);

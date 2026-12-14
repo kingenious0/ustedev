@@ -1515,6 +1515,95 @@
                     "orders": []
                 }
             ]
+        },
+        {
+            "$id": "post_views",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "post_views",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "post_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "viewer_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "view_unique",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "post_id",
+                        "viewer_id"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "post_views_daily",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "post_views_daily",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "post_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "day",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 10,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "count",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 0,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "day_unique",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "post_id",
+                        "day"
+                    ],
+                    "orders": []
+                }
+            ]
         }
     ],
     "buckets": [

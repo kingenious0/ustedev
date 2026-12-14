@@ -281,3 +281,27 @@ export async function getHiddenKeySet(userId: string | null): Promise<Set<string
   for (const h of res.rows) set.add(`${h.target_type}:${h.target_id}`);
   return set;
 }
+
+export async function listCommentsByAuthorPaged(authorId: string, limit = 20, offset = 0) {
+  return tables.comments.list({
+    queries: (q: any) => [
+      q.equal("author_id", authorId),
+      q.equal("target_type", "post"), // never surface secret comments on profiles
+      q.equal("is_removed", false),
+      q.orderDesc("$createdAt"),
+      q.limit(limit),
+      q.offset(offset),
+    ],
+  });
+}
+export async function getPostViewsDaily(postId: string, sinceDay: string) {
+  return tables.postViewsDaily.list({
+    queries: (q: any) => [q.equal("post_id", postId), q.greaterThanEqual("day", sinceDay), q.limit(200)],
+  });
+}
+export async function getPostViewsDailyForPosts(postIds: string[], sinceDay: string) {
+  if (postIds.length === 0) return { rows: [] as Awaited<ReturnType<typeof getPostViewsDaily>>["rows"], total: 0 };
+  return tables.postViewsDaily.list({
+    queries: (q: any) => [q.equal("post_id", postIds), q.greaterThanEqual("day", sinceDay), q.limit(1000)],
+  });
+}

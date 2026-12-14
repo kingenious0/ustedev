@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
 import { VotePill } from "./VotePill";
-import { ReportInline } from "./ReportInline";
+import { ShareButton } from "./ShareButton";
+import { Hideable, hideItem } from "./Hideable";
+import { Icon } from "./icons";
+import { REPORT_REASONS } from "@/lib/validation";
 import { Badge, RoleBadge } from "./ui";
 import { Ted } from "./Ted";
 import { MentionText } from "./MentionText";
@@ -19,6 +22,7 @@ export interface CommentNode {
   isAnonymous: boolean;
   isOp: boolean;
   isMine: boolean;
+  deleted?: boolean;
   isAdmin: boolean;
   isFounder: boolean;
   saved: boolean;
@@ -38,6 +42,7 @@ export function CommentForm({
   isLoggedIn,
   compact = false,
   onDone,
+  onCancel,
 }: {
   targetId: string;
   targetType: "post" | "secret";
@@ -46,6 +51,7 @@ export function CommentForm({
   isLoggedIn: boolean;
   compact?: boolean;
   onDone?: () => void;
+  onCancel?: () => void;
 }) {
   const router = useRouter();
   const [body, setBody] = useState("");
@@ -104,7 +110,12 @@ export function CommentForm({
       />
       {isSecret && <p className="text-[12.5px] text-tx-meta mt-1">Replies are anonymous. Admins still see them. Be honest, not cruel.</p>}
       {error && <p className="text-[13px] mt-2" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
-      <div className="flex justify-end mt-2">
+      <div className="flex justify-end items-center gap-2 mt-2">
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="text-[13.5px] text-tx-meta hover:text-tx-primary min-h-[44px] px-3">
+            Cancel
+          </button>
+        )}
         <button
           type="submit"
           disabled={!body.trim() || busy}
@@ -117,7 +128,7 @@ export function CommentForm({
   );
 }
 
-function CommentSaveButton({ commentId, initialSaved, isLoggedIn }: { commentId: string; initialSaved: boolean; isLoggedIn: boolean }) {
+export function CommentSaveButton({ commentId, initialSaved, isLoggedIn, withLabel = false }: { commentId: string; initialSaved: boolean; isLoggedIn: boolean; withLabel?: boolean }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initialSaved);
   return (
@@ -141,24 +152,209 @@ function CommentSaveButton({ commentId, initialSaved, isLoggedIn }: { commentId:
           setSaved(data.saved);
         } catch { setSaved(prev); }
       }}
-      className={`inline-flex items-center justify-center min-w-[36px] min-h-[36px] rounded-btn transition-colors duration-state ${saved ? "text-accent" : "text-tx-meta hover:text-tx-primary"}`}
+      className={`inline-flex items-center justify-center min-w-[36px] min-h-[36px] rounded-btn transition-colors duration-state ${withLabel ? "h-8 px-2.5 gap-1.5 text-[13px]" : ""} ${saved ? "text-accent" : "text-tx-meta hover:text-tx-primary"}`}
     >
       <span className={saved ? "[&_path]:fill-current" : ""}>
         <svg width={15} height={15} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 2.5h8V14l-4-2.8L4 14z" />
         </svg>
       </span>
+      {withLabel && <span>{saved ? "Saved" : "Save"}</span>}
     </button>
   );
 }
 
-function CommentItem({
+const COMMENT_MENU_ITEM =
+  "w-full text-left px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[40px] inline-flex items-center gap-2";
+
+function CommentMenu({
+  commentId,
+  copyHref,
+  isMine,
+  isLoggedIn,
+  onEdit,
+}: {
+  commentId: string;
+  copyHref: string;
+  isMine: boolean;
+  isLoggedIn: boolean;
+  onEdit: () => void;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [reported, setReported] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  function close(returnFocus = false) {
+    setOpen(false);
+    setReportOpen(false);
+    setConfirmDelete(false);
+    if (returnFocus) buttonRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLElement>("[data-menu-first]")?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(true); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(new URL(copyHref, window.location.origin).toString());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch { /* clipboard unavailable */ }
+  }
+
+  async function doHide() {
+    if (!isLoggedIn) { router.push("/login"); return; }
+    close();
+    hideItem(`comment:${commentId}`);
+    await fetch("/api/hidden", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ target_type: "comment", target_id: commentId }),
+    }).catch(() => undefined);
+  }
+
+  async function submitReport() {
+    if (!reason || busy) return;
+    if (!isLoggedIn) { router.push("/login"); return; }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ target_id: commentId, target_type: "comment", reason, note }),
+      });
+      if (res.status === 401) { router.push("/login"); return; }
+      if (res.ok) setReported(true);
+    } finally { setBusy(false); }
+  }
+
+  async function doDelete() {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/comments/${commentId}`, { method: "DELETE" });
+      if (res.ok) { close(); router.refresh(); }
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="relative z-20 shrink-0">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="Comment actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => (open ? close() : setOpen(true))}
+        className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] rounded-btn text-tx-meta hover:text-tx-primary hover:bg-raised transition-colors duration-state"
+      >
+        <Icon name="dots" size={17} />
+      </button>
+      {open && (
+        <>
+          <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => close()} />
+          <div ref={menuRef} role="menu" aria-label="Comment actions" className="absolute right-0 top-full mt-1 z-20 w-[220px] max-w-[80vw] bg-surface border border-line rounded-card p-1.5 flex flex-col">
+            {confirmDelete ? (
+              <div className="px-3 py-2.5">
+                <p className="text-[14px] text-tx-primary leading-[20px]">Delete this comment? This can&apos;t be undone.</p>
+                <div className="flex items-center gap-3 mt-1">
+                  <button type="button" disabled={busy} onClick={doDelete} className="text-[14px] font-medium min-h-[44px] px-2" style={{ color: "var(--badge-error-text)" }}>
+                    {busy ? "Deleting..." : "Delete"}
+                  </button>
+                  <button type="button" onClick={() => setConfirmDelete(false)} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-2">Cancel</button>
+                </div>
+              </div>
+            ) : reportOpen ? (
+              <div className="px-2 py-1.5">
+                {reported ? (
+                  <p className="py-2 font-mono text-[12px] text-tx-meta">Reported. An admin will look.</p>
+                ) : (
+                  <>
+                    <div className="flex flex-col divide-y divide-line">
+                      {REPORT_REASONS.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          aria-pressed={reason === r}
+                          onClick={() => setReason(r)}
+                          className={`w-full text-left py-2.5 font-mono text-[12px] transition-colors duration-state ${reason === r ? "text-accent" : "text-tx-body hover:text-accent"}`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                    <label htmlFor={`c-report-note-${commentId}`} className="sr-only">Report note (optional)</label>
+                    <input
+                      id={`c-report-note-${commentId}`}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Add a note (optional)..."
+                      className="w-full bg-transparent border-0 border-b border-line-input focus:border-accent focus:outline-none py-2.5 px-0 text-[14px] text-tx-primary placeholder:text-tx-meta"
+                    />
+                    <div className="flex items-center gap-3 pt-2.5">
+                      <button type="button" disabled={!reason || busy} onClick={submitReport} className="bg-accent text-on-accent font-semibold text-[13px] px-3.5 py-2 rounded-btn min-h-[40px] disabled:opacity-50 disabled:pointer-events-none">
+                        Submit report
+                      </button>
+                      <button type="button" onClick={() => setReportOpen(false)} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">Back</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                <button type="button" role="menuitem" data-menu-first onClick={copyLink} className={COMMENT_MENU_ITEM}>
+                  <Icon name="share" size={15} /> {copied ? "Link copied" : "Copy link"}
+                </button>
+                {!isMine && (
+                  <>
+                    <button type="button" role="menuitem" onClick={doHide} className={COMMENT_MENU_ITEM}>
+                      <Icon name="eyeOff" size={15} /> Hide
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { if (!isLoggedIn) { router.push("/login"); return; } setReportOpen(true); }}
+                      className={`${COMMENT_MENU_ITEM} hover:!text-[var(--badge-error-text)]`}
+                    >
+                      <Icon name="flag" size={15} /> Report
+                    </button>
+                  </>
+                )}
+                {isMine && (
+                  <>
+                    <button type="button" role="menuitem" onClick={() => { close(); onEdit(); }} className={COMMENT_MENU_ITEM}>Edit</button>
+                    <button type="button" role="menuitem" onClick={() => setConfirmDelete(true)} className={`${COMMENT_MENU_ITEM} hover:!text-[var(--badge-error-text)]`}>Delete</button>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function CommentItem({
   node,
   targetId,
   targetType,
   isSecret,
   isLoggedIn,
   depth,
+  fullActions = false,
 }: {
   node: CommentNode;
   targetId: string;
@@ -166,6 +362,7 @@ function CommentItem({
   isSecret: boolean;
   isLoggedIn: boolean;
   depth: number;
+  fullActions?: boolean;
 }) {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -198,7 +395,10 @@ function CommentItem({
     }
   }
 
+  const copyHref = targetType === "post" ? `/post/${targetId}/comment/${node.id}` : `/secrets/${targetId}#comment-${node.id}`;
+
   return (
+    <Hideable hideKey={`comment:${node.id}`}>
     <div id={`comment-${node.id}`} className={`scroll-mt-24 ${depth > 0 ? "ml-4 sm:ml-7 pl-4 border-l border-line-input" : ""}`}>
       <div className="flex gap-3 py-3.5">
         {!anonymous && node.authorAvatarUrl !== undefined && node.authorUsername && (
@@ -253,10 +453,12 @@ function CommentItem({
                     </button>
                   </div>
                 </form>
+              ) : node.deleted ? (
+                <p className="text-[15px] leading-[23px] text-tx-meta italic mt-1">[deleted]</p>
               ) : (
                 <p className="text-[15px] leading-[23px] text-tx-reading whitespace-pre-wrap mt-1"><MentionText text={node.body} /></p>
               )}
-              <div className="flex items-center gap-2 mt-2 flex-wrap">
+              {!node.deleted && (<div className="flex items-center gap-2 mt-2 flex-wrap">
                 <VotePill targetType="comment" targetId={node.id} score={node.score} vote={node.vote} layout="horizontal" />
                 <button
                   type="button"
@@ -274,10 +476,17 @@ function CommentItem({
                     Edit
                   </button>
                 )}
-                <ReportInline targetId={node.id} targetType="comment" />
-                <CommentSaveButton commentId={node.id} initialSaved={node.saved} isLoggedIn={isLoggedIn} />
-              </div>
-              {replyOpen && (
+                {fullActions && <ShareButton href={copyHref} />}
+                <CommentSaveButton commentId={node.id} initialSaved={node.saved} isLoggedIn={isLoggedIn} withLabel={fullActions} />
+                <CommentMenu
+                  commentId={node.id}
+                  copyHref={copyHref}
+                  isMine={node.isMine}
+                  isLoggedIn={isLoggedIn}
+                  onEdit={() => { setEditing(true); setReplyOpen(false); }}
+                />
+              </div>)}
+              {replyOpen && !node.deleted && (
                 <div className="mt-3 max-w-[560px]">
                   <CommentForm
                     targetId={targetId}
@@ -303,9 +512,10 @@ function CommentItem({
         </button>
       </div>
       {!collapsed && node.children.map((child) => (
-        <CommentItem key={child.id} node={child} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={depth + 1} />
+        <CommentItem key={child.id} node={child} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={depth + 1} fullActions={fullActions} />
       ))}
     </div>
+    </Hideable>
   );
 }
 
@@ -321,6 +531,8 @@ export function CommentThread({
   isSecret = false,
   isLoggedIn,
   showForm = true,
+  hideHeader = false,
+  fullActions = false,
 }: {
   tree: CommentNode[];
   total: number;
@@ -329,14 +541,18 @@ export function CommentThread({
   isSecret?: boolean;
   isLoggedIn: boolean;
   showForm?: boolean;
+  hideHeader?: boolean;
+  fullActions?: boolean;
 }) {
   return (
     <section id="comments" className="mt-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-[15px] font-medium text-tx-primary">
-          {total} {total === 1 ? "comment" : "comments"}
-        </h2>
-      </div>
+      {!hideHeader && (
+        <div className="flex items-center justify-between">
+          <h2 className="text-[15px] font-medium text-tx-primary">
+            {total} {total === 1 ? "comment" : "comments"}
+          </h2>
+        </div>
+      )}
       <div className="mt-2 divide-y divide-line">
         {tree.length === 0 && (
           <div className="py-8 flex flex-col items-center gap-3">
@@ -345,7 +561,7 @@ export function CommentThread({
           </div>
         )}
         {tree.map((node) => (
-          <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} />
+          <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} fullActions={fullActions} />
         ))}
       </div>
       {showForm && (

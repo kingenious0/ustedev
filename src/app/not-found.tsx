@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui";
 export default function NotFound() {
   return (
     <EmptyState
-      mascot="thinking"
+      mascot="error"
       title="This page never made it to main."
       body="The link may be wrong, or the post was removed."
       action={

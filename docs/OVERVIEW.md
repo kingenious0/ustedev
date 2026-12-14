@@ -1,6 +1,6 @@
 # UsteDev — full system overview
 
-*Last updated: MVP pause applied (phone verification, forgot-password, and Builders are paused — see "Paused" below).*
+*Last updated: comment pages, profile Insights, post views, and Saved Items added (phone verification, forgot-password, and Builders remain paused — see "Paused" below).*
 *Live: https://ustedev.vercel.app · Code: https://github.com/kingenious0/ustedev*
 
 ## 1. What UsteDev is
@@ -14,7 +14,7 @@ Core loop: **sign up with your index number → post what you're building → ge
 ### Accounts & profiles
 - Sign up: **username** (3–20 chars, lowercase letters/numbers/underscore, unique) + **index number** (10 digits, unique, never shown publicly) + **password** (8+ chars, 1 number, 1 symbol). Account works immediately — no email, no verification step.
 - Sign in: **username or index number** + password. One generic error for any failure. Rate-limited attempts (login, signup).
-- Profile (`/u/<username>`): avatar (uploaded photo, or initial on a username-derived colour), bio, skills tags, "open to collaborate" badge, **Developer Reputation** stats strip (Projects Shipped · Comments · Upvotes Received — denormalized counters, monospace, no pills), Joined Month Year + followers, follow/unfollow, tabs for Posts / Projects / Comments, edit profile (bio, skills, avatar upload, open-to-collab toggle).
+- Profile (`/u/<username>`): avatar (uploaded photo, or initial on a username-derived colour), bio, skills tags, "open to collaborate" badge, **Developer Reputation** stats strip (Projects Shipped · Comments · Upvotes Received — denormalized counters, monospace, no pills), Joined Month Year + followers, follow/unfollow, tabs for Posts / Projects / Comments / Hidden / **Insights** (owner-only), edit profile (bio, skills, avatar upload, open-to-collab toggle).
 - Settings (`/settings`): basic — edit profile fields + sign out.
 - Banned accounts: cannot effectively log in; all mutations (post/vote/comment) are blocked server-side.
 
@@ -27,12 +27,13 @@ Core loop: **sign up with your index number → post what you're building → ge
 ### Posts, projects, discussions
 - Post types: **Text** (discussion), **Link** (discussion with a link card), **Project** (title, body, repo URL required, live URL optional, tech-stack tags, status Shipped/In Progress/Abandoned, looking-for line, collab intent).
 - **Attachments** on posts/projects: images (png/jpg/webp) and files (pdf/zip), up to 5 files, 10 MB each (limits in `src/lib/attachment-config.ts`). Server validates real file content (magic bytes), previews with reserved aspect ratios, files show name/type/size + Download.
-- Post detail: reading text, attachment gallery + file rows, repo/live/link card, vote bar, share (copy link), inline report.
+- Post detail: reading text, attachment gallery + file rows, repo/live/link card, vote bar, share (copy link), inline report, **Edit post** for the author (`/submit?edit=<id>`), and an author-only **Post insights** card (views/upvotes/comments/saves + last-7-days bars).
 - Projects page (`/projects`): status chips, "Open to collab" chip, tech-stack filter, sort (Most upvoted / Newest), popular-stacks rail (real counts).
 
 ### Votes & comments
 - Up/down votes on **posts, projects, secrets, and comments**. One vote per user per item (enforced by a unique DB index), tap again to remove, switch direction to flip. Optimistic UI with rollback; score animates briefly.
-- Comments are **threaded** (reply to a comment, indent line), each with vote pill, Reply, collapse, OP badge on the post author's comments. Comment counts stay in sync everywhere.
+- Comments are **threaded** (reply to a comment, indent line), each with vote pill, Reply, collapse, OP badge on the post author's comments. Comment counts stay in sync everywhere. Authors can **edit** (inline, "edited" marker) or **delete** their own comments from the ⋯ menu.
+- **Single-comment pages** (`/post/[id]/comment/[commentId]`): one comment and its replies, permalinked from notifications — post context card, "viewing one comment" notice, ancestors (last 5 shown, "Continue thread" beyond), paginated direct replies (10/page), reply composer, `[deleted]` tombstones.
 
 ### Collab board (`/collab`)
 - Filtered view: **All / Looking for teammates / Looking to join**.
@@ -49,6 +50,14 @@ Core loop: **sign up with your index number → post what you're building → ge
 - **Images allowed** (png/jpg/webp only, max 5): re-encoded on upload with `sharp`, so **EXIF/location data is actually stripped** before storage. Composer says so because it's true.
 - Replies are fully anonymous (`Anon · 1h`), no OP reveal, admins see authors in moderation only.
 - Ground-rules and "why anonymous" rails.
+
+### Views & insights (author only)
+- Every post view is deduplicated per viewer (`post_views` unique per post+viewer) and rolled up daily (`post_views_daily`); the author's own views never count. Anonymous viewers get a viewer cookie.
+- Authors see a **Post insights** card on their post (total views + last-7-days bars) and an **Insights** tab on their own profile: range chips (7/28 days), views/upvotes/comments/saves stats, **Views per day** chart, and a per-post table. Nobody else can open these (owner-only, silently falls back to Posts).
+- Daily rows are pruned after 90 days by a Vercel cron (`vercel.json` → `/api/cron/prune-views`, protect with `CRON_SECRET`).
+
+### Saved Items
+- Save posts, secrets, or comments from any ⋯ menu or Save button; `/saved` lists them grouped by type (resolver shared with the Hidden tab). Saves feed the author insights.
 
 ### Notifications (`/notifications`)
 - Bell in the header with unread dot. Types: **replies** (incl. secret replies, shown as "Someone"), **@mentions**, **collab requests**, **follows**, milestones.
@@ -79,7 +88,7 @@ These were implemented during the redesign, then paused on purpose. The database
 ## 4. Not built yet (future upgrades beyond the pauses)
 
 - **DMs / direct messaging** (profile "Message" was deliberately omitted)
-- **Save/bookmark posts** and **Save draft** (composer) — designed in references, not implemented
+- **Save draft** (composer) — designed in references, not implemented
 - **Mobile apps** (the web app is fully responsive; no Android/iOS builds)
 - **Full settings**: account deletion, password change, email anything (there's intentionally no email in this system)
 - **Advanced search**: full-text across post bodies (current search is title/slug/handle substring)
@@ -106,7 +115,7 @@ Next.js route handlers ──► Services (votes, comments+notifications,
 
 - **Stack:** Next.js 15 App Router · TypeScript · Tailwind CSS v3 · Appwrite (TablesDB + Storage + Auth) · Vercel hosting · GitHub Actions CI (lint + typecheck + build).
 - **Auth internals:** users see username + index number; behind the scenes each account maps to a hidden synthetic email (`<username>@ustedev.internal`) because Appwrite Auth needs an email field. Session is an httpOnly cookie. Passwords are hashed by Appwrite.
-- **Data model (tables):** `users` (username, index number, phone*, bio, skills, role, counts), `communities`, `community_members`, `follows`, `posts` (type/status/tech/looking-for/collab), `secrets` (author server-only), `comments` (threaded via parent_id, polymorphic target), `votes` (unique per user+item), `attachments`, `notifications`, `reports`, `bans`, `otp_codes`* , `rate_limits`. (*dormant while paused.) Buckets: `avatars`, `attachments` (server-only; files served via `/api/files/[id]`).
+- **Data model (tables):** `users` (username, index number, phone*, bio, skills, role, counts), `communities`, `community_members`, `follows`, `posts` (type/status/tech/looking-for/collab), `secrets` (author server-only), `comments` (threaded via parent_id, polymorphic target), `votes` (unique per user+item), `saves`, `hidden_items`, `post_views`, `post_views_daily`, `attachments`, `notifications`, `reports`, `bans`, `otp_codes`* , `rate_limits`. (*dormant while paused.) Buckets: `avatars`, `attachments` (server-only; files served via `/api/files/[id]`).
 - **Privacy guarantees:** `author_id` on secrets/anonymous comments and `student_id`/`phone` are stripped by the serializer (`src/server/serialize.ts`) for everyone except the owner/admins; secret images are re-encoded to strip EXIF; all authorization (ban/admin/ownership) is checked server-side on every mutation.
 - **Row counts/score:** votes, joins, follows, comment counts and scores are denormalized counters updated transactionally-by-convention (idempotent vote records), with drift repairable by recomputation from source rows if ever needed.
 
@@ -115,13 +124,16 @@ Next.js route handlers ──► Services (votes, comments+notifications,
 | Route | What |
 |---|---|
 | `/` | Feed (Hot/New/Top × All/Projects/Discussion/Secrets) |
-| `/post/[id]` | Post detail + threaded comments |
+| `/post/[id]` | Post detail + threaded comments (+ author insights card) |
+| `/post/[id]/comment/[commentId]` | Single comment page (thread + ancestors + paginated replies) |
 | `/projects` | Projects directory |
 | `/secrets`, `/secrets/[id]` | Anonymous secrets + replies |
 | `/collab` | Collab board |
 | `/communities`, `/c/[slug]` | Community index/detail |
 | `/submit` | New post (Text/Link/Project) |
-| `/u/[username]` | Profile (Posts/Projects/Comments tabs) |
+| `/u/[username]` | Profile (Posts/Projects/Comments/Hidden/Insights tabs) |
+| `/saved` | Saved items (posts/secrets/comments) |
+| `/founder/analytics` | Founder-only analytics (404 for everyone else) |
 | `/notifications` | Notifications |
 | `/search` | Search |
 | `/settings` | Profile edit + sign out |

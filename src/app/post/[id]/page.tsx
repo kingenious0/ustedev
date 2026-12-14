@@ -14,6 +14,9 @@ import { AttachmentList } from "@/components/AttachmentList";
 import { RailSlot } from "@/components/RailSlot";
 import { CollabHelpButton } from "@/components/CollabHelp";
 import { MentionText } from "@/components/MentionText";
+import { ViewTracker } from "@/components/ViewTracker";
+import { tables } from "@/server/appwrite";
+import { getPostViewsDaily } from "@/server/repos";
 import { statusBadge } from "@/components/PostCard";
 import { Icon } from "@/components/icons";
 
@@ -54,6 +57,26 @@ export default async function PostDetailPage({
   ]);
   const author = authorMap.get(post.author_id) ?? null;
   const attachments = attachmentsMap.get(post.$id) ?? [];
+  const isAuthor = !!viewer && viewer.$id === post.author_id;
+
+  // Author-only post insights (views from the daily rollup, last 90 days retained).
+  const insights = isAuthor ? await (async () => {
+    const since90 = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const [dailyRes, savesRes] = await Promise.all([
+      getPostViewsDaily(post.$id, since90),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      tables.saves.list({ queries: (q: any) => [q.equal("target_type", "post"), q.equal("target_id", post.$id), q.limit(1)] }),
+    ]);
+    const totalViews = dailyRes.rows.reduce((a, r) => a + (r.count ?? 0), 0);
+    const byDay = new Map(dailyRes.rows.map((r) => [r.day, r.count ?? 0]));
+    const days7: { label: string; views: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const key = d.toISOString().slice(0, 10);
+      days7.push({ label: d.toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" }), views: byDay.get(key) ?? 0 });
+    }
+    return { totalViews, saves: savesRes.total, days7 };
+  })() : null;
 
   const commentRows = [...commentsRes.rows];
   if (sort === "best") commentRows.sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || a.$createdAt.localeCompare(b.$createdAt));
@@ -81,6 +104,7 @@ export default async function PostDetailPage({
 
   return (
     <div>
+      <ViewTracker postId={post.$id} />
       <div className="flex items-center gap-2 text-[14px] text-tx-meta">
         <Link href="/" className="inline-flex items-center gap-1.5 min-h-[44px] hover:text-tx-primary transition-colors duration-state">
           <Icon name="arrowLeft" size={15} /> Feed
@@ -102,6 +126,9 @@ export default async function PostDetailPage({
         )}
         <span>{ago(post.$createdAt)}</span>
         {post.edited_at && <span>· edited</span>}
+        {isAuthor && insights && insights.totalViews > 0 && (
+          <span className="inline-flex items-center gap-1.5"><Icon name="eye" size={14} /> {insights.totalViews.toLocaleString("en-US")} views</span>
+        )}
         {post.type === "project" ? statusBadge(post) : <Badge variant="info">discussion</Badge>}
         {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
         {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}
@@ -181,7 +208,7 @@ export default async function PostDetailPage({
         </div>
       </div>
 
-      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} />
+      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader />
 
       <RailSlot>
         {(!isBlankValue(post.looking_for) || post.is_open_to_collab || post.collab_intent !== "none") && (
@@ -190,7 +217,53 @@ export default async function PostDetailPage({
             <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">
               {!isBlankValue(post.looking_for) ? post.looking_for : "Collaborators for this project."}
             </p>
-            <CollabHelpButton postId={post.$id} isLoggedIn={!!viewer} />
+            {viewer && viewer.$id === post.author_id ? (
+              <Link href={`/submit?edit=${post.$id}`} className="w-full inline-flex items-center justify-center border border-line-input text-tx-primary font-medium text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:border-line-emphasis transition-colors duration-state">
+                Edit post
+              </Link>
+            ) : (
+              <CollabHelpButton postId={post.$id} isLoggedIn={!!viewer} />
+            )}
+          </Card>
+        )}
+        {isAuthor && insights && (
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-semibold text-tx-strong text-[14px]">Post insights</h2>
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-tx-meta"><Icon name="lock" size={12} /> Only you</span>
+            </div>
+            {insights.totalViews === 0 ? (
+              <p className="text-[13px] text-tx-meta mt-2.5">No views yet. Share your post to get the first ones.</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-2 mt-3">
+                  {[
+                    { label: "views", value: insights.totalViews },
+                    { label: "upvotes", value: post.upvotes ?? 0 },
+                    { label: "comments", value: post.comment_count ?? 0 },
+                    { label: "saves", value: insights.saves },
+                  ].map((s) => (
+                    <div key={s.label} className="border border-line rounded-[10px] bg-inset px-3 py-2.5">
+                      <p className="font-mono text-[20px] leading-[24px] font-medium text-tx-strong">{s.value.toLocaleString("en-US")}</p>
+                      <p className="text-[12px] text-tx-meta">{s.label}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[12.5px] text-tx-meta mt-4 mb-2">Views, last 7 days</p>
+                <div className="flex items-end gap-1.5 h-20" role="img" aria-label={`Views in the last 7 days totaling ${insights.totalViews}`}>
+                  {insights.days7.map((d, i) => {
+                    const max = Math.max(1, ...insights.days7.map((x) => x.views));
+                    const isMax = d.views === max && d.views > 0;
+                    return (
+                      <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0 h-full justify-end">
+                        <div className="w-full rounded-t-[3px]" style={{ height: `${Math.max(10, (d.views / max) * 100)}%`, background: isMax ? "var(--accent)" : "var(--segment-active)" }} />
+                        <span className="font-mono text-[10px] text-tx-meta">{d.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </Card>
         )}
         {author && (
