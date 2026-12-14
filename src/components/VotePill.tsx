@@ -33,6 +33,15 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
 
   async function cast(raw: 1 | -1) {
     if (busy) return;
+    // Native tap feedback (fire-and-forget, never blocks the request).
+    void (async () => {
+      try {
+        const { Capacitor } = await import("@capacitor/core");
+        if (!Capacitor.isNativePlatform()) return;
+        const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
+        await Haptics.impact({ style: ImpactStyle.Light });
+      } catch { /* not native */ }
+    })();
     const value = raw === -1 && !allowDownvote ? 1 : raw;
     const prevS = curScore;
     const prevV = curVote;

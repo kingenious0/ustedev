@@ -80,6 +80,11 @@ export enum HiddenItemsTargetType {
     SECRET = "secret",
     COMMENT = "comment"
 }
+
+export enum PushDevicesPlatform {
+    ANDROID = "android",
+    IOS = "ios"
+}
 export type UsersCreate = {
     "username": string;
     "username_lower": string;
@@ -438,6 +443,22 @@ export type ProfileViews = Models.Row & {
     "profile_user_id": string;
     "viewer_id": string;
     "day": string;
+}
+
+export type PushDevicesCreate = {
+    "user_id": string;
+    "platform": PushDevicesPlatform;
+    "token": string;
+    "enabled"?: boolean;
+    "last_seen_at"?: string;
+}
+
+export type PushDevices = Models.Row & {
+    "user_id": string;
+    "platform": PushDevicesPlatform;
+    "token": string;
+    "enabled"?: boolean;
+    "last_seen_at"?: string;
 }
 
 declare const __roleStringBrand: unique symbol;
@@ -1257,6 +1278,40 @@ export type DatabaseTableMap = {
         "day": string;
       }>, options?: { queries?: (q: { equal: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; notEqual: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; lessThan: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; lessThanEqual: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; greaterThan: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; greaterThanEqual: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; contains: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; search: <K extends QueryableKeys<ProfileViews>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<ProfileViews>>(field: K) => string; isNotNull: <K extends QueryableKeys<ProfileViews>>(field: K) => string; startsWith: <K extends QueryableKeys<ProfileViews>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<ProfileViews>>(field: K, value: string) => string; between: <K extends QueryableKeys<ProfileViews>>(field: K, start: ExtractQueryValue<ProfileViews[K]>, end: ExtractQueryValue<ProfileViews[K]>) => string; select: <K extends keyof ProfileViews>(fields: K[]) => string; orderAsc: <K extends keyof ProfileViews>(field: K) => string; orderDesc: <K extends keyof ProfileViews>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: ProfileViews[] }>;
       deleteMany: (options?: { queries?: (q: { equal: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; notEqual: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; lessThan: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; lessThanEqual: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; greaterThan: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; greaterThanEqual: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; contains: <K extends QueryableKeys<ProfileViews>>(field: K, value: ExtractQueryValue<ProfileViews[K]>) => string; search: <K extends QueryableKeys<ProfileViews>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<ProfileViews>>(field: K) => string; isNotNull: <K extends QueryableKeys<ProfileViews>>(field: K) => string; startsWith: <K extends QueryableKeys<ProfileViews>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<ProfileViews>>(field: K, value: string) => string; between: <K extends QueryableKeys<ProfileViews>>(field: K, start: ExtractQueryValue<ProfileViews[K]>, end: ExtractQueryValue<ProfileViews[K]>) => string; select: <K extends keyof ProfileViews>(fields: K[]) => string; orderAsc: <K extends keyof ProfileViews>(field: K) => string; orderDesc: <K extends keyof ProfileViews>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: ProfileViews[] }>;
+    };
+    "push_devices": {
+      create: (data: {
+        "user_id": string;
+        "platform": PushDevicesPlatform;
+        "token": string;
+        "enabled"?: boolean;
+        "last_seen_at"?: string;
+      }, options?: { rowId?: string; permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<PushDevices>;
+      get: (id: string) => Promise<PushDevices>;
+      update: (id: string, data: Partial<{
+        "user_id": string;
+        "platform": PushDevicesPlatform;
+        "token": string;
+        "enabled"?: boolean;
+        "last_seen_at"?: string;
+      }>, options?: { permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<PushDevices>;
+      delete: (id: string, options?: { transactionId?: string }) => Promise<void>;
+      list: (options?: { queries?: (q: { equal: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; notEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; lessThan: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; lessThanEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; greaterThan: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; greaterThanEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; contains: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; search: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<PushDevices>>(field: K) => string; isNotNull: <K extends QueryableKeys<PushDevices>>(field: K) => string; startsWith: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; between: <K extends QueryableKeys<PushDevices>>(field: K, start: ExtractQueryValue<PushDevices[K]>, end: ExtractQueryValue<PushDevices[K]>) => string; select: <K extends keyof PushDevices>(fields: K[]) => string; orderAsc: <K extends keyof PushDevices>(field: K) => string; orderDesc: <K extends keyof PushDevices>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[] }) => Promise<{ total: number; rows: PushDevices[] }>;
+      createMany: (rows: Array<{
+        "user_id": string;
+        "platform": PushDevicesPlatform;
+        "token": string;
+        "enabled"?: boolean;
+        "last_seen_at"?: string;
+      } & { $id?: string; $permissions?: string[] }>, options?: { transactionId?: string }) => Promise<{ total: number; rows: PushDevices[] }>;
+      updateMany: (data: Partial<{
+        "user_id": string;
+        "platform": PushDevicesPlatform;
+        "token": string;
+        "enabled"?: boolean;
+        "last_seen_at"?: string;
+      }>, options?: { queries?: (q: { equal: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; notEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; lessThan: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; lessThanEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; greaterThan: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; greaterThanEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; contains: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; search: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<PushDevices>>(field: K) => string; isNotNull: <K extends QueryableKeys<PushDevices>>(field: K) => string; startsWith: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; between: <K extends QueryableKeys<PushDevices>>(field: K, start: ExtractQueryValue<PushDevices[K]>, end: ExtractQueryValue<PushDevices[K]>) => string; select: <K extends keyof PushDevices>(fields: K[]) => string; orderAsc: <K extends keyof PushDevices>(field: K) => string; orderDesc: <K extends keyof PushDevices>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: PushDevices[] }>;
+      deleteMany: (options?: { queries?: (q: { equal: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; notEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; lessThan: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; lessThanEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; greaterThan: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; greaterThanEqual: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; contains: <K extends QueryableKeys<PushDevices>>(field: K, value: ExtractQueryValue<PushDevices[K]>) => string; search: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<PushDevices>>(field: K) => string; isNotNull: <K extends QueryableKeys<PushDevices>>(field: K) => string; startsWith: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<PushDevices>>(field: K, value: string) => string; between: <K extends QueryableKeys<PushDevices>>(field: K, start: ExtractQueryValue<PushDevices[K]>, end: ExtractQueryValue<PushDevices[K]>) => string; select: <K extends keyof PushDevices>(fields: K[]) => string; orderAsc: <K extends keyof PushDevices>(field: K) => string; orderDesc: <K extends keyof PushDevices>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: PushDevices[] }>;
     }
   }
 };

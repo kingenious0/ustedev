@@ -1,4 +1,5 @@
 import { ID } from "node-appwrite";
+import { after } from "next/server";
 import { tables, tablesDB, DB_ID, storage, AVATARS_BUCKET, AVATAR_BASE, PROJECT_ID, ATTACHMENTS_BUCKET } from "./appwrite";
 import { HttpError } from "./auth";
 import {
@@ -6,6 +7,7 @@ import {
   findMembership, findFollow, getCommunityBySlug, getUserById, getUserByUsername, getAttachment,
 } from "./repos";
 import { sniffMime } from "./sniff";
+import { pushForNotification } from "./push";
 import { findMentions } from "@/lib/mentions";
 import { ATTACHMENT_CONFIG } from "@/lib/attachment-config";
 import type { Users } from "./generated/appwrite/types";
@@ -35,6 +37,12 @@ export async function notify(
       target_type: targetType, target_id: targetId, preview: preview.slice(0, 500), is_read: false,
     } as never);
   } catch { /* notifications are best-effort */ }
+  // Push runs after the response (no added latency) and no-ops without Firebase config.
+  try {
+    after(() => pushForNotification(recipientId, type, targetType, targetId, preview));
+  } catch {
+    void pushForNotification(recipientId, type, targetType, targetId, preview);
+  }
 }
 export async function adjustCount(tableId: string, rowId: string, column: string, delta: number) {
   try {
@@ -355,6 +363,31 @@ export async function countProfileView(profileUserId: string, viewerKey: string)
 /** Bump a post's repo-click counter (shown in the owner's Insights). */
 export async function incrementRepoClick(postId: string) {
   await adjustCount("posts", postId, "repo_clicks", 1);
+}
+
+/** Upsert a device token for native push. A token belongs to exactly one account. */
+export async function registerPushDevice(user: Users, token: string, platform: "android" | "ios") {
+  const clean = token.trim().slice(0, 512);
+  if (!clean) return;
+  const existing = await tables.pushDevices.list({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    queries: (q: any) => [q.equal("token", clean), q.limit(1)],
+  });
+  const row = existing.rows[0];
+  const data = { user_id: user.$id, platform: platform as never, token: clean, enabled: true, last_seen_at: new Date().toISOString() };
+  if (row) await tables.pushDevices.update(row.$id, data as never);
+  else await tables.pushDevices.create(data as never);
+}
+
+/** Remove a device token (logout, or the user disabled notifications). */
+export async function revokePushDevice(user: Users, token: string) {
+  const clean = token.trim();
+  if (!clean) return;
+  const existing = await tables.pushDevices.list({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    queries: (q: any) => [q.equal("token", clean), q.equal("user_id", user.$id), q.limit(1)],
+  });
+  if (existing.rows[0]) await tables.pushDevices.delete(existing.rows[0].$id);
 }
 
 export async function toggleSave(user: Users, targetType: "post" | "secret" | "comment", targetId: string): Promise<boolean> {

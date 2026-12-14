@@ -1743,6 +1743,83 @@
                     ]
                 }
             ]
+        },
+        {
+            "$id": "push_devices",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "push_devices",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "user_id",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "platform",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "default": null,
+                    "format": "enum",
+                    "elements": [
+                        "android",
+                        "ios"
+                    ]
+                },
+                {
+                    "key": "token",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 512,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "enabled",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": true
+                },
+                {
+                    "key": "last_seen_at",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 40,
+                    "default": "",
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "token_unique",
+                    "type": "unique",
+                    "status": "available",
+                    "columns": [
+                        "token"
+                    ],
+                    "orders": []
+                },
+                {
+                    "key": "user_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "user_id",
+                        "enabled"
+                    ],
+                    "orders": []
+                }
+            ]
         }
     ],
     "buckets": [

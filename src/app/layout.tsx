@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
+import { NativePush } from "@/components/NativePush";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { getCurrentUser } from "@/server/auth";
 import { listCommunities, countUnreadNotifications } from "@/server/repos";
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable}`}>
       <body className="bg-canvas font-sans antialiased">
         <ServiceWorker />
+        <NativePush />
         <AppShell
           user={user ? { username: user.username, avatar_url: user.avatar_url, role: user.role, is_founder: user.is_founder } : null}
           communities={communitiesRes.rows.map((c) => ({ slug: c.slug, name: c.name, color: c.color ?? "#7cb4ff" }))}
