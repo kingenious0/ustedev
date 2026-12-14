@@ -34,6 +34,7 @@ export const tables = {
   hiddenItems: db.use("hidden_items"),
   postViews: db.use("post_views"),
   postViewsDaily: db.use("post_views_daily"),
+  profileViews: db.use("profile_views"),
 };
 export const ATTACHMENTS_BUCKET = "attachments";
 export { ENDPOINT, PROJECT_ID };

@@ -305,3 +305,39 @@ export async function getPostViewsDailyForPosts(postIds: string[], sinceDay: str
     queries: (q: any) => [q.equal("post_id", postIds), q.greaterThanEqual("day", sinceDay), q.limit(1000)],
   });
 }
+
+/** Deduped profile views inside a day range (self-views are never recorded). */
+export async function getProfileViewsCount(userId: string, sinceDay: string): Promise<number> {
+  const res = await tables.profileViews.list({
+    queries: (q: any) => [q.equal("profile_user_id", userId), q.greaterThanEqual("day", sinceDay), q.limit(1)],
+  });
+  return res.total;
+}
+
+/** Post + comment creation timestamps for the activity heatmap. */
+export async function listActivitySince(authorId: string, sinceIso: string): Promise<string[]> {
+  const [posts, comments] = await Promise.all([
+    tables.posts.list({
+      queries: (q: any) => [q.equal("author_id", authorId), q.equal("is_removed", false), q.greaterThanEqual("$createdAt", sinceIso), q.select(["$createdAt"]), q.limit(500)],
+    }),
+    tables.comments.list({
+      queries: (q: any) => [q.equal("author_id", authorId), q.equal("target_type", "post"), q.equal("is_removed", false), q.greaterThanEqual("$createdAt", sinceIso), q.select(["$createdAt"]), q.limit(500)],
+    }),
+  ]);
+  return [...posts.rows, ...comments.rows].map((r) => r.$createdAt);
+}
+
+/** Collab requests someone sent this user (powers the "Collab inquiries" insight). */
+export async function countCollabRequests(userId: string): Promise<number> {
+  const res = await tables.notifications.list({
+    queries: (q: any) => [q.equal("recipient_id", userId), q.equal("type", "collab_request"), q.limit(1)],
+  });
+  return res.total;
+}
+
+/** All project-type posts by a user, newest first (for the pin picker). */
+export async function listUserProjects(userId: string) {
+  return tables.posts.list({
+    queries: (q: any) => [q.equal("author_id", userId), q.equal("type", "project"), q.equal("is_removed", false), q.orderDesc("$createdAt"), q.limit(50)],
+  });
+}

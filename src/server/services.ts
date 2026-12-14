@@ -309,6 +309,54 @@ export async function uploadAvatar(user: Users, file: File): Promise<string> {
   return url;
 }
 
+export async function removeAvatar(user: Users): Promise<void> {
+  const prevFileId = user.avatar_file_id ?? "";
+  await tables.users.update(user.$id, { avatar_url: "", avatar_file_id: "" } as never);
+  if (prevFileId) await storage.deleteFile({ bucketId: AVATARS_BUCKET, fileId: prevFileId }).catch(() => undefined);
+}
+
+export async function uploadBanner(user: Users, file: File): Promise<string> {
+  const sniffed = sniffMime(Buffer.from(await file.slice(0, 16).arrayBuffer()));
+  const allowed = ["image/png", "image/jpeg", "image/webp"];
+  if (!sniffed || !allowed.includes(sniffed)) throw new HttpError(400, "Use a PNG, JPG, or WebP image.");
+  if (file.size > 2 * 1024 * 1024) throw new HttpError(400, "Image must be under 2 MB.");
+  const prevFileId = user.banner_file_id ?? "";
+  const created = await storage.createFile({
+    bucketId: AVATARS_BUCKET,
+    fileId: ID.unique(),
+    file: new File([await file.arrayBuffer()], file.name || "banner", { type: file.type }),
+  });
+  const url = `${AVATAR_BASE}/${created.$id}/view?project=${PROJECT_ID}`;
+  await tables.users.update(user.$id, { banner_url: url, banner_file_id: created.$id } as never);
+  if (prevFileId && prevFileId !== created.$id) {
+    await storage.deleteFile({ bucketId: AVATARS_BUCKET, fileId: prevFileId }).catch(() => undefined);
+  }
+  return url;
+}
+
+export async function removeBanner(user: Users): Promise<void> {
+  const prevFileId = user.banner_file_id ?? "";
+  await tables.users.update(user.$id, { banner_url: "", banner_file_id: "" } as never);
+  if (prevFileId) await storage.deleteFile({ bucketId: AVATARS_BUCKET, fileId: prevFileId }).catch(() => undefined);
+}
+
+/** Count a profile view once per viewer per day (unique index). Self-views never count. */
+export async function countProfileView(profileUserId: string, viewerKey: string): Promise<boolean> {
+  if (!viewerKey || viewerKey === profileUserId) return false;
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    await tables.profileViews.create({ profile_user_id: profileUserId, viewer_id: viewerKey, day } as never);
+    return true;
+  } catch {
+    return false; // already counted today (unique violation) or storage error
+  }
+}
+
+/** Bump a post's repo-click counter (shown in the owner's Insights). */
+export async function incrementRepoClick(postId: string) {
+  await adjustCount("posts", postId, "repo_clicks", 1);
+}
+
 export async function toggleSave(user: Users, targetType: "post" | "secret" | "comment", targetId: string): Promise<boolean> {
   const { findSave } = await import("./repos");
   const existing = await findSave(user.$id, targetType, targetId);

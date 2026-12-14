@@ -46,7 +46,21 @@ export default async function SettingsPage() {
 
         <ChangePasswordForm />
 
-        <ProfileEditor bio={viewer.bio ?? ""} skills={viewer.skills ?? []} isOpen={!!viewer.is_open_to_collab} />
+        <ProfileEditor
+          initial={{
+            displayName: viewer.display_name ?? "",
+            bio: viewer.bio ?? "",
+            skills: viewer.skills ?? [],
+            isOpen: !!viewer.is_open_to_collab,
+            lookingFor: viewer.looking_for ?? "",
+            github: viewer.github_username ?? "",
+            portfolio: viewer.portfolio_url ?? "",
+            pinnedPostId: viewer.pinned_post_id ?? "",
+            avatarUrl: viewer.avatar_url ?? "",
+            bannerUrl: viewer.banner_url ?? "",
+          }}
+          projects={[]}
+        />
 
         <DeleteAccountForm />
       </div>

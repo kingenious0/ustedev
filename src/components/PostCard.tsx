@@ -10,6 +10,7 @@ import { RowMenu } from "./RowActions";
 import { Hideable } from "./Hideable";
 import { MentionText } from "./MentionText";
 import { ReadMoreBody } from "./ReadMoreBody";
+import { TrackedRepoLink } from "./TrackedRepoLink";
 
 export function statusBadge(post: Posts) {
   if (post.status === "shipped") return <Badge variant="shipped">shipped</Badge>;
@@ -112,7 +113,7 @@ function BadgeRow({ post }: { post: Posts }) {
       {needs && <span className="text-[13px] text-tx-meta">{needs}</span>}
       {(post.tech_stack ?? []).map((t) => <Tag key={t}>{t}</Tag>)}
       {post.repo_url && (
-        <a href={post.repo_url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[32px] px-1 text-[13px] text-accent hover:brightness-110 transition duration-state">Repo ↗</a>
+        <TrackedRepoLink postId={post.$id} href={post.repo_url} className="inline-flex items-center min-h-[32px] px-1 text-[13px] text-accent hover:brightness-110 transition duration-state">Repo ↗</TrackedRepoLink>
       )}
       {post.live_url && (
         <a href={post.live_url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[32px] px-1 text-[13px] text-accent hover:brightness-110 transition duration-state">Live ↗</a>

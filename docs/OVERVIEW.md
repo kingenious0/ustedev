@@ -54,7 +54,13 @@ Core loop: **sign up with your index number → post what you're building → ge
 ### Views & insights (author only)
 - Every post view is deduplicated per viewer (`post_views` unique per post+viewer) and rolled up daily (`post_views_daily`); the author's own views never count. Anonymous viewers get a viewer cookie.
 - Authors see a **Post insights** card on their post (total views + last-7-days bars) and an **Insights** tab on their own profile: range chips (7/28 days), views/upvotes/comments/saves stats, **Views per day** chart, and a per-post table. Nobody else can open these (owner-only, silently falls back to Posts).
+- Profile views are deduped per viewer per day in `profile_views` (self-views excluded); **Repo clicks** increment `posts.repo_clicks` via `/api/posts/[id]/repo-click`. Both show as 30-day tiles in the Insights tab, next to **Collab inquiries** (counted from `collab_request` notifications).
 - Daily rows are pruned after 90 days by a Vercel cron (`vercel.json` → `/api/cron/prune-views`, protect with `CRON_SECRET`).
+
+### Profiles
+- Header: cover banner (`banner_url`, uploaded like avatars), overlapping avatar, display name, @handle + join date, bio, collab pill with `looking_for`, GitHub/portfolio links, and a 5-stat grid (projects shipped, posts, comments, upvotes received, followers).
+- Tabs (URL-driven `?tab=`): **Posts** (with an 18-week activity heatmap and the pinned project), **Projects**, **Comments**, **Saved** (self only; others never see it), **Insights** (self only). Hidden items are reachable from the Saved tab.
+- The edit modal (`ProfileEditor`) covers banner/photo upload, 160-char bio with counter, skills tag input, GitHub/portfolio, open-to-collab toggle, looking-for, and pinning one of your own projects. Profile visitors are counted by a client tracker (`ProfileViewTracker`).
 
 ### Saved Items
 - Save posts, secrets, or comments from any ⋯ menu or Save button; `/saved` lists them grouped by type (resolver shared with the Hidden tab). Saves feed the author insights.
@@ -115,7 +121,7 @@ Next.js route handlers ──► Services (votes, comments+notifications,
 
 - **Stack:** Next.js 15 App Router · TypeScript · Tailwind CSS v3 · Appwrite (TablesDB + Storage + Auth) · Vercel hosting · GitHub Actions CI (lint + typecheck + build).
 - **Auth internals:** users see username + index number; behind the scenes each account maps to a hidden synthetic email (`<username>@ustedev.internal`) because Appwrite Auth needs an email field. Session is an httpOnly cookie. Passwords are hashed by Appwrite.
-- **Data model (tables):** `users` (username, index number, phone*, bio, skills, role, counts), `communities`, `community_members`, `follows`, `posts` (type/status/tech/looking-for/collab), `secrets` (author server-only), `comments` (threaded via parent_id, polymorphic target), `votes` (unique per user+item), `saves`, `hidden_items`, `post_views`, `post_views_daily`, `attachments`, `notifications`, `reports`, `bans`, `otp_codes`* , `rate_limits`. (*dormant while paused.) Buckets: `avatars`, `attachments` (server-only; files served via `/api/files/[id]`).
+- **Data model (tables):** `users` (username, index number, phone*, display name, banner, bio, skills, links, looking-for, pinned post, role, counts), `communities`, `community_members`, `follows`, `posts` (type/status/tech/looking-for/collab, repo clicks), `secrets` (author server-only), `comments` (threaded via parent_id, polymorphic target), `votes` (unique per user+item), `saves`, `hidden_items`, `post_views`, `post_views_daily`, `profile_views`, `attachments`, `notifications`, `reports`, `bans`, `otp_codes`* , `rate_limits`. (*dormant while paused.) Buckets: `avatars`, `attachments` (server-only; files served via `/api/files/[id]`).
 - **Privacy guarantees:** `author_id` on secrets/anonymous comments and `student_id`/`phone` are stripped by the serializer (`src/server/serialize.ts`) for everyone except the owner/admins; secret images are re-encoded to strip EXIF; all authorization (ban/admin/ownership) is checked server-side on every mutation.
 - **Row counts/score:** votes, joins, follows, comment counts and scores are denormalized counters updated transactionally-by-convention (idempotent vote records), with drift repairable by recomputation from source rows if ever needed.
 

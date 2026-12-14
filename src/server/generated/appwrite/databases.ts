@@ -47,6 +47,7 @@ tableIdMap["ustedev_db"]["saves"] = "saves";
 tableIdMap["ustedev_db"]["hidden_items"] = "hidden_items";
 tableIdMap["ustedev_db"]["post_views"] = "post_views";
 tableIdMap["ustedev_db"]["post_views_daily"] = "post_views_daily";
+tableIdMap["ustedev_db"]["profile_views"] = "profile_views";
 
 const tablesWithRelationships = new Set<string>();
 
