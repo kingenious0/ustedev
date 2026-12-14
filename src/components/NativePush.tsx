@@ -7,8 +7,9 @@ import { useEffect } from "react";
  * FCM and stores the token, and routes notification taps to their deep link.
  * On the web it renders nothing and imports no plugin code.
  */
-export function NativePush() {
+export function NativePush({ authenticated }: { authenticated: boolean }) {
   useEffect(() => {
+    if (!authenticated) return;
     let disposed = false;
     const removers: Array<() => void> = [];
 
@@ -53,7 +54,7 @@ export function NativePush() {
       disposed = true;
       for (const remove of removers) remove();
     };
-  }, []);
+  }, [authenticated]);
 
   return null;
 }
