@@ -9,6 +9,7 @@ import { AttachmentThumb, fileUrl } from "./AttachmentList";
 import { RowMenu } from "./RowActions";
 import { Hideable } from "./Hideable";
 import { MentionText } from "./MentionText";
+import { ReadMoreBody } from "./ReadMoreBody";
 
 export function statusBadge(post: Posts) {
   if (post.status === "shipped") return <Badge variant="shipped">shipped</Badge>;
@@ -163,7 +164,9 @@ export function PostRow(props: RowProps) {
               {post.title}
             </Link>
             {post.body && !isBlankValue(post.body) && (
-              <p className="feed-compact-hide text-[14.5px] leading-[21px] text-tx-body mt-1"><MentionText text={post.body} /></p>
+              <ReadMoreBody href={`/post/${post.$id}`} wrapperClassName="feed-compact-hide" className="line-clamp-3 text-[14.5px] leading-[21px] text-tx-body mt-1">
+                <MentionText text={post.body} />
+              </ReadMoreBody>
             )}
           </div>
           {isProject && (
@@ -202,6 +205,8 @@ export interface SecretRowProps {
   saved?: boolean;
   isLoggedIn?: boolean;
   viewerId?: string | null;
+  /** Detail pages: render the body in full (no clamp, no Read more). */
+  full?: boolean;
 }
 
 export function SecretRow({
@@ -212,6 +217,7 @@ export function SecretRow({
   saved = false,
   isLoggedIn = false,
   viewerId = null,
+  full = false,
 }: SecretRowProps) {
   return (
     <Hideable hideKey={`secret:${secret.$id}`}>
@@ -234,7 +240,13 @@ export function SecretRow({
             />
           </span>
         </div>
-        <p className="text-[16px] leading-[24px] text-tx-primary whitespace-pre-wrap mt-2"><MentionText text={secret.body} /></p>
+        {full ? (
+          <p className="text-[16px] leading-[24px] text-tx-primary whitespace-pre-wrap mt-2"><MentionText text={secret.body} /></p>
+        ) : (
+          <ReadMoreBody href={`/secrets/${secret.$id}`} className="line-clamp-6 text-[16px] leading-[24px] text-tx-primary whitespace-pre-wrap mt-2">
+            <MentionText text={secret.body} />
+          </ReadMoreBody>
+        )}
         <ImageGallery attachments={attachments} />
         <div className="feed-compact-hide mt-2.5">
           <Badge variant="secret">secret</Badge>

@@ -39,7 +39,7 @@ export default async function SecretDetailPage({ params }: { params: Promise<{ i
         <Icon name="arrowLeft" size={15} /> All secrets
       </Link>
       <Card className="overflow-hidden mt-3">
-        <SecretRow secret={secret} vote={votes.get(secret.$id) ?? null} attachments={attachmentsMap.get(secret.$id) ?? []} saved={saves.get(secret.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} showRepliesLink={false} />
+        <SecretRow secret={secret} vote={votes.get(secret.$id) ?? null} attachments={attachmentsMap.get(secret.$id) ?? []} saved={saves.get(secret.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} showRepliesLink={false} full />
       </Card>
       <CommentThread
         tree={tree}
