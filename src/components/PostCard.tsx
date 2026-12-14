@@ -6,7 +6,7 @@ import { ShareButton } from "./ShareButton";
 import { Badge, Tag, RoleBadge } from "./ui";
 import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
-import { RowMenu, SaveButton } from "./RowActions";
+import { RowMenu } from "./RowActions";
 import { Hideable } from "./Hideable";
 import { MentionText } from "./MentionText";
 
@@ -35,8 +35,6 @@ function ActionRow({
   vote,
   commentsCount,
   commentsLabel,
-  isLoggedIn,
-  saved,
   attachmentsCount,
   allowDownvote = true,
 }: {
@@ -47,8 +45,6 @@ function ActionRow({
   vote: number | null;
   commentsCount: number;
   commentsLabel: string;
-  isLoggedIn: boolean;
-  saved: boolean;
   attachmentsCount: number;
   allowDownvote?: boolean;
 }) {
@@ -62,7 +58,6 @@ function ActionRow({
         <Icon name="comment" size={15} /> {commentsCount} {commentsLabel}
       </Link>
       <ShareButton href={targetHref} />
-      <SaveButton targetType={targetType} targetId={targetId} initialSaved={saved} isLoggedIn={isLoggedIn} />
       {attachmentsCount > 0 && (
         <span className="ml-auto inline-flex items-center gap-1.5 text-[13px] text-tx-meta pr-1" aria-label={`${attachmentsCount} attachments`}>
           <Icon name="clip" size={15} /> {attachmentsCount}
@@ -168,7 +163,7 @@ export function PostRow(props: RowProps) {
               {post.title}
             </Link>
             {post.body && !isBlankValue(post.body) && (
-              <p className="feed-compact-hide text-[14.5px] leading-[21px] text-tx-body line-clamp-2 mt-1"><MentionText text={post.body} /></p>
+              <p className="feed-compact-hide text-[14.5px] leading-[21px] text-tx-body mt-1"><MentionText text={post.body} /></p>
             )}
           </div>
           {isProject && (
@@ -187,8 +182,6 @@ export function PostRow(props: RowProps) {
           vote={props.vote}
           commentsCount={post.comment_count ?? 0}
           commentsLabel="comments"
-          isLoggedIn={!!props.isLoggedIn}
-          saved={!!props.saved}
           attachmentsCount={attachments.length}
         />
       </article>
@@ -241,7 +234,7 @@ export function SecretRow({
             />
           </span>
         </div>
-        <p className="text-[16px] leading-[24px] text-tx-primary whitespace-pre-wrap line-clamp-4 mt-2"><MentionText text={secret.body} /></p>
+        <p className="text-[16px] leading-[24px] text-tx-primary whitespace-pre-wrap mt-2"><MentionText text={secret.body} /></p>
         <ImageGallery attachments={attachments} />
         <div className="feed-compact-hide mt-2.5">
           <Badge variant="secret">secret</Badge>
@@ -254,8 +247,6 @@ export function SecretRow({
           vote={vote}
           commentsCount={secret.comment_count ?? 0}
           commentsLabel="replies"
-          isLoggedIn={!!isLoggedIn}
-          saved={saved}
           attachmentsCount={0}
         />
         {!showRepliesLink && <span className="sr-only">Secret detail</span>}

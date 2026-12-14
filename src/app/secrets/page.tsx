@@ -3,8 +3,8 @@ import { listSecrets, getVotesFor, listAttachmentsFor, getSavesFor } from "@/ser
 import { SecretRow } from "@/components/PostCard";
 import { EmptyState, Card } from "@/components/ui";
 import { SecretComposer } from "@/components/SecretComposer";
+import { RulesBanner } from "@/components/RulesBanner";
 import { Ted } from "@/components/Ted";
-import { RailSlot } from "@/components/RailSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +30,9 @@ export default async function SecretsPage() {
       </div>
       <div className="mb-[18px]" />
 
-      <div className="mb-[18px]">
+      <div className="mb-[18px] flex flex-col gap-2.5">
         <SecretComposer isLoggedIn={!!viewer} />
+        <RulesBanner />
       </div>
 
       <Card className="overflow-hidden">
@@ -44,20 +45,6 @@ export default async function SecretsPage() {
         )}
       </Card>
 
-      <RailSlot>
-        <Card className="p-4">
-          <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Ground rules</h2>
-          <p className="text-[14px] leading-[21px] text-tx-body">
-            No names, no targets, no doxxing. Reports are reviewed by moderators, and admins can see who posted what — so keep it honest, not cruel.
-          </p>
-        </Card>
-        <Card className="p-4">
-          <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Why anonymous?</h2>
-          <p className="text-[14px] leading-[21px] text-tx-body">
-            Some things are easier to say when nobody can tie them to you. Replies stay anonymous too.
-          </p>
-        </Card>
-      </RailSlot>
     </div>
   );
 }

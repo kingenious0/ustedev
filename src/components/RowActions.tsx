@@ -22,37 +22,6 @@ async function toggleSaveRequest(router: ReturnType<typeof useRouter>, targetTyp
   } catch { /* keep previous state */ }
 }
 
-export function SaveButton({
-  targetType,
-  targetId,
-  initialSaved,
-  isLoggedIn,
-}: {
-  targetType: TargetType;
-  targetId: string;
-  initialSaved: boolean;
-  isLoggedIn: boolean;
-}) {
-  const router = useRouter();
-  const [saved, setSaved] = useState(initialSaved);
-  return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      onClick={() => {
-        if (!isLoggedIn) { router.push("/login"); return; }
-        toggleSaveRequest(router, targetType, targetId, setSaved);
-      }}
-      className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-btn text-[13px] transition-colors duration-state hover:bg-raised ${
-        saved ? "text-accent" : "text-tx-meta hover:text-tx-primary"
-      }`}
-    >
-      <span className={saved ? "[&_path]:fill-current" : ""}><Icon name="bookmark" size={15} /></span>
-      {saved ? "Saved" : "Save"}
-    </button>
-  );
-}
-
 const itemCls =
   "w-full text-left px-3 py-2.5 rounded-btn text-[14px] text-tx-body hover:bg-raised hover:text-tx-primary transition-colors duration-state min-h-[40px] inline-flex items-center gap-2";
 
@@ -236,7 +205,7 @@ export function RowMenu({
                   className={itemCls}
                 >
                   <span className={saved ? "[&_path]:fill-current text-accent" : ""}><Icon name="bookmark" size={15} /></span>
-                  {saved ? "Saved" : "Save"}
+                  {saved ? "Unsave" : "Save"}
                 </button>
                 <button type="button" role="menuitem" onClick={copyLink} className={itemCls}>
                   <Icon name="share" size={15} /> {copied ? "Link copied" : "Copy link"}

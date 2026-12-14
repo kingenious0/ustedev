@@ -5,7 +5,7 @@ import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, li
 import { timeAgo, isBlankValue } from "@/lib/format";
 import { Avatar } from "@/components/Avatar";
 import { VotePill } from "@/components/VotePill";
-import { RowMenu, SaveButton } from "@/components/RowActions";
+import { RowMenu } from "@/components/RowActions";
 import { ShareButton } from "@/components/ShareButton";
 import { CommentThread, CommentForm } from "@/components/Comments";
 import { buildCommentTree } from "@/server/comments";
@@ -176,7 +176,6 @@ export default async function PostDetailPage({
           <Icon name="comment" size={15} /> {post.comment_count ?? 0} comments
         </a>
         <ShareButton href={`/post/${post.$id}`} />
-        <SaveButton targetType="post" targetId={post.$id} initialSaved={saves.get(post.$id) ?? false} isLoggedIn={!!viewer} />
         <span className="ml-auto">
           <RowMenu
             targetType="post"

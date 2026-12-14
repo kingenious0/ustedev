@@ -9,7 +9,7 @@ Rows and cards are as short as the content allows. Controls hug their content an
 One container with a 1px `#222226` border and 12px radius; items separated by 1px hairlines. Never a bordered box inside a bordered box. Hover background `#131315` on rows.
 
 ## 3. Reuse & tokens
-Build every screen from: `VotePill`, `Badge`, `Tag`, `Avatar`, `Button`/`ChipButton`, `Field`/`Input`, `Tabs`/`Chips`, `PostRow`/`ProjectRow`/`SecretRow`, `Comment`, `AttachmentList`, `EmptyState`, `Ted`, `RowMenu`, `SaveButton`, `Hideable`. Colours, radii, type and spacing come from tokens (`src/app/globals.css` variables + `tailwind.config.ts`) — never raw hex in components. Ted is the only place gradients/shading are allowed.
+Build every screen from: `VotePill`, `Badge`, `Tag`, `Avatar`, `Button`/`ChipButton`, `Field`/`Input`, `Tabs`/`Chips`, `PostRow`/`ProjectRow`/`SecretRow`, `Comment`, `AttachmentList`, `EmptyState`, `Ted`, `RowMenu`, `Hideable`. Colours, radii, type and spacing come from tokens (`src/app/globals.css` variables + `tailwind.config.ts`) — never raw hex in components. Ted is the only place gradients/shading are allowed.
 
 ## 4. No junk
 Empty or missing values render nothing: no labels, no "nothing"/"N/A"/"undefined" placeholders, no empty rows. Treat literal junk values ("nothing", "n/a", "-") as empty (`isBlankValue` in `src/lib/format.ts`).
