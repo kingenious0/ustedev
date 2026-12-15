@@ -1,0 +1,8 @@
+name = "ustedev-bot-tick"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Every 2 hours (30 min past) -> POST-less GET /api/bots/tick on Vercel.
+# Daily 03:30 -> /api/cron/prune-views (90-day view retention).
+[triggers]
+crons = ["30 */2 * * *", "30 3 * * *"]
