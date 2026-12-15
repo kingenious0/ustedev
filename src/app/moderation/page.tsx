@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { listReportsByStatus, listActiveBans, getPost, getSecret, getComment, getUserById, getUsersByIds } from "@/server/repos";
+import { listReportsByStatus, listActiveBans, getPost, getSecret, getComment, getUserById, getUsersByIds, getBotSettings } from "@/server/repos";
 import { ModerationClient, type ReportView, type BanView } from "@/components/ModerationClient";
 
 export const dynamic = "force-dynamic";
@@ -51,11 +51,12 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
   const viewer = await getCurrentUser();
   if (!viewer || viewer.role !== "admin") notFound();
 
-  const [pendingRes, resolvedRes, dismissedRes, bansRes] = await Promise.all([
+  const [pendingRes, resolvedRes, dismissedRes, bansRes, botSettings] = await Promise.all([
     listReportsByStatus("pending"),
     listReportsByStatus("resolved"),
     listReportsByStatus("dismissed"),
     listActiveBans(),
+    getBotSettings(),
   ]);
   const [pending, resolved, dismissed, banned] = await Promise.all([
     toViews(pendingRes.rows),
@@ -81,7 +82,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
       <h1 className="text-page-title text-tx-strong">Moderation</h1>
       <p className="text-[14.5px] text-tx-body mt-1">Authors on secrets are visible here, and only here.</p>
       <div className="mt-lg">
-        <ModerationClient pending={pending} resolved={[...resolved, ...dismissed]} banned={banned} />
+        <ModerationClient pending={pending} resolved={[...resolved, ...dismissed]} banned={banned} botsPaused={!!botSettings?.paused} />
       </div>
     </div>
   );

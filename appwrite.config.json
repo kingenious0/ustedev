@@ -242,6 +242,22 @@
                     "required": false,
                     "array": false,
                     "default": true
+                },
+                {
+                    "key": "is_bot",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                },
+                {
+                    "key": "bot_persona",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": "",
+                    "encrypt": false
                 }
             ],
             "indexes": [
@@ -1843,6 +1859,99 @@
                     "orders": []
                 }
             ]
+        },
+        {
+            "$id": "bot_logs",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "bot_logs",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "bot_user_id",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "bot_username",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "action",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "target_type",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 16,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "target_id",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "detail",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 512,
+                    "default": "",
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "bot_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "bot_user_id"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "bot_settings",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "bot_settings",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "paused",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                }
+            ],
+            "indexes": []
         }
     ],
     "buckets": [

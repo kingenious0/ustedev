@@ -1,5 +1,6 @@
 {
   "crons": [
-    { "path": "/api/cron/prune-views", "schedule": "0 3 * * *" }
+    { "path": "/api/cron/prune-views", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/bots", "schedule": "0 */8 * * *" }
   ]
 }

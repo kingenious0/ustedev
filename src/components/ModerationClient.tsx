@@ -90,8 +90,26 @@ function ReportCard({ report }: { report: ReportView }) {
   );
 }
 
-export function ModerationClient({ pending, resolved, banned }: { pending: ReportView[]; resolved: ReportView[]; banned: BanView[] }) {
+export function ModerationClient({ pending, resolved, banned, botsPaused = false }: { pending: ReportView[]; resolved: ReportView[]; banned: BanView[]; botsPaused?: boolean }) {
   const [tab, setTab] = useState<"pending" | "resolved" | "banned">("pending");
+  const [paused, setPaused] = useState(botsPaused);
+  const [botsBusy, setBotsBusy] = useState(false);
+  const router = useRouter();
+
+  async function toggleBots() {
+    if (botsBusy) return;
+    setBotsBusy(true);
+    try {
+      const res = await fetch("/api/moderation/bots", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ paused: !paused }),
+      });
+      if (!res.ok) return;
+      setPaused(!paused);
+      router.refresh();
+    } catch { /* keep current state */ } finally { setBotsBusy(false); }
+  }
   const tabs = [
     { key: "pending" as const, label: `Reports (${pending.length})` },
     { key: "resolved" as const, label: `Resolved (${resolved.length})` },
@@ -99,6 +117,24 @@ export function ModerationClient({ pending, resolved, banned }: { pending: Repor
   ];
   return (
     <div>
+      <section aria-label="Bot accounts" className="bg-surface border border-line rounded-card p-4 mb-4 flex items-center justify-between gap-4 flex-wrap">
+        <div className="min-w-0">
+          <h2 className="font-semibold text-tx-strong text-[15px]">Bot accounts</h2>
+          <p className="text-[13px] text-tx-meta mt-0.5">
+            {paused ? "Paused — bots will not post, comment or vote." : "Active — 4 bots post, comment and vote within daily limits."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={toggleBots}
+          disabled={botsBusy}
+          aria-pressed={paused}
+          className="inline-flex items-center justify-center px-4 rounded-btn min-h-[44px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-60"
+        >
+          {botsBusy ? "Working…" : paused ? "Resume bots" : "Pause bots"}
+        </button>
+      </section>
+
       <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Moderation queues">
         {tabs.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>

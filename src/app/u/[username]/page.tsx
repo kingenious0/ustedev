@@ -268,6 +268,7 @@ export default async function ProfilePage({
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.01em] text-tx-strong leading-[28px]">{displayName}</h1>
             <RoleBadge isFounder={user.is_founder} isAdmin={user.role === "admin"} />
+            {viewer?.role === "admin" && user.is_bot && <Badge variant="neutral">BOT</Badge>}
           </div>
           <p className="font-mono text-[12px] text-tx-meta mt-1">
             @{user.username} · Joined {new Date(user.$createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}

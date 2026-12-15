@@ -353,6 +353,36 @@ export async function countCollabRequests(userId: string): Promise<number> {
   return res.total;
 }
 
+/* ---- Live bot accounts (admin/cron surfaces only) ---- */
+
+export async function listBotUsers() {
+  return tables.users.list({
+    queries: (q: any) => [q.equal("is_bot", true), q.orderAsc("username"), q.limit(50)],
+  });
+}
+
+export async function listRecentBotLogs(limit = 10) {
+  return tables.botLogs.list({
+    queries: (q: any) => [q.orderDesc("$createdAt"), q.limit(limit)],
+  });
+}
+
+export async function listBotLogsSince(botUserId: string, sinceIso: string, limit = 100) {
+  return tables.botLogs.list({
+    queries: (q: any) => [q.equal("bot_user_id", botUserId), q.greaterThanEqual("$createdAt", sinceIso), q.orderDesc("$createdAt"), q.limit(limit)],
+  });
+}
+
+export async function listAllBotLogs(botUserId: string, limit = 200) {
+  return tables.botLogs.list({
+    queries: (q: any) => [q.equal("bot_user_id", botUserId), q.orderDesc("$createdAt"), q.limit(limit)],
+  });
+}
+
+export async function getBotSettings() {
+  return safeGet(() => tables.botSettings.get("global"));
+}
+
 /** All project-type posts by a user, newest first (for the pin picker). */
 export async function listUserProjects(userId: string) {
   return tables.posts.list({

@@ -150,6 +150,9 @@ export default async function FounderAnalyticsPage() {
   const totalPosts = postsTotalRes.total;
   const totalSecrets = secretsTotalRes.total;
 
+  const botLogsRes = await tables.botLogs.list({ queries: (q: any) => [q.orderDesc("$createdAt"), q.limit(10)] }).catch(() => ({ rows: [] as any[] }));
+  const botLogUsers = await getUsersByIds(botLogsRes.rows.map((l: any) => l.bot_user_id ?? ""));
+
   const inWindow = (iso: string, from: string, to?: string) => iso >= from && (to ? iso < to : true);
   const countIn = (rows: { $createdAt: string }[], from: string, to?: string) => rows.filter((r) => inWindow(r.$createdAt, from, to)).length;
 
@@ -300,6 +303,34 @@ export default async function FounderAnalyticsPage() {
               );
             })}
           </div>
+        </Card>
+      </div>
+
+      <div className="mt-6">
+        <p className="font-mono text-[12px] tracking-wide text-tx-meta mb-2">BOT ACTIVITY</p>
+        <Card className="overflow-hidden">
+          {botLogsRes.rows.length === 0 ? (
+            <p className="px-5 py-4 text-[13.5px] text-tx-body">No bot actions logged yet.</p>
+          ) : (
+            <div className="divide-y divide-line">
+              {botLogsRes.rows.map((l: any) => {
+                const botUser = botLogUsers.get(l.bot_user_id ?? "");
+                return (
+                  <div key={l.$id} className="flex items-start gap-3 px-5 py-3 min-h-[56px]">
+                    <Avatar username={botUser?.username ?? l.bot_username ?? "bot"} url={botUser?.avatar_url} size={32} />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[13.5px] leading-[20px] text-tx-body line-clamp-2">
+                        <span className="font-medium font-mono text-[12.5px] text-tx-primary">@{l.bot_username}</span>
+                        <span className="text-accent"> · {l.action}</span>
+                        {l.detail ? <span> — {l.detail}</span> : null}
+                      </span>
+                      <span className="block font-mono text-[11px] text-tx-meta mt-0.5">{timeAgo(l.$createdAt)} ago</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </Card>
       </div>
 

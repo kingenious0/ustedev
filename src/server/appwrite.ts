@@ -36,6 +36,8 @@ export const tables = {
   postViewsDaily: db.use("post_views_daily"),
   profileViews: db.use("profile_views"),
   pushDevices: db.use("push_devices"),
+  botLogs: db.use("bot_logs"),
+  botSettings: db.use("bot_settings"),
 };
 export const ATTACHMENTS_BUCKET = "attachments";
 export { ENDPOINT, PROJECT_ID };

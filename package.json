@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "setup:tables": "node scripts/create-tables.mjs",
     "seed": "node scripts/seed.mjs",
+    "bots:seed": "npx --yes tsx scripts/bots/seed-bots.ts",
+    "bots:run": "npx --yes tsx scripts/bots/run-bots.ts",
     "cap:sync": "cap sync android",
     "cap:open": "cap open android",
     "android:debug": "cd android && gradlew assembleDebug",
