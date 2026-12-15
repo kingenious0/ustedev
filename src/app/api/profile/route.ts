@@ -31,6 +31,8 @@ const schema = z.object({
     .refine((v) => !v || /^https?:\/\/[^\s]+\.[^\s]+$/i.test(v), "Enter a valid URL, like example.dev"),
   looking_for: z.string().trim().max(128).default(""),
   pinned_post_id: z.string().trim().max(64).default(""),
+  notify_secrets: z.boolean().optional(),
+  notify_community_posts: z.boolean().optional(),
 });
 
 export async function PATCH(req: Request) {
@@ -54,6 +56,8 @@ export async function PATCH(req: Request) {
       portfolio_url: body.portfolio_url,
       looking_for: body.looking_for,
       pinned_post_id: body.pinned_post_id,
+      ...(typeof body.notify_secrets === "boolean" ? { notify_secrets: body.notify_secrets } : {}),
+      ...(typeof body.notify_community_posts === "boolean" ? { notify_community_posts: body.notify_community_posts } : {}),
     } as never);
     return NextResponse.json({ user: currentUserPayload(updated as never) });
   } catch (e) {

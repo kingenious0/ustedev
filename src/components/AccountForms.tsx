@@ -79,6 +79,99 @@ export function ChangePasswordForm() {
   );
 }
 
+export function NotificationPrefsForm({
+  initialNotifySecrets,
+  initialNotifyCommunityPosts,
+}: {
+  initialNotifySecrets: boolean;
+  initialNotifyCommunityPosts: boolean;
+}) {
+  const [notifySecrets, setNotifySecrets] = useState(initialNotifySecrets);
+  const [notifyCommunityPosts, setNotifyCommunityPosts] = useState(initialNotifyCommunityPosts);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+
+  async function save(next: { notify_secrets?: boolean; notify_community_posts?: boolean }) {
+    const key = Object.keys(next)[0] ?? "prefs";
+    setBusyKey(key);
+    setMsg("");
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(next),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMsg(data.error || "Could not save notification preferences.");
+        // revert
+        if (typeof next.notify_secrets === "boolean") setNotifySecrets(!next.notify_secrets);
+        if (typeof next.notify_community_posts === "boolean") setNotifyCommunityPosts(!next.notify_community_posts);
+        return;
+      }
+      setMsg("Saved.");
+    } catch {
+      setMsg("Could not save notification preferences.");
+      if (typeof next.notify_secrets === "boolean") setNotifySecrets(!next.notify_secrets);
+      if (typeof next.notify_community_posts === "boolean") setNotifyCommunityPosts(!next.notify_community_posts);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  const rowCls = "flex items-start justify-between gap-4 py-3 border-b border-line last:border-0";
+  return (
+    <Card className="p-4">
+      <h2 className="font-semibold text-tx-strong text-[15px] mb-1">Notification preferences</h2>
+      <p className="text-[13.5px] text-tx-meta mb-3">Choose what you get notified about.</p>
+
+      <div className={rowCls}>
+        <div className="min-w-0">
+          <p className="text-[14px] text-tx-primary font-medium">New posts in communities you follow</p>
+          <p className="text-[12.5px] text-tx-meta mt-0.5">Global default for communities where you turned post alerts on.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={notifyCommunityPosts}
+          disabled={busyKey === "notify_community_posts"}
+          onClick={() => {
+            const next = !notifyCommunityPosts;
+            setNotifyCommunityPosts(next);
+            void save({ notify_community_posts: next });
+          }}
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-state ${notifyCommunityPosts ? "bg-accent border-accent" : "bg-canvas border-line-input"} ${busyKey ? "opacity-60" : ""}`}
+        >
+          <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-state ${notifyCommunityPosts ? "translate-x-[22px]" : "translate-x-[3px]"}`} />
+        </button>
+      </div>
+
+      <div className={rowCls}>
+        <div className="min-w-0">
+          <p className="text-[14px] text-tx-primary font-medium">New secrets</p>
+          <p className="text-[12.5px] text-tx-meta mt-0.5">Get notified when someone posts a new secret. On by default.</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={notifySecrets}
+          disabled={busyKey === "notify_secrets"}
+          onClick={() => {
+            const next = !notifySecrets;
+            setNotifySecrets(next);
+            void save({ notify_secrets: next });
+          }}
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-state ${notifySecrets ? "bg-accent border-accent" : "bg-canvas border-line-input"} ${busyKey ? "opacity-60" : ""}`}
+        >
+          <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-state ${notifySecrets ? "translate-x-[22px]" : "translate-x-[3px]"}`} />
+        </button>
+      </div>
+
+      {msg && <p className="text-[12.5px] text-tx-meta mt-3" role="status">{msg}</p>}
+    </Card>
+  );
+}
+
 export function DeleteAccountForm() {
   const router = useRouter();
   const [open, setOpen] = useState(false);

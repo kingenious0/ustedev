@@ -27,5 +27,9 @@ export function publicUser(user: Users, viewer: Users | null) {
 }
 
 export function currentUserPayload(user: Users) {
-  return publicUser(user, user);
+  return {
+    ...publicUser(user, user),
+    notify_secrets: user.notify_secrets ?? true,
+    notify_community_posts: user.notify_community_posts ?? true,
+  };
 }

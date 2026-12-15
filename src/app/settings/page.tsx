@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import { ProfileEditor } from "@/components/ProfileEditor";
 import { SignOutButton } from "@/components/SignOutButton";
-import { ChangePasswordForm, DeleteAccountForm } from "@/components/AccountForms";
+import { ChangePasswordForm, DeleteAccountForm, NotificationPrefsForm } from "@/components/AccountForms";
 import { Avatar } from "@/components/Avatar";
 import { Card, Field, inputCls, RoleBadge } from "@/components/ui";
 
@@ -45,6 +45,11 @@ export default async function SettingsPage() {
         </Card>
 
         <ChangePasswordForm />
+
+        <NotificationPrefsForm
+          initialNotifySecrets={viewer.notify_secrets ?? true}
+          initialNotifyCommunityPosts={viewer.notify_community_posts ?? true}
+        />
 
         <ProfileEditor
           initial={{

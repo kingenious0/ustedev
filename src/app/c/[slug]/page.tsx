@@ -48,7 +48,13 @@ export default async function CommunityDetailPage({ params }: { params: Promise<
         </div>
         <div className="shrink-0">
           {viewer ? (
-            <JoinButton communityId={community.$id} initialJoined={!!membership} />
+            <JoinButton
+              communityId={community.$id}
+              initialJoined={!!membership}
+              initialNotify={!!membership?.notify_new_posts}
+              communitySlug={community.slug}
+              showNotifyPrompt
+            />
           ) : (
             <Link href="/login" className="inline-flex items-center justify-center px-3 py-[5px] rounded-btn border border-line-input text-[13.5px] text-tx-body hover:text-tx-primary min-h-[36px]">Join</Link>
           )}

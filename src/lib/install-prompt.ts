@@ -1,0 +1,178 @@
+/**
+ * Install-prompt logic only — no UI, no React.
+ * Platform detection (feature checks first), eligibility, and dismissal
+ * bookkeeping for the mobile "add to home screen / install app" prompt.
+ */
+
+export const INSTALL_PROMPT_KEY = "ustedev_install_prompt";
+export const APK_URL = "https://github.com/kingenious0/USTEDEV/releases/latest/download/ustedev.apk";
+export const DISMISS_WINDOW_MS = 30 * 24 * 3600 * 1000;
+export const MAX_DISMISSALS = 2;
+
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+export type InstallPlatform = "android" | "ios" | "desktop";
+export type PromptVariant = "android-native" | "android-apk" | "ios-safari" | "in-app";
+
+type NavLike = Pick<Navigator, "userAgent" | "maxTouchPoints"> & { standalone?: boolean };
+
+/* ---------------- dismissal storage ---------------- */
+
+export interface DismissalState {
+  count: number;
+  lastAt: number | null;
+}
+
+const LEGACY_KEY = "ustedev:install-state";
+
+export function readDismissals(): DismissalState {
+  try {
+    const raw = localStorage.getItem(INSTALL_PROMPT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<DismissalState> | number;
+      if (typeof parsed === "number") return { count: parsed > 0 ? 1 : 0, lastAt: parsed > 0 ? parsed : null };
+      return { count: Number(parsed.count) || 0, lastAt: Number(parsed.lastAt) || null };
+    }
+    // Legacy key from the previous prompt: honor one prior dismissal.
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      const parsed = JSON.parse(legacy) as { dismissedAt?: number };
+      if (parsed.dismissedAt) return { count: 1, lastAt: parsed.dismissedAt };
+    }
+  } catch {
+    /* private mode / storage unavailable: behave as never dismissed */
+  }
+  return { count: 0, lastAt: null };
+}
+
+export function recordDismissal(now: number = Date.now()): DismissalState {
+  const next: DismissalState = { count: readDismissals().count + 1, lastAt: now };
+  try {
+    localStorage.setItem(INSTALL_PROMPT_KEY, JSON.stringify(next));
+  } catch {
+    /* private mode can throw; dismissal just won't persist */
+  }
+  return next;
+}
+
+export function isDismissalSuppressed(state: DismissalState = readDismissals(), now: number = Date.now()): boolean {
+  if (state.count >= MAX_DISMISSALS) return true;
+  return !!state.lastAt && now - state.lastAt < DISMISS_WINDOW_MS;
+}
+
+/* ---------------- environment / platform ---------------- */
+
+export function isStandalone(nav: NavLike = navigator): boolean {
+  try {
+    if (typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches) return true;
+  } catch { /* ignore */ }
+  return nav.standalone === true;
+}
+
+/** Feature check via the Capacitor global the native shell injects (no plugin import needed). */
+export function isCapacitorApp(win: Window = window): boolean {
+  const cap = (win as unknown as { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } }).Capacitor;
+  if (!cap) return false;
+  if (typeof cap.isNativePlatform === "function") {
+    try { return cap.isNativePlatform(); } catch { return false; }
+  }
+  return typeof cap.getPlatform === "function" && cap.getPlatform() !== "web";
+}
+
+export function detectPlatform(ua: string = navigator.userAgent, maxTouchPoints: number = navigator.maxTouchPoints ?? 0): InstallPlatform {
+  // iPadOS reports as Macintosh; touch points are the giveaway.
+  if (/iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1)) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  return "desktop";
+}
+
+const IN_APP_RE = /(WhatsApp|Instagram|FBAN|FBAV|FBIS|FB_IAB|Facebook|TikTok|musical_ly|Snapchat|Line\/)/i;
+export function isInAppBrowser(ua: string = navigator.userAgent): boolean {
+  return IN_APP_RE.test(ua);
+}
+
+export function isIOSSafari(ua: string = navigator.userAgent, platform: InstallPlatform = detectPlatform(ua)): boolean {
+  return platform === "ios" && /Safari/i.test(ua) && !/(CriOS|FxiOS|EdgiOS|OPiOS|GSA)/i.test(ua) && !isInAppBrowser(ua);
+}
+
+/* ---------------- route / page-state gates ---------------- */
+
+export function isExcludedRoute(pathname: string): boolean {
+  const p = pathname || "/";
+  if (p === "/login" || p.startsWith("/login/") || p === "/signup" || p.startsWith("/signup/")) return true;
+  if (p === "/submit") return true;
+  if (/(^|\/)edit(\/|$)/.test(p)) return true;
+  if (/^\/post\/[^/]+/.test(p)) return true; // post detail (incl. comment detail)
+  return false;
+}
+
+export function hasOpenModal(doc: Document = document): boolean {
+  const nodes = doc.querySelectorAll('dialog[open], [aria-modal="true"]');
+  return Array.from(nodes).some((el) => !el.closest("[data-install-prompt]"));
+}
+
+export function isKeyboardOpen(win: Window = window): boolean {
+  const vv = win.visualViewport;
+  if (!vv) return false;
+  return win.innerHeight - vv.height > 120;
+}
+
+/* ---------------- eligibility ---------------- */
+
+export function isEligible(input: { distinctPages: number; routeChanges: number; elapsedMs: number }): boolean {
+  if (input.distinctPages >= 2) return true;
+  return input.elapsedMs >= 30_000 && input.routeChanges >= 1;
+}
+
+/* ---------------- variant resolution ---------------- */
+
+export function resolveVariant(input: {
+  platform: InstallPlatform;
+  inApp: boolean;
+  iosSafari: boolean;
+  hasNativePrompt: boolean;
+  apkAvailable: boolean;
+}): PromptVariant | null {
+  if (input.platform === "desktop") return null;
+  if (input.inApp) return "in-app";
+  if (input.platform === "android") {
+    // Prefer the real APK download over Chrome's PWA install prompt:
+    // the native prompt only adds a home-screen web app, not the app itself.
+    if (input.apkAvailable) return "android-apk";
+    return input.hasNativePrompt ? "android-native" : null;
+  }
+  return input.iosSafari ? "ios-safari" : null;
+}
+
+/* ---------------- APK fallback ---------------- */
+
+export function formatFileSize(bytes: number | null): string | null {
+  if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return null;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  const mb = bytes / (1024 * 1024);
+  const rounded = Math.round(mb * 10) / 10;
+  return `${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded} MB`;
+}
+
+/**
+ * Availability/size probe for the APK fallback. The HEAD itself targets
+ * APK_URL (GitHub Release asset) but runs server-side via
+ * /api/install/apk: the asset host sends no CORS headers, so a direct
+ * browser fetch is blocked and could never read the result.
+ */
+export async function checkApk(): Promise<{ available: boolean; sizeBytes: number | null }> {
+  try {
+    const res = await fetch("/api/install/apk", { headers: { accept: "application/json" } });
+    if (!res.ok) return { available: false, sizeBytes: null };
+    const data = (await res.json()) as { available?: boolean; sizeBytes?: number | null };
+    return {
+      available: !!data.available,
+      sizeBytes: typeof data.sizeBytes === "number" && data.sizeBytes > 0 ? data.sizeBytes : null,
+    };
+  } catch {
+    return { available: false, sizeBytes: null };
+  }
+}

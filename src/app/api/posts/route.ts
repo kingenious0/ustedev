@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { postSchema } from "@/lib/validation";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { tables } from "@/server/appwrite";
-import { resolveCommunityId, bumpPostCount, linkAttachments, adjustUserCounter, notifyMentions } from "@/server/services";
+import { after } from "next/server";
+import { resolveCommunityId, bumpPostCount, linkAttachments, adjustUserCounter, notifyMentions, notifyCommunityPost } from "@/server/services";
 
 export async function POST(req: Request) {
   try {
@@ -43,6 +44,9 @@ export async function POST(req: Request) {
     await bumpPostCount(user.$id);
     if (body.type === "project" && body.status === "shipped") await adjustUserCounter(user.$id, "shipped_count", 1);
     await notifyMentions(user, [body.title, body.body], "post", post.$id, body.body || body.title);
+    if (communityId) {
+      after(() => notifyCommunityPost(user, post.$id, communityId, body.title));
+    }
     return NextResponse.json({ id: post.$id });
   } catch (e) {
     return errorResponse(e);

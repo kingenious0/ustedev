@@ -10,11 +10,20 @@ import { timeAgo } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 const FILTERS: Record<string, { label: string; types: string[] }> = {
-  all: { label: "All", types: ["reply", "mention", "collab_request", "milestone", "secret_reply", "follow"] },
-  replies: { label: "Replies", types: ["reply", "secret_reply"] },
+  all: { label: "All", types: ["reply", "mention", "collab_request", "milestone", "secret_reply", "follow", "community_post", "secret_post"] },
   mentions: { label: "Mentions", types: ["mention"] },
-  collab: { label: "Collab requests", types: ["collab_request"] },
+  replies: { label: "Replies", types: ["reply", "secret_reply"] },
+  community: { label: "Community posts", types: ["community_post"] },
+  secrets: { label: "Secrets", types: ["secret_post"] },
 };
+
+const GROUPS: Array<{ key: string; label: string; types: string[] }> = [
+  { key: "mentions", label: "Mentions", types: ["mention"] },
+  { key: "replies", label: "Replies", types: ["reply", "secret_reply"] },
+  { key: "community", label: "Community posts", types: ["community_post"] },
+  { key: "secrets", label: "Secrets", types: ["secret_post"] },
+  { key: "other", label: "Other", types: ["collab_request", "milestone", "follow"] },
+];
 
 export const metadata = { title: "Notifications" };
 
@@ -25,7 +34,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   if (!viewer) redirect("/login");
 
   const res = await listNotifications(viewer.$id);
-  const rows = res.rows.filter((n) => FILTERS[filterKey].types.includes(n.type));
+  const rows = res.rows.filter((n) => FILTERS[filterKey].types.includes((n.type as string | undefined) ?? ""));
   const actors = await getUsersByIds(res.rows.map((n) => n.actor_id ?? ""));
 
   // Deep links: comment-targeted notifications jump straight to that comment.
@@ -53,16 +62,22 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       case "collab_request": return { lead: who, rest: ` wants to help with “${n.preview}”`, href: `/post/${n.target_id}` };
       case "follow": return { lead: who, rest: " followed you", href: actor ? `/u/${actor.username}` : "/" };
       case "milestone": return { lead: "Milestone", rest: `: ${n.preview}`, href: `/post/${n.target_id}` };
+      case "community_post": return { lead: "New post", rest: ` in ${n.preview || "a community"}`, href: n.target_id ? `/post/${n.target_id}` : "/" };
+      case "secret_post": return { lead: "New secret", rest: ": someone posted a new secret", href: "/secrets" };
       default: return { lead: who, rest: "", href: "/" };
     }
   };
+
+  const groups = filterKey === "all"
+    ? GROUPS.map((g) => ({ ...g, rows: rows.filter((n) => g.types.includes((n.type as string | undefined) ?? "")) })).filter((g) => g.rows.length > 0)
+    : [{ key: filterKey, label: FILTERS[filterKey].label, rows }];
 
   return (
     <div>
       <div className="flex items-end justify-between gap-4 flex-wrap mb-[18px]">
         <div>
           <h1 className="text-page-title text-tx-strong">Notifications</h1>
-          <p className="text-[14.5px] text-tx-body mt-1">Replies, mentions and collab requests.</p>
+          <p className="text-[14.5px] text-tx-body mt-1">Mentions, replies, community posts and secrets.</p>
         </div>
         <MarkAllReadButton />
       </div>
@@ -73,41 +88,51 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         ))}
       </div>
 
-      <Card className="overflow-hidden">
-        {rows.length === 0 ? (
-          <EmptyState title="Nothing here yet." body="Replies, mentions and collab requests will land here." />
-        ) : (
-          rows.map((n) => {
-            const actor = n.actor_id ? actors.get(n.actor_id) : null;
-            const t = textFor(n);
-            return (
-              <Link
-                key={n.$id}
-                href={t.href}
-                className={`flex items-center gap-3.5 px-4 py-4 border-b border-line last:border-0 transition-colors duration-state hover:bg-row-hover ${n.is_read ? "" : ""}`}
-                style={n.is_read ? undefined : { background: "var(--row-hover)" }}
-              >
-                {n.type === "secret_reply" || !actor ? (
-                  <span aria-hidden="true" className="w-9 h-9 rounded-full grid place-items-center font-semibold text-[14px] shrink-0 border" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>S</span>
-                ) : (
-                  <Avatar username={actor.username} url={actor.avatar_url} size={36} />
-                )}
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14.5px] leading-[21px] text-tx-body">
-                    <span className="font-medium text-tx-strong">{t.lead}</span>
-                    <span className="line-clamp-2">{t.rest}</span>
-                  </span>
-                  <span className="block text-[13px] text-tx-meta mt-0.5">{timeAgo(n.$createdAt)} ago</span>
-                </span>
-                {n.type === "collab_request" && (
-                  <span className="shrink-0 inline-flex items-center bg-accent text-on-accent font-semibold text-[13px] px-3 py-1.5 rounded-btn min-h-[36px]">View</span>
-                )}
-                {!n.is_read && <span aria-hidden="true" className="w-2 h-2 rounded-full bg-accent shrink-0" />}
-              </Link>
-            );
-          })
-        )}
-      </Card>
+      {rows.length === 0 ? (
+        <Card className="overflow-hidden">
+          <EmptyState title="Nothing here yet." body="Replies, mentions, community posts and secret alerts will land here." />
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {groups.map((group) => (
+            <section key={group.key} aria-label={group.label}>
+              <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-tx-meta mb-2 px-1">{group.label}</h2>
+              <Card className="overflow-hidden">
+                {group.rows.map((n) => {
+                  const actor = n.actor_id ? actors.get(n.actor_id) : null;
+                  const t = textFor(n);
+                  const anonymous = n.type === "secret_reply" || n.type === "secret_post" || !actor;
+                  return (
+                    <Link
+                      key={n.$id}
+                      href={t.href}
+                      className="flex items-center gap-3.5 px-4 py-4 border-b border-line last:border-0 transition-colors duration-state hover:bg-row-hover"
+                      style={n.is_read ? undefined : { background: "var(--row-hover)" }}
+                    >
+                      {anonymous ? (
+                        <span aria-hidden="true" className="w-9 h-9 rounded-full grid place-items-center font-semibold text-[14px] shrink-0 border" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>S</span>
+                      ) : (
+                        <Avatar username={actor!.username} url={actor!.avatar_url} size={36} />
+                      )}
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-[14.5px] leading-[21px] text-tx-body">
+                          <span className="font-medium text-tx-strong">{t.lead}</span>
+                          <span className="line-clamp-2">{t.rest}</span>
+                        </span>
+                        <span className="block text-[13px] text-tx-meta mt-0.5">{timeAgo(n.$createdAt)} ago</span>
+                      </span>
+                      {n.type === "collab_request" && (
+                        <span className="shrink-0 inline-flex items-center bg-accent text-on-accent font-semibold text-[13px] px-3 py-1.5 rounded-btn min-h-[36px]">View</span>
+                      )}
+                      {!n.is_read && <span aria-hidden="true" className="w-2 h-2 rounded-full bg-accent shrink-0" />}
+                    </Link>
+                  );
+                })}
+              </Card>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -96,6 +96,8 @@ const TITLES: Record<string, string> = {
   collab_request: "Collab request",
   follow: "New follower",
   milestone: "Milestone",
+  community_post: "New community post",
+  secret_post: "New secret",
 };
 
 /** Resolves where a notification should open, then pushes it. Runs after the response. */
@@ -117,5 +119,12 @@ export async function pushForNotification(
       if (u) url = `/u/${u.username}`;
     }
   } catch { /* link is optional */ }
+
+  // Type-specific fallbacks.
+  if (!url) {
+    if (type === "secret_post") url = "/secrets";
+    else if (type === "community_post" && targetType === "post") url = `/post/${targetId}`;
+  }
+
   await sendPushToUser(recipientId, { title: TITLES[type] ?? "UsteDev", body: preview, url });
 }

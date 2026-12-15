@@ -95,17 +95,17 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <div>
       {/* Composer (signed in) / join strip (signed out) */}
       {viewer ? (
-        <Card className="px-4 py-3.5 flex items-center gap-3">
+        <Card className="px-3 sm:px-4 py-3.5 flex items-center gap-2 sm:gap-3 overflow-hidden">
           <Link href={`/u/${viewer.username}`} aria-label="Your profile" className="shrink-0"><Avatar username={viewer.username} url={viewer.avatar_url} size={36} /></Link>
           <Link
             href="/submit?type=discussion"
-            className="flex-1 min-w-0 min-h-[40px] inline-flex items-center px-3.5 rounded-btn border border-line-input bg-canvas text-tx-meta text-[14.5px] hover:border-line-emphasis transition-colors duration-state truncate"
+            className="flex-1 min-w-0 min-h-[40px] inline-flex items-center px-3 sm:px-3.5 rounded-btn border border-line-input bg-canvas text-tx-meta text-[14.5px] hover:border-line-emphasis transition-colors duration-state truncate"
           >
             Share what you&apos;re building or ask something...
           </Link>
-          <Link href="/submit?type=discussion" aria-label="New text post" className={composerIconBtn}><Icon name="image" size={17} /></Link>
-          <Link href="/submit?type=link" aria-label="New link post" className={composerIconBtn}><Icon name="link" size={17} /></Link>
-          <Link href="/submit?type=project" aria-label="New project" className={`${composerIconBtn} !border-[var(--badge-collab-border)] text-accent`} style={{ background: "var(--badge-collab-bg)" }}><Icon name="cube" size={17} /></Link>
+          <Link href="/submit?type=discussion" aria-label="New text post" className={`hidden sm:inline-flex ${composerIconBtn}`}><Icon name="image" size={17} /></Link>
+          <Link href="/submit?type=link" aria-label="New link post" className={`hidden sm:inline-flex ${composerIconBtn}`}><Icon name="link" size={17} /></Link>
+          <Link href="/submit?type=project" aria-label="New project" className={`hidden sm:inline-flex ${composerIconBtn} !border-[var(--badge-collab-border)] text-accent`} style={{ background: "var(--badge-collab-bg)" }}><Icon name="cube" size={17} /></Link>
         </Card>
       ) : (
         <Card className="px-4 py-4 flex items-center gap-4 flex-wrap">

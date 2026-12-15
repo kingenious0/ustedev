@@ -36,8 +36,27 @@ export function AppShell({
   const router = useRouter();
   const [q, setQ] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => { setMenuOpen(false); setCreateOpen(false); }, [pathname]);
+
+  /* Hide the tab bar while the mobile keyboard is up (visual viewport shrinks). */
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setKeyboardOpen(window.innerHeight - vv.height > 120);
+    update();
+    vv.addEventListener("resize", update);
+    return () => vv.removeEventListener("resize", update);
+  }, []);
+
+  useEffect(() => {
+    if (!createOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setCreateOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [createOpen]);
 
   async function signOut() {
     setMenuOpen(false);
@@ -51,14 +70,18 @@ export function AppShell({
   }
 
   const narrow = pathname.startsWith("/post/") || pathname === "/submit";
+  const hideTabBar = pathname.startsWith("/post/") || keyboardOpen;
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
-    <div className="min-h-screen bg-canvas text-tx-body font-sans">
+    <div className="min-h-screen bg-canvas text-tx-body font-sans overflow-x-clip">
       {/* Header */}
-      <header className="sticky top-0 z-40 h-14 border-b border-line" style={{ background: "rgba(14,14,16,.9)", backdropFilter: "blur(10px)" }}>
-        <div className="h-full px-3 sm:px-6 flex items-center gap-2 sm:gap-5 max-w-shell mx-auto">
-          <Link href="/" className="flex items-center shrink-0" aria-label="UsteDev home">
+      <header
+        className="sticky top-0 z-40 border-b border-line"
+        style={{ background: "rgba(14,14,16,.92)", backdropFilter: "blur(10px)", paddingTop: "env(safe-area-inset-top, 0px)" }}
+      >
+        <div className="h-14 px-3 sm:px-6 flex items-center gap-2 sm:gap-5 max-w-shell mx-auto min-w-0">
+          <Link href="/" className="flex items-center shrink-0 min-w-0" aria-label="UsteDev home">
             <TedLogo size={32} textSize={19} />
           </Link>
 
@@ -77,7 +100,7 @@ export function AppShell({
             <kbd className="font-mono text-[12px] border border-line-emphasis rounded px-1.5 py-0.5 text-tx-meta">/</kbd>
           </form>
 
-          <div className="flex items-center gap-2 sm:gap-3 ml-auto md:ml-0 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-3 ml-auto md:ml-0 shrink-0">
             <Link href="/search" aria-label="Search" className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-body hover:text-tx-primary">
               <Icon name="search" size={18} />
             </Link>
@@ -88,7 +111,11 @@ export function AppShell({
                 </Link>
                 <Link href="/notifications" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-body hover:text-tx-primary transition-colors duration-state">
                   <Icon name="bell" size={18} />
-                  {unreadCount > 0 && <span aria-hidden="true" className="absolute top-2 right-2 w-2 h-2 rounded-full bg-accent" />}
+                  {unreadCount > 0 && (
+                    <span aria-hidden="true" className="absolute top-1 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-on-accent text-[10px] leading-none font-bold grid place-items-center">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
                 </Link>
                 {user.role === "admin" && (
                   <Link href="/moderation" className="hidden lg:inline-flex font-mono text-[12px] text-tx-meta hover:text-accent transition-colors duration-state">moderation</Link>
@@ -142,8 +169,11 @@ export function AppShell({
               </>
             ) : (
               <>
-                <Link href="/login" className="text-[14px] text-tx-body hover:text-tx-primary px-2 py-2 min-h-[44px] inline-flex items-center">Sign in</Link>
-                <Link href="/signup" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state">Join UsteDev</Link>
+                <Link href="/login" className="text-[14px] text-tx-body hover:text-tx-primary px-1.5 sm:px-2 py-2 min-h-[44px] inline-flex items-center shrink-0">Sign in</Link>
+                <Link href="/signup" className="inline-flex items-center justify-center bg-accent text-on-accent font-semibold text-[14px] px-3 sm:px-4 py-2 rounded-btn min-h-[40px] hover:brightness-110 transition duration-state shrink-0 whitespace-nowrap">
+                  <span className="sm:hidden">Join</span>
+                  <span className="hidden sm:inline">Join UsteDev</span>
+                </Link>
               </>
             )}
           </div>
@@ -152,7 +182,7 @@ export function AppShell({
 
       {/* Body grid */}
       <div
-        className={`mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-16 grid gap-8 ${
+        className={`mx-auto w-full max-w-[100vw] px-4 sm:px-6 pt-6 ${hideTabBar ? "pb-10" : "pb-[calc(var(--tab-bar-height,68px)+12px+env(safe-area-inset-bottom,0px))]"} md:pb-16 grid gap-6 md:gap-8 ${
           narrow
             ? "max-w-wide lg:grid-cols-[minmax(0,1fr)_300px]"
             : "max-w-shell md:grid-cols-[196px_minmax(0,1fr)] lg:grid-cols-[196px_minmax(0,1fr)_300px]"
@@ -198,40 +228,129 @@ export function AppShell({
           </aside>
         )}
 
-        <main className="min-w-0">{children}</main>
+        <main className="min-w-0 overflow-x-clip">{children}</main>
 
         {!narrow && <aside id="shell-right-rail" className="hidden lg:flex flex-col gap-4" aria-label="Sidebar" />}
         {narrow && <aside id="shell-right-rail" className="hidden lg:flex flex-col gap-4" aria-label="Sidebar" />}
       </div>
 
-      {/* Mobile bottom tab bar */}
-      <nav aria-label="Primary mobile" className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-line" style={{ background: "rgba(14,14,16,.95)", backdropFilter: "blur(10px)" }}>
-        <div className="grid grid-cols-5">
-          {[
-            { href: "/", label: "Feed", icon: "home" as const },
-            { href: "/projects", label: "Projects", icon: "folder" as const },
-            { href: "/submit", label: "New", icon: "plus" as const, center: true },
-            { href: "/secrets", label: "Secrets", icon: "lock" as const },
-            { href: user ? `/u/${user.username}` : "/login", label: "Profile", icon: "user" as const },
-          ].map((t) => (
-            <Link
-              key={t.label}
-              href={t.href}
-              aria-current={!t.center && active(t.href) ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[56px] text-[12px] leading-[16px] ${t.center ? "" : active(t.href) ? "text-accent" : "text-tx-meta"}`}
+      {/* Mobile floating tab bar (hidden on post detail + while the keyboard is open) */}
+      {!hideTabBar && (
+        <>
+          {createOpen && (
+            <button
+              type="button"
+              aria-label="Close create menu"
+              onClick={() => setCreateOpen(false)}
+              className="md:hidden fixed inset-0 z-[45] bg-black/60 cursor-default"
+            />
+          )}
+          {createOpen && (
+            <div
+              role="menu"
+              aria-label="Create"
+              className="pop-in md:hidden fixed z-50 inset-x-3 rounded-[20px] border border-line overflow-hidden"
+              style={{ bottom: "calc(var(--tab-bar-height, 68px) + 24px + env(safe-area-inset-bottom, 0px))", background: "var(--tag-bg)" }}
             >
-              {t.center ? (
-                <span className="w-9 h-9 -mt-3 rounded-btn bg-accent text-on-accent grid place-items-center shadow-none border border-line">
-                  <Icon name="plus" size={18} />
-                </span>
-              ) : (
-                <Icon name={t.icon} size={19} />
-              )}
-              {t.label}
+              {[
+                { href: "/submit?type=text", title: "Post", desc: "Ask something or start a discussion", icon: <Icon name="rows" size={20} />, tileBg: "var(--badge-info-bg)", tileText: "var(--badge-info-text)" },
+                { href: "/submit?type=project", title: "Project", desc: "Show something you built or need help with", icon: <Icon name="cube" size={20} />, tileBg: "var(--badge-collab-bg)", tileText: "var(--badge-collab-text)" },
+                { href: "/submit?type=secret", title: "Secret", desc: "Post anonymously", icon: <Icon name="lock" size={19} />, tileBg: "var(--badge-secret-bg)", tileText: "var(--badge-secret-text)" },
+              ].map((row, i) => (
+                <Link
+                  key={row.title}
+                  role="menuitem"
+                  href={row.href}
+                  onClick={() => setCreateOpen(false)}
+                  className={`flex items-center gap-3 px-3.5 py-3.5 min-h-[56px] transition-colors duration-state hover:bg-row-hover ${i > 0 ? "border-t border-line" : ""}`}
+                >
+                  <span aria-hidden="true" className="w-[44px] h-[44px] shrink-0 rounded-[12px] grid place-items-center" style={{ background: row.tileBg, color: row.tileText }}>
+                    {row.icon}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[16px] leading-[21px] font-semibold text-tx-strong">{row.title}</span>
+                    <span className="block truncate text-[12.5px] leading-[18px] text-tx-body">{row.desc}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+          <nav
+            aria-label="Primary mobile"
+            className="md:hidden fixed z-50 inset-x-3 rounded-[26px] border flex"
+            style={{
+              bottom: "calc(12px + env(safe-area-inset-bottom, 0px))",
+              height: "var(--tab-bar-height, 68px)",
+              background: "rgba(24,24,27,.94)",
+              backdropFilter: "blur(8px)",
+              borderColor: "#2a2a2f",
+            }}
+          >
+            {([
+              { href: "/", label: "Feed", icon: <Icon name="home" size={21} /> },
+              { href: "/projects", label: "Projects", icon: <Icon name="cube" size={21} /> },
+            ] as const).map((t) => {
+              const isActive = active(t.href);
+              return (
+                <Link
+                  key={t.label}
+                  href={t.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`relative flex-1 min-h-[44px] flex flex-col items-center justify-center gap-[3px] text-[12px] leading-[16px] transition-colors duration-state ${isActive ? "text-accent" : "text-tx-body hover:text-tx-primary"}`}
+                >
+                  {isActive && <span aria-hidden="true" className="absolute inset-x-1 inset-y-1.5 rounded-[18px]" style={{ background: "var(--badge-collab-bg)" }} />}
+                  <span className="relative inline-flex">{t.icon}</span>
+                  <span className="relative">{t.label}</span>
+                </Link>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => setCreateOpen((o) => !o)}
+              aria-label={createOpen ? "Close create menu" : "Create"}
+              aria-expanded={createOpen}
+              aria-haspopup="menu"
+              className="flex-1 min-h-[44px] flex items-center justify-center"
+            >
+              <span aria-hidden="true" className="w-[46px] h-[40px] rounded-[12px] bg-accent text-on-accent grid place-items-center">
+                <Icon name={createOpen ? "x" : "plus"} size={20} />
+              </span>
+            </button>
+
+            <Link
+              href="/secrets"
+              aria-current={active("/secrets") ? "page" : undefined}
+              className={`relative flex-1 min-h-[44px] flex flex-col items-center justify-center gap-[3px] text-[12px] leading-[16px] transition-colors duration-state ${active("/secrets") ? "text-accent" : "text-tx-body hover:text-tx-primary"}`}
+            >
+              {active("/secrets") && <span aria-hidden="true" className="absolute inset-x-1 inset-y-1.5 rounded-[18px]" style={{ background: "var(--badge-collab-bg)" }} />}
+              <span className="relative inline-flex"><Icon name="lock" size={21} /></span>
+              <span className="relative">Secrets</span>
             </Link>
-          ))}
-        </div>
-      </nav>
+            <Link
+              href={user ? `/u/${user.username}` : "/login"}
+              aria-current={(user ? pathname.startsWith(`/u/${user.username}`) : pathname === "/login") ? "page" : undefined}
+              aria-label={user ? `Profile, ${user.username}` : "Profile"}
+              className={`relative flex-1 min-h-[44px] flex flex-col items-center justify-center gap-[3px] text-[12px] leading-[16px] transition-colors duration-state ${(user ? pathname.startsWith(`/u/${user.username}`) : pathname === "/login") ? "text-accent" : "text-tx-body hover:text-tx-primary"}`}
+            >
+              {(user ? pathname.startsWith(`/u/${user.username}`) : pathname === "/login") && <span aria-hidden="true" className="absolute inset-x-1 inset-y-1.5 rounded-[18px]" style={{ background: "var(--badge-collab-bg)" }} />}
+              <span className="relative inline-flex">
+                {user ? (
+                  <>
+                    <Avatar username={user.username} url={user.avatar_url} size={26} />
+                    {unreadCount > 0 && (
+                      <span aria-hidden="true" className="absolute -top-[1px] -right-[1px] w-[10px] h-[10px] rounded-full bg-accent" style={{ border: "2px solid #18181b" }} />
+                    )}
+                  </>
+                ) : (
+                  <Icon name="user" size={21} />
+                )}
+              </span>
+              <span className="relative">Profile</span>
+            </Link>
+          </nav>
+        </>
+      )}
 
       <InstallPopup />
     </div>

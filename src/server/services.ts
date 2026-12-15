@@ -5,11 +5,13 @@ import { HttpError } from "./auth";
 import {
   findVote, getPost, getSecret, getComment, getReport,
   findMembership, findFollow, getCommunityBySlug, getUserById, getUserByUsername, getAttachment,
+  getCommunityById, listCommunityMembers, listUsers,
 } from "./repos";
 import { sniffMime } from "./sniff";
 import { pushForNotification } from "./push";
 import { findMentions } from "@/lib/mentions";
 import { ATTACHMENT_CONFIG } from "@/lib/attachment-config";
+import { checkRateLimit } from "./ratelimit";
 import type { Users } from "./generated/appwrite/types";
 
 async function adjustColumn(tableId: string, rowId: string, column: string, delta: number) {
@@ -25,9 +27,11 @@ async function adjustScore(targetType: string, targetId: string, delta: number) 
   } catch { /* drift is repaired by reconcile script */ }
 }
 
+type NotifyType = "reply" | "mention" | "collab_request" | "milestone" | "secret_reply" | "follow" | "community_post" | "secret_post";
+
 export async function notify(
   recipientId: string, actorId: string,
-  type: "reply" | "mention" | "collab_request" | "milestone" | "secret_reply" | "follow",
+  type: NotifyType,
   targetType: string, targetId: string, preview: string,
 ) {
   if (!recipientId) return;
@@ -85,16 +89,22 @@ export async function castVote(
   return { score: beforeScore + delta, vote };
 }
 
-export async function toggleCommunityMembership(user: Users, communityId: string): Promise<boolean> {
+export async function toggleCommunityMembership(user: Users, communityId: string, notifyNewPosts = false): Promise<{ joined: boolean; notifyNewPosts: boolean }> {
   const existing = await findMembership(user.$id, communityId);
   if (existing) {
     await tables.communityMembers.delete(existing.$id);
     await adjustCount("communities", communityId, "member_count", -1);
-    return false;
+    return { joined: false, notifyNewPosts: false };
   }
-  await tables.communityMembers.create({ user_id: user.$id, community_id: communityId } as never);
+  await tables.communityMembers.create({ user_id: user.$id, community_id: communityId, notify_new_posts: notifyNewPosts } as never);
   await adjustCount("communities", communityId, "member_count", 1);
-  return true;
+  return { joined: true, notifyNewPosts };
+}
+
+export async function setCommunityPostNotify(user: Users, communityId: string, enabled: boolean): Promise<void> {
+  const existing = await findMembership(user.$id, communityId);
+  if (!existing) throw new HttpError(400, "Join the community first.");
+  await tables.communityMembers.update(existing.$id, { notify_new_posts: enabled } as never);
 }
 
 export async function toggleFollow(user: Users, followeeId: string): Promise<boolean> {
@@ -173,6 +183,51 @@ export async function notifyMentions(
     if (!mentioned || mentioned.$id === actor.$id) continue;
     const anonymous = opts?.anonymous ?? targetType === "secret";
     await notify(mentioned.$id, anonymous ? "" : actor.$id, "mention", targetType, targetId, preview);
+  }
+}
+
+/** Notify community members who opted in to new-post alerts (deduped: 1/user/community/hour). */
+export async function notifyCommunityPost(actor: Users, postId: string, communityId: string, title: string) {
+  if (!communityId) return;
+  try {
+    const [community, members] = await Promise.all([
+      getCommunityById(communityId),
+      listCommunityMembers(communityId, 500),
+    ]);
+    if (!community) return;
+    const label = `c/${community.slug}: ${title}`;
+    await Promise.all(members.rows.map(async (m) => {
+      if (m.user_id === actor.$id) return;
+      if (!m.notify_new_posts) return;
+      const member = await getUserById(m.user_id).catch(() => null);
+      if (!member || member.notify_community_posts === false) return;
+      const allowed = await checkRateLimit(`notif:community_post:${m.user_id}:${communityId}`, 1, 3600);
+      if (!allowed) return;
+      await notify(m.user_id, actor.$id, "community_post", "post", postId, label);
+    }));
+  } catch {
+    /* best-effort */
+  }
+}
+
+/** Notify users who opted in to secret alerts (deduped: 1/user/hour). */
+export async function notifySecretPosted(actor: Users, secretId: string, preview: string) {
+  try {
+    let offset = 0;
+    while (true) {
+      const page = await listUsers(100, offset);
+      await Promise.all(page.rows.map(async (u) => {
+        if (u.$id === actor.$id) return;
+        if (u.notify_secrets === false) return;
+        const allowed = await checkRateLimit(`notif:secret_post:${u.$id}`, 1, 3600);
+        if (!allowed) return;
+        await notify(u.$id, "", "secret_post", "secret", secretId, preview.slice(0, 180));
+      }));
+      offset += page.rows.length;
+      if (page.rows.length < 100 || offset >= 1000) break; // safety cap
+    }
+  } catch {
+    /* best-effort */
   }
 }
 

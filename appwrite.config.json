@@ -228,6 +228,20 @@
                     "size": 64,
                     "default": "",
                     "encrypt": false
+                },
+                {
+                    "key": "notify_secrets",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": true
+                },
+                {
+                    "key": "notify_community_posts",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": true
                 }
             ],
             "indexes": [
@@ -355,6 +369,13 @@
                     "size": 64,
                     "default": null,
                     "encrypt": false
+                },
+                {
+                    "key": "notify_new_posts",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
                 }
             ],
             "indexes": [
@@ -1258,9 +1279,9 @@
                 {
                     "key": "type",
                     "type": "string",
-                    "required": true,
+                    "required": false,
                     "array": false,
-                    "default": null,
+                    "default": "reply",
                     "format": "enum",
                     "elements": [
                         "reply",
@@ -1268,7 +1289,9 @@
                         "collab_request",
                         "milestone",
                         "secret_reply",
-                        "follow"
+                        "follow",
+                        "community_post",
+                        "secret_post"
                     ]
                 },
                 {

@@ -145,6 +145,24 @@ export async function listMemberships(userId: string) {
     queries: (q: any) => [q.equal("user_id", userId), q.limit(200)],
   });
 }
+
+export async function listCommunityMembers(communityId: string, limit = 500) {
+  return tables.communityMembers.list({
+    queries: (q: any) => [q.equal("community_id", communityId), q.limit(limit)],
+  });
+}
+
+export async function listUsers(limit = 200, offset = 0) {
+  return tables.users.list({
+    queries: (q: any) => [q.limit(limit), q.offset(offset)],
+  });
+}
+
+export async function listRecentNotifications(recipientId: string, type: string, limit = 20) {
+  return tables.notifications.list({
+    queries: (q: any) => [q.equal("recipient_id", recipientId), q.equal("type", type), q.orderDesc("$createdAt"), q.limit(limit)],
+  });
+}
 export async function findFollow(followerId: string, followeeId: string) {
   const res = await tables.follows.list({
     queries: (q: any) => [q.equal("follower_id", followerId), q.equal("followee_id", followeeId), q.limit(1)],

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { after } from "next/server";
 import { secretSchema } from "@/lib/validation";
 import { requireActiveUser, errorResponse } from "@/server/auth";
 import { tables } from "@/server/appwrite";
-import { bumpPostCount, linkAttachments, notifyMentions } from "@/server/services";
+import { bumpPostCount, linkAttachments, notifyMentions, notifySecretPosted } from "@/server/services";
 
 export async function POST(req: Request) {
   try {
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
     await linkAttachments(user, "secret", secret.$id, body.attachment_ids);
     await bumpPostCount(user.$id);
     await notifyMentions(user, [body.body], "secret", secret.$id, body.body);
+    after(() => notifySecretPosted(user, secret.$id, body.body));
     return NextResponse.json({ id: secret.$id });
   } catch (e) {
     return errorResponse(e);
