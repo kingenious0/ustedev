@@ -9,7 +9,7 @@ import { RowMenu } from "@/components/RowActions";
 import { ShareButton } from "@/components/ShareButton";
 import { CommentThread, CommentForm } from "@/components/Comments";
 import { buildCommentTree } from "@/server/comments";
-import { Badge, Card, Tag } from "@/components/ui";
+import { Badge, Card, Tag, VerifiedBadge } from "@/components/ui";
 import { AttachmentList } from "@/components/AttachmentList";
 import { RailSlot } from "@/components/RailSlot";
 import { CollabHelpButton } from "@/components/CollabHelp";
@@ -122,6 +122,7 @@ export default async function PostDetailPage({
           <>
             <Avatar username={author.username} url={author.avatar_url} size={28} />
             <Link href={`/u/${author.username}`} className="font-medium text-tx-primary hover:text-accent transition-colors duration-state">@{author.username}</Link>
+            {author.is_usted_verified && <VerifiedBadge />}
           </>
         )}
         <span>{ago(post.$createdAt)}</span>

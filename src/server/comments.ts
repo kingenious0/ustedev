@@ -32,6 +32,7 @@ export function buildCommentTree(
       isMine: !!opts.viewerId && c.author_id === opts.viewerId,
       isAdmin: !anonymous && author?.role === "admin",
       isFounder: !anonymous && !!author?.is_founder,
+      isVerified: !anonymous && !!author?.is_usted_verified,
       saved: opts.saves?.get(c.$id) ?? false,
       editedAt: c.edited_at ?? null,
       score: c.score ?? 0,

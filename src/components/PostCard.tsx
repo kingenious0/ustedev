@@ -3,7 +3,7 @@ import type { Posts, Secrets, Users, Communities, Attachments } from "@/server/g
 import { timeAgo, isBlankValue } from "@/lib/format";
 import { VotePill } from "./VotePill";
 import { ShareButton } from "./ShareButton";
-import { Badge, Tag, RoleBadge } from "./ui";
+import { Badge, Tag, RoleBadge, VerifiedBadge } from "./ui";
 import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
 import { RowMenu } from "./RowActions";
@@ -135,6 +135,7 @@ function PostMeta({ post, author, community, isLoggedIn, viewerId, saved }: RowP
         <Link href={`/u/${author.username}`} className="hover:text-accent transition-colors duration-state truncate">@{author.username}</Link>
       )}
       {author && <RoleBadge isFounder={author.is_founder} isAdmin={author.role === "admin"} />}
+      {author?.is_usted_verified && <VerifiedBadge />}
       <span aria-hidden="true" className="shrink-0">·</span>
       <span className="shrink-0">{timeAgo(post.$createdAt)}</span>
       <span className="ml-auto shrink-0 -mr-1">

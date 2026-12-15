@@ -17,7 +17,7 @@ import { chipLinkCls, chipStyle } from "@/components/ui";
 import { resolveItems } from "@/server/resolve-items";
 import { PostRow, ProjectRow, SecretRow } from "@/components/PostCard";
 import { UnhideButton, UnsaveButton } from "@/components/SavedItems";
-import { RoleBadge } from "@/components/ui";
+import { RoleBadge, VerifiedBadge } from "@/components/ui";
 import { MentionText } from "@/components/MentionText";
 import { ProfilePicture } from "@/components/ImageViewer";
 import { FollowButton } from "@/components/ToggleButtons";
@@ -268,6 +268,7 @@ export default async function ProfilePage({
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.01em] text-tx-strong leading-[28px]">{displayName}</h1>
             <RoleBadge isFounder={user.is_founder} isAdmin={user.role === "admin"} />
+            {user.is_usted_verified && <VerifiedBadge />}
             {viewer?.role === "admin" && user.is_bot && <Badge variant="neutral">BOT</Badge>}
           </div>
           <p className="font-mono text-[12px] text-tx-meta mt-1">

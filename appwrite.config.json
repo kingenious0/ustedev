@@ -258,6 +258,13 @@
                     "size": 32,
                     "default": "",
                     "encrypt": false
+                },
+                {
+                    "key": "is_usted_verified",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
                 }
             ],
             "indexes": [

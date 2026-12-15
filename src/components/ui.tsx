@@ -63,6 +63,28 @@ export function RoleBadge({ isFounder, isAdmin }: { isFounder?: boolean | null; 
   return null;
 }
 
+/** Gold starburst + check (inline SVG, Twitter/X gold aesthetic). Format-verified USTED students only; render via `{user.is_usted_verified && <VerifiedBadge />}`. */
+export function VerifiedBadge({ className = "" }: { className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label="Verified USTED student"
+      title="Verified USTED student"
+      className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${className}`}
+      style={{ color: "#f0b429" }}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
+        <polygon
+          fill="#f0b429"
+          points="12,1.5 14.1,4.1 17.3,2.9 17.8,6.2 21.1,6.8 19.9,9.9 22.5,12 19.9,14.1 21.1,17.3 17.8,17.8 17.3,21.1 14.1,19.9 12,22.5 9.9,19.9 6.8,21.1 6.2,17.8 2.9,17.3 4.1,14.1 1.5,12 4.1,9.9 2.9,6.8 6.2,6.2 6.8,2.9 9.9,4.1"
+        />
+        <path d="M8.8 12.3l2.2 2.2 4.4-4.8" fill="none" stroke="#0c0c0d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="font-mono font-medium" style={{ fontSize: 11, lineHeight: 1 }}>Verified</span>
+    </span>
+  );
+}
+
 export function Tag({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex items-center font-mono text-[12px] leading-[18px] text-tx-body px-2 py-[2px] rounded-badge" style={{ background: "var(--tag-bg)" }}>

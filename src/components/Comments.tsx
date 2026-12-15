@@ -8,7 +8,7 @@ import { ShareButton } from "./ShareButton";
 import { Hideable, hideItem } from "./Hideable";
 import { Icon } from "./icons";
 import { REPORT_REASONS } from "@/lib/validation";
-import { Badge, RoleBadge } from "./ui";
+import { Badge, RoleBadge, VerifiedBadge } from "./ui";
 import { Ted } from "./Ted";
 import { MentionText } from "./MentionText";
 import { MentionTextarea } from "./MentionTextarea";
@@ -25,6 +25,7 @@ export interface CommentNode {
   deleted?: boolean;
   isAdmin: boolean;
   isFounder: boolean;
+  isVerified?: boolean;
   saved: boolean;
   editedAt: string | null;
   adminAuthor: string | null;
@@ -423,6 +424,7 @@ export function CommentItem({
                 </button>
                 {node.isOp && <Badge variant="collab">OP</Badge>}
                 <RoleBadge isFounder={node.isFounder} isAdmin={node.isAdmin} />
+                {node.isVerified && <VerifiedBadge />}
               </>
             )}
             <span>· {timeAgo(node.createdAt)}</span>

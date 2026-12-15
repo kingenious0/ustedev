@@ -3,6 +3,12 @@ import { z } from "zod";
 export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 export const STUDENT_ID_RE = /^\d{10}$/;
 
+/** USTED/AAMUSTED index format: 10 digits, first digit 5/7/8, digits 2–3 = admission year 23–26. Format-only trust signal — never a signup gate. */
+export const USTED_STUDENT_ID_RE = /^[578](?:23|24|25|26)\d{7}$/;
+export function isUstedStudentIdFormat(value: string): boolean {
+  return USTED_STUDENT_ID_RE.test(value.trim());
+}
+
 export function passwordRules(pw: string) {
   return {
     length: pw.length >= 8,

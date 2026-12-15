@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ID } from "node-appwrite";
-import { signupSchema } from "@/lib/validation";
+import { signupSchema, isUstedStudentIdFormat } from "@/lib/validation";
 import { createAppwriteAccountWithId, createSession, setSessionCookie, syntheticEmail, HttpError, errorResponse } from "@/server/auth";
 import { getUserByUsername, getUserByStudentId } from "@/server/repos";
 import { tables } from "@/server/appwrite";
@@ -29,6 +29,7 @@ export async function POST(req: Request) {
       avatar_file_id: "",
       bio: "",
       skills: [],
+      is_usted_verified: isUstedStudentIdFormat(body.student_id),
       role: process.env.FIRST_ADMIN_USERNAME?.toLowerCase() === username.toLowerCase() ? ("admin" as never) : ("user" as never),
       is_open_to_collab: false,
       follower_count: 0,

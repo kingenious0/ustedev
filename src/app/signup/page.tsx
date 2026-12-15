@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthShell, authLabelCls, authInputCls, authHelperCls } from "@/components/AuthShell";
-import { Field } from "@/components/ui";
-import { USERNAME_RE, STUDENT_ID_RE, passwordRules } from "@/lib/validation";
+import { Field, VerifiedBadge } from "@/components/ui";
+import { USERNAME_RE, STUDENT_ID_RE, isUstedStudentIdFormat, passwordRules } from "@/lib/validation";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -73,6 +73,11 @@ export default function SignupPage() {
             maxLength={10}
             className={authInputCls}
           />
+          {isUstedStudentIdFormat(studentId) && (
+            <p className="mt-1.5 flex items-center" aria-live="polite">
+              <VerifiedBadge />
+            </p>
+          )}
         </Field>
 
         <div>
