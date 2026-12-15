@@ -8,6 +8,7 @@ const PATHS: Record<string, string[]> = {
   file: ["M4 2h5l3 3v9H4z", "M9 2v3h3"],
   download: ["M8 2v8", "M4.5 7L8 10.5 11.5 7", "M3 13.5h10"],
   x: ["M4 4l8 8", "M12 4l-8 8"],
+  menu: ["M2 4h12M2 8h12M2 12h12"],
   plus: ["M8 3v10", "M3 8h10"],
   bell: ["M8 2a4 4 0 0 1 4 4v2.8l1.4 3.2H2.6L4 8.8V6a4 4 0 0 1 4-4Z", "M6.8 14.2a1.4 1.4 0 0 0 2.4 0"],
   search: ["M7 2.5a4.5 4.5 0 1 0 .001 0Z", "M10.4 10.4L14 14"],

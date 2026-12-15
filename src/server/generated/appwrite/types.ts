@@ -499,6 +499,24 @@ export type BotSettings = Models.Row & {
     "paused"?: boolean;
 }
 
+export type BotScheduleCreate = {
+    "bot_user_id"?: string;
+    "bot_username"?: string;
+    "action"?: string;
+    "payload"?: string;
+    "due_at"?: string;
+    "status"?: string;
+}
+
+export type BotSchedule = Models.Row & {
+    "bot_user_id"?: string;
+    "bot_username"?: string;
+    "action"?: string;
+    "payload"?: string;
+    "due_at"?: string;
+    "status"?: string;
+}
+
 declare const __roleStringBrand: unique symbol;
 export type RoleString = string & { readonly [__roleStringBrand]: never };
 
@@ -1426,6 +1444,44 @@ export type DatabaseTableMap = {
         "paused"?: boolean;
       }>, options?: { queries?: (q: { equal: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; notEqual: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; lessThan: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; lessThanEqual: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; greaterThan: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; greaterThanEqual: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; contains: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; search: <K extends QueryableKeys<BotSettings>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<BotSettings>>(field: K) => string; isNotNull: <K extends QueryableKeys<BotSettings>>(field: K) => string; startsWith: <K extends QueryableKeys<BotSettings>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<BotSettings>>(field: K, value: string) => string; between: <K extends QueryableKeys<BotSettings>>(field: K, start: ExtractQueryValue<BotSettings[K]>, end: ExtractQueryValue<BotSettings[K]>) => string; select: <K extends keyof BotSettings>(fields: K[]) => string; orderAsc: <K extends keyof BotSettings>(field: K) => string; orderDesc: <K extends keyof BotSettings>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: BotSettings[] }>;
       deleteMany: (options?: { queries?: (q: { equal: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; notEqual: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; lessThan: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; lessThanEqual: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; greaterThan: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; greaterThanEqual: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; contains: <K extends QueryableKeys<BotSettings>>(field: K, value: ExtractQueryValue<BotSettings[K]>) => string; search: <K extends QueryableKeys<BotSettings>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<BotSettings>>(field: K) => string; isNotNull: <K extends QueryableKeys<BotSettings>>(field: K) => string; startsWith: <K extends QueryableKeys<BotSettings>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<BotSettings>>(field: K, value: string) => string; between: <K extends QueryableKeys<BotSettings>>(field: K, start: ExtractQueryValue<BotSettings[K]>, end: ExtractQueryValue<BotSettings[K]>) => string; select: <K extends keyof BotSettings>(fields: K[]) => string; orderAsc: <K extends keyof BotSettings>(field: K) => string; orderDesc: <K extends keyof BotSettings>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: BotSettings[] }>;
+    };
+    "bot_schedule": {
+      create: (data: {
+        "bot_user_id"?: string;
+        "bot_username"?: string;
+        "action"?: string;
+        "payload"?: string;
+        "due_at"?: string;
+        "status"?: string;
+      }, options?: { rowId?: string; permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<BotSchedule>;
+      get: (id: string) => Promise<BotSchedule>;
+      update: (id: string, data: Partial<{
+        "bot_user_id"?: string;
+        "bot_username"?: string;
+        "action"?: string;
+        "payload"?: string;
+        "due_at"?: string;
+        "status"?: string;
+      }>, options?: { permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<BotSchedule>;
+      delete: (id: string, options?: { transactionId?: string }) => Promise<void>;
+      list: (options?: { queries?: (q: { equal: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; notEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; lessThan: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; lessThanEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; greaterThan: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; greaterThanEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; contains: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; search: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<BotSchedule>>(field: K) => string; isNotNull: <K extends QueryableKeys<BotSchedule>>(field: K) => string; startsWith: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; between: <K extends QueryableKeys<BotSchedule>>(field: K, start: ExtractQueryValue<BotSchedule[K]>, end: ExtractQueryValue<BotSchedule[K]>) => string; select: <K extends keyof BotSchedule>(fields: K[]) => string; orderAsc: <K extends keyof BotSchedule>(field: K) => string; orderDesc: <K extends keyof BotSchedule>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[] }) => Promise<{ total: number; rows: BotSchedule[] }>;
+      createMany: (rows: Array<{
+        "bot_user_id"?: string;
+        "bot_username"?: string;
+        "action"?: string;
+        "payload"?: string;
+        "due_at"?: string;
+        "status"?: string;
+      } & { $id?: string; $permissions?: string[] }>, options?: { transactionId?: string }) => Promise<{ total: number; rows: BotSchedule[] }>;
+      updateMany: (data: Partial<{
+        "bot_user_id"?: string;
+        "bot_username"?: string;
+        "action"?: string;
+        "payload"?: string;
+        "due_at"?: string;
+        "status"?: string;
+      }>, options?: { queries?: (q: { equal: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; notEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; lessThan: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; lessThanEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; greaterThan: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; greaterThanEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; contains: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; search: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<BotSchedule>>(field: K) => string; isNotNull: <K extends QueryableKeys<BotSchedule>>(field: K) => string; startsWith: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; between: <K extends QueryableKeys<BotSchedule>>(field: K, start: ExtractQueryValue<BotSchedule[K]>, end: ExtractQueryValue<BotSchedule[K]>) => string; select: <K extends keyof BotSchedule>(fields: K[]) => string; orderAsc: <K extends keyof BotSchedule>(field: K) => string; orderDesc: <K extends keyof BotSchedule>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: BotSchedule[] }>;
+      deleteMany: (options?: { queries?: (q: { equal: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; notEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; lessThan: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; lessThanEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; greaterThan: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; greaterThanEqual: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; contains: <K extends QueryableKeys<BotSchedule>>(field: K, value: ExtractQueryValue<BotSchedule[K]>) => string; search: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<BotSchedule>>(field: K) => string; isNotNull: <K extends QueryableKeys<BotSchedule>>(field: K) => string; startsWith: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<BotSchedule>>(field: K, value: string) => string; between: <K extends QueryableKeys<BotSchedule>>(field: K, start: ExtractQueryValue<BotSchedule[K]>, end: ExtractQueryValue<BotSchedule[K]>) => string; select: <K extends keyof BotSchedule>(fields: K[]) => string; orderAsc: <K extends keyof BotSchedule>(field: K) => string; orderDesc: <K extends keyof BotSchedule>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: BotSchedule[] }>;
     }
   }
 };

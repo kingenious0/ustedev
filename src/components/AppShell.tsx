@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, avatarColor } from "./Avatar";
 import { Icon } from "./icons";
 import { TedLogo } from "./Ted";
@@ -38,8 +38,24 @@ export function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => { setMenuOpen(false); setCreateOpen(false); }, [pathname]);
+  useEffect(() => { setMenuOpen(false); setCreateOpen(false); setDrawerOpen(false); }, [pathname]);
+
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    drawerTriggerRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    drawerCloseRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeDrawer(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen, closeDrawer]);
 
   /* Hide the tab bar while the mobile keyboard is up (visual viewport shrinks). */
   useEffect(() => {
@@ -81,6 +97,17 @@ export function AppShell({
         style={{ background: "rgba(14,14,16,.92)", backdropFilter: "blur(10px)", paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <div className="h-14 px-3 sm:px-6 flex items-center gap-2 sm:gap-5 max-w-shell mx-auto min-w-0">
+          <button
+            ref={drawerTriggerRef}
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={drawerOpen}
+            aria-haspopup="dialog"
+            className="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2 text-tx-body hover:text-tx-primary transition-colors duration-state shrink-0"
+          >
+            <Icon name="menu" size={20} />
+          </button>
           <Link href="/" className="flex items-center shrink-0 min-w-0" aria-label="UsteDev home">
             <TedLogo size={32} textSize={19} />
           </Link>
@@ -185,11 +212,11 @@ export function AppShell({
         className={`mx-auto w-full max-w-[100vw] px-4 sm:px-6 pt-6 ${hideTabBar ? "pb-10" : "pb-[calc(var(--tab-bar-height,68px)+12px+env(safe-area-inset-bottom,0px))]"} md:pb-16 grid gap-6 md:gap-8 ${
           narrow
             ? "max-w-wide lg:grid-cols-[minmax(0,1fr)_300px]"
-            : "max-w-shell md:grid-cols-[196px_minmax(0,1fr)] lg:grid-cols-[196px_minmax(0,1fr)_300px]"
+            : "max-w-shell lg:grid-cols-[196px_minmax(0,1fr)_300px]"
         }`}
       >
         {!narrow && (
-          <aside className="hidden md:block">
+          <aside className="hidden lg:block">
             <nav aria-label="Primary" className="flex flex-col">
               {NAV.map((l) => (
                 <Link
@@ -349,6 +376,93 @@ export function AppShell({
               <span className="relative">Profile</span>
             </Link>
           </nav>
+        </>
+      )}
+
+      {/* Mobile communities drawer (below lg; desktop uses the left sidebar) */}
+      {drawerOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={closeDrawer}
+            className="lg:hidden fixed inset-0 z-[55] bg-black/60 cursor-default"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            className="pop-in lg:hidden fixed inset-y-0 left-0 z-[56] w-[85vw] max-w-[320px] bg-surface border-r border-line overflow-y-auto flex flex-col"
+            style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+          >
+            <div className="h-14 px-3 flex items-center justify-between border-b border-line shrink-0">
+              <TedLogo size={28} textSize={17} />
+              <button
+                ref={drawerCloseRef}
+                type="button"
+                onClick={closeDrawer}
+                aria-label="Close menu"
+                className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-body hover:text-tx-primary transition-colors duration-state"
+              >
+                <Icon name="x" size={18} />
+              </button>
+            </div>
+
+            <nav aria-label="Primary" className="flex flex-col px-2 py-2">
+              {NAV.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={active(l.href) ? "page" : undefined}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-btn text-[14.5px] leading-[22px] min-h-[44px] transition-colors duration-state ${active(l.href) ? "bg-raised text-tx-strong font-medium" : "text-tx-body hover:bg-row-hover hover:text-tx-primary"}`}
+                >
+                  <Icon name={l.icon} size={18} className={active(l.href) ? "text-accent" : "text-tx-meta"} />
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+
+            <p className="font-mono font-medium text-[11px] tracking-[0.06em] text-tx-meta px-4 pt-3 pb-1.5">CUSTOM FEEDS</p>
+            <nav aria-label="Custom feeds" className="flex flex-col px-2">
+              {[
+                { href: "/", label: "All" },
+                { href: "/projects", label: "Projects" },
+                { href: "/secrets", label: "Secrets" },
+              ].map((l) => (
+                <Link
+                  key={l.label}
+                  href={l.href}
+                  aria-current={active(l.href) ? "page" : undefined}
+                  className={`flex items-center px-3 py-2 rounded-btn text-[14.5px] leading-[22px] min-h-[44px] transition-colors duration-state ${active(l.href) ? "bg-raised text-tx-strong font-medium" : "text-tx-body hover:bg-row-hover hover:text-tx-primary"}`}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+
+            <p className="font-mono font-medium text-[11px] tracking-[0.06em] text-tx-meta px-4 pt-4 pb-1.5">COMMUNITIES</p>
+            <nav aria-label="Communities" className="flex flex-col px-2">
+              {communities.map((c) => (
+                <Link
+                  key={c.slug}
+                  href={`/c/${c.slug}`}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-btn text-[14.5px] leading-[22px] text-tx-body hover:bg-row-hover hover:text-tx-primary transition-colors duration-state min-h-[44px]"
+                >
+                  <span aria-hidden="true" className="w-[10px] h-[10px] rounded-[3px] inline-block shrink-0" style={{ background: c.color || avatarColor("c/" + c.slug) }} />
+                  <span className="truncate">c/{c.slug}</span>
+                </Link>
+              ))}
+              <Link href="/communities" className="px-3 py-2 rounded-btn text-[14px] text-accent hover:brightness-110 inline-flex items-center min-h-[44px] transition duration-state">
+                Browse all
+              </Link>
+            </nav>
+
+            <div className="px-4 mt-3 mb-6">
+              <Link href="/communities" className="w-full inline-flex items-center justify-center gap-1.5 bg-accent text-on-accent font-semibold text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
+                <Icon name="plus" size={15} /> Start a community
+              </Link>
+            </div>
+          </div>
         </>
       )}
 

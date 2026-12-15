@@ -1952,6 +1952,91 @@
                 }
             ],
             "indexes": []
+        },
+        {
+            "$id": "bot_schedule",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "bot_schedule",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "bot_user_id",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "bot_username",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "action",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "payload",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 4000,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "due_at",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 40,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "status",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 16,
+                    "default": "pending",
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "due_status_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "status",
+                        "due_at"
+                    ],
+                    "orders": []
+                },
+                {
+                    "key": "bot_sched_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "bot_user_id"
+                    ],
+                    "orders": []
+                }
+            ]
         }
     ],
     "buckets": [

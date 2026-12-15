@@ -38,6 +38,7 @@ export const tables = {
   pushDevices: db.use("push_devices"),
   botLogs: db.use("bot_logs"),
   botSettings: db.use("bot_settings"),
+  botSchedule: db.use("bot_schedule"),
 };
 export const ATTACHMENTS_BUCKET = "attachments";
 export { ENDPOINT, PROJECT_ID };

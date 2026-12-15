@@ -181,21 +181,22 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         )
       )}
 
+      {collabPosts.length > 0 && (
+        <Card className="p-4 mt-2">
+          <h2 className="font-semibold text-tx-strong text-[14px] mb-2">Looking for collaborators</h2>
+          {collabPosts.map((p) => (
+            <Link key={p.$id} href={`/post/${p.$id}`} className="block py-2.5 border-b border-line last:border-0 group">
+              <span className="block text-tx-primary font-medium text-[14px] leading-[20px] group-hover:text-accent transition-colors duration-state line-clamp-2">{p.title}</span>
+              <span className="block text-[13px] text-tx-meta mt-0.5 truncate">
+                {!isBlankValue(p.looking_for) ? p.looking_for : (p.tech_stack ?? []).join(" · ") || `by @${collabAuthors.get(p.author_id)?.username ?? "someone"}`}
+              </span>
+            </Link>
+          ))}
+          <Link href="/collab" className="inline-flex items-center min-h-[44px] text-[13.5px] text-accent hover:brightness-110 transition duration-state">See all on the collab board</Link>
+        </Card>
+      )}
+
       <RailSlot>
-        {collabPosts.length > 0 && (
-          <Card className="p-4">
-            <h2 className="font-semibold text-tx-strong text-[14px] mb-2">Looking for collaborators</h2>
-            {collabPosts.map((p) => (
-              <Link key={p.$id} href={`/post/${p.$id}`} className="block py-2.5 border-b border-line last:border-0 group">
-                <span className="block text-tx-primary font-medium text-[14px] leading-[20px] group-hover:text-accent transition-colors duration-state line-clamp-2">{p.title}</span>
-                <span className="block text-[13px] text-tx-meta mt-0.5 truncate">
-                  {!isBlankValue(p.looking_for) ? p.looking_for : (p.tech_stack ?? []).join(" · ") || `by @${collabAuthors.get(p.author_id)?.username ?? "someone"}`}
-                </span>
-              </Link>
-            ))}
-            <Link href="/collab" className="inline-flex items-center min-h-[44px] text-[13.5px] text-accent hover:brightness-110 transition duration-state">See all on the collab board</Link>
-          </Card>
-        )}
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-2.5">About UsteDev</h2>
           <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">A place for campus devs to show their work and find teammates.</p>

@@ -379,6 +379,25 @@ export async function listAllBotLogs(botUserId: string, limit = 200) {
   });
 }
 
+export async function listDueBotSchedule(nowIso: string, limit = 20) {
+  return tables.botSchedule.list({
+    queries: (q: any) => [q.equal("status", "pending"), q.lessThanEqual("due_at", nowIso), q.orderAsc("due_at"), q.limit(limit)],
+  });
+}
+
+export async function listBotScheduleAll(limit = 500) {
+  return tables.botSchedule.list({
+    queries: (q: any) => [q.orderDesc("due_at"), q.limit(limit)],
+  });
+}
+
+export async function findBotLog(botUserId: string, action: string, detail: string) {
+  const res = await tables.botLogs.list({
+    queries: (q: any) => [q.equal("bot_user_id", botUserId), q.equal("action", action), q.equal("detail", detail.slice(0, 500)), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+
 export async function getBotSettings() {
   return safeGet(() => tables.botSettings.get("global"));
 }

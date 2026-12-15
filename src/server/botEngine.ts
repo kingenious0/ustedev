@@ -1,20 +1,28 @@
 import { tables, usersAdmin } from "./appwrite";
 import {
-  listBotUsers, listPosts, listSecrets, listBotLogsSince, listAllBotLogs, listRecentBotLogs, getBotSettings,
+  listBotUsers, listPosts, listSecrets, listComments, getPost, getSecret,
+  listBotLogsSince, listAllBotLogs, listRecentBotLogs, findBotLog,
+  listDueBotSchedule, listBotScheduleAll, getBotSettings,
 } from "./repos";
-import { BOT_PERSONAS, personaForUsername, type BotPersona } from "../lib/bot-personas";
-import type { Users } from "./generated/appwrite/types";
+import {
+  BOT_PERSONAS, personaForUsername, inferTopics,
+  type BotPersona, type BotTextTemplate,
+} from "../lib/bot-personas";
+import {
+  activityFactor, isRawSecretsTime, nextWindowDue,
+} from "../../scripts/bots/schedule";
+import type { Users, Posts, Secrets } from "./generated/appwrite/types";
 
 /**
- * Live-bot engine. Content actions ALWAYS go through the public API routes
- * (POST /api/posts, /api/secrets, /api/comments, /api/votes) with a real
- * bot session cookie — never direct DB writes — so validation, rate
- * limits, notifications and moderation behave exactly as for humans.
- * The only direct writes are bot_logs rows (audit + daily limits) and the
- * bot_settings singleton (pause switch).
+ * Live-bot engine (v2): topic-matched, schedule-aware, abstains when it
+ * has nothing relevant to say. Content actions ALWAYS go through the
+ * public API routes with a real bot session cookie — never direct DB
+ * writes. Direct writes are limited to bot_logs (audit + limits) and
+ * bot_schedule (planned/staggered actions).
  *
- * Daily limits (enforced from bot_logs): 1 post-or-secret, 2 comments
- * (incl. secret replies), 1 upvote per bot per 24h.
+ * Daily limits (from bot_logs): 1 post-or-secret, 2 comments/replies,
+ * 3 upvotes per bot per 24h. Comments/votes require a topic shared by
+ * the target, the persona's allowedTopics, and the chosen template.
  */
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -28,6 +36,7 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 const choice = <T,>(arr: T[]): T | null => (arr.length ? arr[Math.floor(rnd() * arr.length)] : null);
+const intersects = (a: string[], b: string[]) => a.some((x) => b.includes(x));
 
 /* ---------------- pause switch ---------------- */
 
@@ -50,9 +59,7 @@ export async function setBotsPaused(paused: boolean) {
 
 /* ---------------- logging + daily limits ---------------- */
 
-type LogAction = "post" | "secret" | "comment" | "secret_reply" | "vote" | "seed_post" | "seed_secret" | "seed_comment" | "seed_secret_reply" | "seed_vote" | "error";
-
-async function logBotAction(bot: Users, action: LogAction | string, targetType: string, targetId: string, detail: string) {
+async function logBotAction(bot: Users, action: string, targetType: string, targetId: string, detail: string) {
   await tables.botLogs.create({
     bot_user_id: bot.$id,
     bot_username: bot.username,
@@ -64,22 +71,54 @@ async function logBotAction(bot: Users, action: LogAction | string, targetType: 
 }
 
 function categorize(action: string): "posts" | "comments" | "votes" | null {
-  if (["post", "secret", "seed_post", "seed_secret"].includes(action)) return "posts";
-  if (["comment", "secret_reply", "seed_comment", "seed_secret_reply"].includes(action)) return "comments";
-  if (["vote", "seed_vote"].includes(action)) return "votes";
+  const a = action.replace(/^seed_/, "");
+  if (a === "post" || a === "secret") return "posts";
+  if (a === "comment" || a === "secret_reply" || a === "comment_reply") return "comments";
+  if (a === "vote") return "votes";
   return null;
 }
 
-/* ---------------- bot sessions + API calls ---------------- */
-
-async function createBotSession(userId: string): Promise<{ secret: string; sessionId: string }> {
-  const session = (await usersAdmin.createSession(userId)) as unknown as { secret?: string; $id?: string };
-  if (!session.secret) throw new Error("Bot session creation returned no secret.");
-  return { secret: session.secret, sessionId: session.$id ?? "" };
+interface DailyCounts { posts: number; comments: number; votes: number }
+async function getDailyCounts(botUserId: string): Promise<DailyCounts> {
+  const sinceIso = new Date(Date.now() - DAY_MS).toISOString();
+  const rows = (await listBotLogsSince(botUserId, sinceIso, 100)).rows;
+  const counts: DailyCounts = { posts: 0, comments: 0, votes: 0 };
+  for (const l of rows) {
+    const c = categorize(String(l.action ?? ""));
+    if (c) counts[c]++;
+  }
+  return counts;
 }
+const LIMITS: DailyCounts = { posts: 1, comments: 2, votes: 3 };
 
-async function botApi(origin: string, secret: string, path: string, body: unknown): Promise<{ id?: string }> {
-  const res = await fetch(`${origin}${path}`, {
+/* ---------------- sessions + API ---------------- */
+
+interface BotSessionCtx {
+  origin: string;
+  byUsername: Map<string, Users>;
+  cache: Map<string, { secret: string; sessionId: string }>;
+}
+async function secretFor(ctx: BotSessionCtx, bot: Users): Promise<string> {
+  const key = bot.username.toLowerCase();
+  let s = ctx.cache.get(key);
+  if (!s) {
+    const session = (await usersAdmin.createSession(bot.$id)) as unknown as { secret?: string; $id?: string };
+    if (!session.secret) throw new Error("Bot session creation returned no secret.");
+    s = { secret: session.secret, sessionId: session.$id ?? "" };
+    ctx.cache.set(key, s);
+  }
+  return s.secret;
+}
+async function cleanupSessions(ctx: BotSessionCtx) {
+  for (const [username, s] of ctx.cache) {
+    const bot = ctx.byUsername.get(username);
+    if (bot && s.sessionId) await usersAdmin.deleteSession(bot.$id, s.sessionId).catch(() => undefined);
+  }
+  ctx.cache.clear();
+}
+async function botApi(ctx: BotSessionCtx, bot: Users, path: string, body: unknown): Promise<{ id?: string }> {
+  const secret = await secretFor(ctx, bot);
+  const res = await fetch(`${ctx.origin}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", cookie: `ustedev_session=${secret}` },
     body: JSON.stringify(body),
@@ -88,20 +127,200 @@ async function botApi(origin: string, secret: string, path: string, body: unknow
   if (!res.ok) throw new Error(data.error || `${path} failed (${res.status}).`);
   return data;
 }
-
-/* ---------------- content selection ---------------- */
-
-function unusedPosts(persona: BotPersona, usedDetails: string[]) {
-  return persona.posts.filter((p) => !usedDetails.some((d) => d.includes(p.title)));
-}
-function unusedSecrets(persona: BotPersona, usedDetails: string[]) {
-  return persona.secrets.filter((s) => !usedDetails.some((d) => d.includes(s.slice(0, 40))));
+function makeCtx(origin: string, bots: Users[]): BotSessionCtx {
+  return { origin, byUsername: new Map(bots.map((b) => [b.username.toLowerCase(), b])), cache: new Map() };
 }
 
-interface TickSummary {
-  paused: boolean;
-  actions: string[];
+/* ---------------- topic helpers ---------------- */
+
+function templateTopicsForTitle(title: string): string[] {
+  for (const p of BOT_PERSONAS) {
+    const tpl = p.posts.find((x) => x.title === title);
+    if (tpl) return tpl.topics;
+  }
+  return [];
 }
+
+function topicsOfPost(post: Posts): string[] {
+  const fromTpl = templateTopicsForTitle(post.title ?? "");
+  return fromTpl.length ? fromTpl : inferTopics(`${post.title ?? ""} ${post.body ?? ""}`);
+}
+function topicsOfSecret(secret: Secrets): string[] {
+  return inferTopics(secret.body ?? "");
+}
+
+function matchingTemplate<T extends BotTextTemplate>(templates: T[], targetTopics: string[], allowedTopics: string[]): T | null {
+  const ok = templates.filter(
+    (t) => t.topics?.length && intersects(t.topics, targetTopics) && intersects(t.topics, allowedTopics),
+  );
+  return choice(ok);
+}
+
+function fillPlaceholders(body: string, vars: { title?: string; excerpt?: string }): string {
+  let out = body;
+  if (vars.title) out = out.replaceAll("{title}", vars.title);
+  if (vars.excerpt) out = out.replaceAll("{excerpt}", vars.excerpt);
+  return out;
+}
+function excerptOf(text: string, words = 7): string {
+  return text.trim().split(/\s+/).slice(0, words).join(" ").replace(/[“”"]/g, "");
+}
+
+/* ---------------- scheduled payloads ---------------- */
+
+type BotPayload =
+  | { kind: "post"; seedKey: string; postIndex: number }
+  | { kind: "secret"; seedKey: string; secretIndex: number }
+  | { kind: "comment"; seedKey: string; targetSeedKey: string; templateKind: "comments" | "secretReplies"; templateIndex: number }
+  | { kind: "comment_reply"; seedKey: string; targetSeedKey: string; templateIndex: number; parentAuthorUsername: string; parentCommentBody: string };
+
+function parsePayload(raw: string | undefined): BotPayload | null {
+  try { return JSON.parse(raw ?? "{}") as BotPayload; } catch { return null; }
+}
+
+async function resolveSeedTargetId(payload: { targetSeedKey: string }): Promise<{ targetId: string; targetType: "post" | "secret" } | null> {
+  // seedKey format: seed:{username}:{kind}:{index}
+  const parts = payload.targetSeedKey.split(":");
+  const [, username, kind, idxRaw] = parts;
+  const idx = Number(idxRaw);
+  const persona = personaForUsername(username ?? "");
+  if (!persona) return null;
+  if (kind === "post") {
+    const tpl = persona.posts[idx];
+    if (!tpl) return null;
+    const log = await findBotLog(personaBotId(username), "seed_post", tpl.title).catch(() => null)
+      ?? await findBotLog(personaBotId(username), "post", tpl.title).catch(() => null);
+    return log?.target_id ? { targetId: log.target_id, targetType: "post" } : null;
+  }
+  const tpl = persona.secrets[idx];
+  if (!tpl) return null;
+  const log = await findBotLog(personaBotId(username), "seed_secret", tpl.body).catch(() => null)
+    ?? await findBotLog(personaBotId(username), "secret", tpl.body).catch(() => null);
+  return log?.target_id ? { targetId: log.target_id, targetType: "secret" } : null;
+}
+// Bot id lookup filled per-run via module-level cache (usernames are stable).
+const botIdCache = new Map<string, string>();
+function personaBotId(username: string): string {
+  return botIdCache.get(username.toLowerCase()) ?? "";
+}
+function primeBotIds(bots: Users[]) {
+  botIdCache.clear();
+  for (const b of bots) botIdCache.set(b.username.toLowerCase(), b.$id);
+}
+
+async function executePayload(
+  ctx: BotSessionCtx,
+  bot: Users,
+  persona: BotPersona,
+  payload: BotPayload,
+  logAction: string,
+): Promise<{ done: true; label: string } | { done: false; abstained: string }> {
+  if (payload.kind === "post") {
+    const tpl = persona.posts[payload.postIndex];
+    if (!tpl) return { done: false, abstained: "template missing" };
+    const r = await botApi(ctx, bot, "/api/posts", {
+      type: tpl.type, title: tpl.title, body: tpl.body, community_slug: "",
+      tech_stack: tpl.tech_stack ?? [], repo_url: tpl.repo_url ?? "", live_url: "", link_url: "",
+      looking_for: tpl.looking_for ?? "", collab_intent: tpl.looking_for ? "seeking_teammates" : "none",
+      is_open_to_collab: !!tpl.looking_for,
+      status: tpl.type === "project" ? (tpl.status ?? "in_progress") : null, attachment_ids: [],
+    });
+    await logBotAction(bot, logAction, "post", r.id ?? "", tpl.title);
+    return { done: true, label: `@${bot.username} ${tpl.type}: ${tpl.title}` };
+  }
+
+  if (payload.kind === "secret") {
+    const tpl = persona.secrets[payload.secretIndex];
+    if (!tpl) return { done: false, abstained: "template missing" };
+    const r = await botApi(ctx, bot, "/api/secrets", { body: tpl.body });
+    await logBotAction(bot, logAction, "secret", r.id ?? "", tpl.body);
+    return { done: true, label: `@${bot.username} secret: ${tpl.body.slice(0, 60)}…` };
+  }
+
+  // comment / comment_reply need a resolved target
+  const resolved = await resolveSeedTargetId(payload);
+  if (!resolved) return { done: false, abstained: "target not found (seed post not created yet)" };
+  const { targetId, targetType } = resolved;
+
+  if (payload.kind === "comment") {
+    const targetTopics = targetType === "post"
+      ? topicsOfPost((await getPost(targetId)) ?? ({ $id: targetId } as Posts))
+      : topicsOfSecret((await getSecret(targetId)) ?? ({ $id: targetId } as Secrets));
+    const pool = payload.templateKind === "comments" ? persona.comments : persona.secretReplies;
+    const tpl = pool[payload.templateIndex];
+    if (!tpl || !intersects(tpl.topics ?? [], targetTopics) || !intersects(tpl.topics ?? [], persona.allowedTopics)) {
+      return { done: false, abstained: `no topic match (${(tpl?.topics ?? []).join(",")} vs ${targetTopics.join(",")})` };
+    }
+    const body = fillPlaceholders(tpl.body, {});
+    const r = await botApi(ctx, bot, "/api/comments", { target_id: targetId, target_type: targetType, body, parent_id: "" });
+    await logBotAction(bot, logAction, targetType, targetId, body);
+    void r;
+    return { done: true, label: `@${bot.username} commented (${targetType}): ${body.slice(0, 60)}…` };
+  }
+
+  // comment_reply (1 level nested, addresses the parent comment)
+  const comments = (await listComments("post", targetId)).rows;
+  const parentAuthor = ctx.byUsername.get(payload.parentAuthorUsername.toLowerCase());
+  const parent = comments.find((c) => c.author_id === parentAuthor?.$id && c.body === payload.parentCommentBody);
+  if (!parent) return { done: false, abstained: "parent comment not found" };
+  const post = await getPost(targetId);
+  const targetTopics = post ? topicsOfPost(post) : inferTopics(parent.body ?? "");
+  const tpl = persona.commentReplies[payload.templateIndex];
+  if (!tpl || !intersects(tpl.topics ?? [], targetTopics) || !intersects(tpl.topics ?? [], persona.allowedTopics)) {
+    return { done: false, abstained: "no topic match for reply" };
+  }
+  const body = fillPlaceholders(tpl.body, { title: post?.title, excerpt: excerptOf(parent.body ?? "") });
+  await botApi(ctx, bot, "/api/comments", { target_id: targetId, target_type: "post", body, parent_id: parent.$id });
+  await logBotAction(bot, logAction, "post", targetId, body);
+  return { done: true, label: `@${bot.username} replied to @${payload.parentAuthorUsername}: ${body.slice(0, 60)}…` };
+}
+
+async function processDueSchedule(ctx: BotSessionCtx, bots: Users[], actions: string[]) {
+  const nowIso = new Date().toISOString();
+  const due = (await listDueBotSchedule(nowIso, 20)).rows;
+  for (const row of due) {
+    const bot = ctx.byUsername.get(String(row.bot_username ?? "").toLowerCase());
+    const persona = bot ? personaForUsername(bot.username) : null;
+    const payload = parsePayload(row.payload);
+    if (!bot || !persona || !payload) {
+      await tables.botSchedule.update(row.$id, { status: "failed" } as never).catch(() => undefined);
+      continue;
+    }
+    const category = categorize(String(row.action ?? ""));
+    if (category) {
+      const counts = await getDailyCounts(bot.$id);
+      if (counts[category] >= LIMITS[category]) {
+        const later = new Date(Date.now() + 8 * 3600000).toISOString();
+        await tables.botSchedule.update(row.$id, { due_at: later } as never).catch(() => undefined);
+        actions.push(`deferred @${bot.username} ${row.action} (daily ${category} limit)`);
+        continue;
+      }
+    }
+    try {
+      const result = await executePayload(ctx, bot, persona, payload, String(row.action ?? "post"));
+      if (result.done) {
+        actions.push(result.label);
+      } else {
+        actions.push(`abstained @${bot.username}: ${result.abstained}`);
+        if (category === "comments") {
+          await logBotAction(bot, "abstained", "", "", result.abstained).catch(() => undefined);
+        }
+      }
+      await tables.botSchedule.update(row.$id, { status: "done" } as never).catch(() => undefined);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`[bots] scheduled @${bot.username} failed:`, msg);
+      await tables.botSchedule.update(row.$id, { status: "failed" } as never).catch(() => undefined);
+      await logBotAction(bot, "error", "", "", msg).catch(() => undefined);
+      actions.push(`error: @${bot.username} scheduled — ${msg}`);
+    }
+  }
+  void bots;
+}
+
+/* ---------------- opportunistic tick ---------------- */
+
+interface TickSummary { paused: boolean; actions: string[] }
 
 export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Promise<TickSummary> {
   const { origin, dryRun = false } = opts;
@@ -110,297 +329,363 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
 
   const bots = (await listBotUsers()).rows;
   if (bots.length === 0) return { paused: false, actions };
+  primeBotIds(bots);
+  const ctx = makeCtx(origin, bots);
   const botIds = new Set(bots.map((b) => b.$id));
+  const rawSecrets = isRawSecretsTime(new Date());
 
-  const [postsRes, secretsRes] = await Promise.all([listPosts({ limit: 30 }), listSecrets(20)]);
-  const recentPosts = postsRes.rows;
-  const recentSecrets = secretsRes.rows;
+  try {
+    if (!dryRun) await processDueSchedule(ctx, bots, actions);
 
-  for (const bot of shuffle(bots)) {
-    const persona = personaForUsername(bot.username);
-    if (!persona) continue;
+    const [postsRes, secretsRes] = await Promise.all([listPosts({ limit: 30 }), listSecrets(20)]);
+    const recentPosts = postsRes.rows;
+    const recentSecrets = secretsRes.rows;
 
-    let secret: string | null = null;
-    let sessionId = "";
-    const ensureSecret = async () => {
-      if (!secret) {
-        const s = await createBotSession(bot.$id);
-        secret = s.secret;
-        sessionId = s.sessionId;
-      }
-      return secret;
-    };
+    for (const bot of shuffle(bots)) {
+      const persona = personaForUsername(bot.username);
+      if (!persona) continue;
+      const factor = activityFactor(bot.username, new Date());
+      try {
+        const counts = await getDailyCounts(bot.$id);
+        const liveCounts: DailyCounts = { ...counts };
+        const allLogs = dryRun ? [] : (await listAllBotLogs(bot.$id, 200)).rows;
+        const usedDetails = allLogs.map((l) => String(l.detail ?? ""));
+        const commentedTargets = new Set(allLogs.filter((l) => categorize(String(l.action ?? "")) === "comments").map((l) => String(l.target_id ?? "")));
+        const votedTargets = new Set(allLogs.filter((l) => categorize(String(l.action ?? "")) === "votes").map((l) => String(l.target_id ?? "")));
 
-    try {
-      const sinceIso = new Date(Date.now() - DAY_MS).toISOString();
-      const logs24 = (await listBotLogsSince(bot.$id, sinceIso, 100)).rows;
-      const counts = { posts: 0, comments: 0, votes: 0 };
-      for (const l of logs24) {
-        const c = categorize(String(l.action ?? ""));
-        if (c) counts[c]++;
-      }
-      const allLogs = dryRun ? [] : (await listAllBotLogs(bot.$id, 200)).rows;
-      const usedDetails = allLogs.map((l) => String(l.detail ?? ""));
-      const commentedTargets = new Set(allLogs.filter((l) => categorize(String(l.action ?? "")) === "comments").map((l) => String(l.target_id ?? "")));
-      const votedTargets = new Set(allLogs.filter((l) => categorize(String(l.action ?? "")) === "votes").map((l) => String(l.target_id ?? "")));
-
-      /* --- maybe post / secret --- */
-      if (counts.posts < 1 && rnd() < persona.postProbability) {
-        const asSecret = rnd() < persona.secretProbability;
-        if (asSecret) {
-          const pool = unusedSecrets(persona, usedDetails);
-          const text = choice(pool.length ? pool : persona.secrets);
-          if (text) {
-            const label = `@${bot.username} secret: ${text.slice(0, 60)}…`;
-            if (dryRun) actions.push(`[dry-run] ${label}`);
-            else {
-              const r = await botApi(origin, await ensureSecret(), "/api/secrets", { body: text });
-              await logBotAction(bot, "secret", "secret", r.id ?? "", text);
-              actions.push(label);
+        /* --- post / secret --- */
+        if (liveCounts.posts < LIMITS.posts && rnd() < persona.postProbability * factor) {
+          const asSecret = rawSecrets || rnd() < persona.secretProbability;
+          if (asSecret) {
+            const pool = persona.secrets.filter((s) => !usedDetails.some((d) => d.includes(s.body.slice(0, 40))));
+            const tpl = choice(pool.length ? pool : persona.secrets);
+            if (tpl) {
+              const label = `@${bot.username} secret: ${tpl.body.slice(0, 60)}…`;
+              if (dryRun) actions.push(`[dry-run] ${label}`);
+              else {
+                const r = await botApi(ctx, bot, "/api/secrets", { body: tpl.body });
+                await logBotAction(bot, "secret", "secret", r.id ?? "", tpl.body);
+                actions.push(label);
+              }
+              liveCounts.posts++;
             }
-            counts.posts++;
-          }
-        } else {
-          const poolAll = persona.posts;
-          const wantProject = rnd() < persona.projectProbability;
-          const filtered = unusedPosts(persona, usedDetails).filter((p) => wantProject ? p.type === "project" : p.type === "discussion");
-          const anyOfKind = poolAll.filter((p) => wantProject ? p.type === "project" : p.type === "discussion");
-          const tpl = choice(filtered.length ? filtered : anyOfKind);
-          if (tpl) {
-            const label = `@${bot.username} ${tpl.type} post: ${tpl.title}`;
-            if (dryRun) actions.push(`[dry-run] ${label}`);
-            else {
-              const r = await botApi(origin, await ensureSecret(), "/api/posts", {
-                type: tpl.type,
-                title: tpl.title,
-                body: tpl.body,
-                community_slug: "",
-                tech_stack: tpl.tech_stack ?? [],
-                repo_url: tpl.repo_url ?? "",
-                live_url: "",
-                link_url: "",
-                looking_for: tpl.looking_for ?? "",
-                collab_intent: tpl.looking_for ? "seeking_teammates" : "none",
-                is_open_to_collab: !!tpl.looking_for,
-                status: tpl.type === "project" ? (tpl.status ?? "in_progress") : null,
-                attachment_ids: [],
-              });
-              await logBotAction(bot, "post", "post", r.id ?? "", tpl.title);
-              actions.push(label);
-              // The new post becomes a comment target for later bots this tick.
-              recentPosts.unshift({ $id: r.id ?? "", author_id: bot.$id, title: tpl.title } as never);
+          } else {
+            const wantProject = rnd() < persona.projectProbability;
+            const pool = persona.posts.filter(
+              (p) => (wantProject ? p.type === "project" : p.type === "discussion") && !usedDetails.some((d) => d.includes(p.title)),
+            );
+            const fallback = persona.posts.filter((p) => (wantProject ? p.type === "project" : p.type === "discussion"));
+            const tpl = choice(pool.length ? pool : fallback);
+            if (tpl) {
+              const label = `@${bot.username} ${tpl.type} post: ${tpl.title}`;
+              if (dryRun) actions.push(`[dry-run] ${label}`);
+              else {
+                const r = await botApi(ctx, bot, "/api/posts", {
+                  type: tpl.type, title: tpl.title, body: tpl.body, community_slug: "",
+                  tech_stack: tpl.tech_stack ?? [], repo_url: tpl.repo_url ?? "", live_url: "", link_url: "",
+                  looking_for: tpl.looking_for ?? "", collab_intent: tpl.looking_for ? "seeking_teammates" : "none",
+                  is_open_to_collab: !!tpl.looking_for,
+                  status: tpl.type === "project" ? (tpl.status ?? "in_progress") : null, attachment_ids: [],
+                });
+                await logBotAction(bot, "post", "post", r.id ?? "", tpl.title);
+                recentPosts.unshift({ $id: r.id ?? "", author_id: bot.$id, title: tpl.title, body: tpl.body } as Posts);
+                actions.push(label);
+              }
+              liveCounts.posts++;
             }
-            counts.posts++;
           }
         }
-      }
 
-      /* --- maybe comment (up to 2/day) --- */
-      for (let slot = 0; slot < 2 && counts.comments < 2; slot++) {
-        if (rnd() >= (slot === 0 ? 0.65 : 0.35)) break;
-        const replyToSecret = rnd() < 0.35;
-        if (replyToSecret) {
-          const pool = recentSecrets.filter((s) => s.author_id !== bot.$id && !commentedTargets.has(s.$id));
-          const target = (pool.filter((s) => botIds.has(s.author_id)).length && rnd() < 0.6)
-            ? choice(pool.filter((s) => botIds.has(s.author_id)))
-            : choice(pool);
-          const text = choice(persona.secretReplies);
-          if (!target || !text) continue;
-          const label = `@${bot.username} replied to a secret: ${text.slice(0, 50)}…`;
-          if (dryRun) actions.push(`[dry-run] ${label}`);
-          else {
-            const r = await botApi(origin, await ensureSecret(), "/api/comments", {
-              target_id: target.$id, target_type: "secret", body: text, parent_id: "",
-            });
-            await logBotAction(bot, "secret_reply", "secret", target.$id, text);
-            actions.push(label);
-            commentedTargets.add(target.$id);
-            void r;
-          }
-          counts.comments++;
-        } else {
-          const pool = recentPosts.filter((p) => p.author_id !== bot.$id && !commentedTargets.has(p.$id));
-          const target = (pool.filter((p) => botIds.has(p.author_id)).length && rnd() < 0.6)
-            ? choice(pool.filter((p) => botIds.has(p.author_id)))
-            : choice(pool);
-          const text = choice(persona.comments);
-          if (!target || !text) continue;
-          const label = `@${bot.username} commented on "${(target as { title?: string }).title ?? "a post"}": ${text.slice(0, 50)}…`;
-          if (dryRun) actions.push(`[dry-run] ${label}`);
-          else {
-            await botApi(origin, await ensureSecret(), "/api/comments", {
-              target_id: target.$id, target_type: "post", body: text, parent_id: "",
-            });
-            await logBotAction(bot, "comment", "post", target.$id, `${text} — on: ${(target as { title?: string }).title ?? target.$id}`);
-            actions.push(label);
-            commentedTargets.add(target.$id);
-          }
-          counts.comments++;
-        }
-      }
+        /* --- comments / replies (topic match required, else abstain) --- */
+        if (!rawSecrets) {
+          for (let slot = 0; slot < 2 && liveCounts.comments < LIMITS.comments; slot++) {
+            if (rnd() >= (slot === 0 ? 0.65 : 0.35) * Math.max(factor, 0.2)) break;
 
-      /* --- maybe upvote (max 1/day) --- */
-      if (counts.votes < 1 && rnd() < 0.45) {
-        const pool = recentPosts.filter((p) => p.author_id !== bot.$id && !votedTargets.has(p.$id));
-        const target = choice(pool);
-        if (target) {
-          const label = `@${bot.username} upvoted "${(target as { title?: string }).title ?? "a post"}"`;
-          if (dryRun) actions.push(`[dry-run] ${label}`);
-          else {
-            await botApi(origin, await ensureSecret(), "/api/votes", {
-              target_id: target.$id, target_type: "post", value: 1, allow_downvote: true,
-            });
-            await logBotAction(bot, "vote", "post", target.$id, (target as { title?: string }).title ?? "");
-            actions.push(label);
+            // 35%: reply to a secret (anonymous, relatable)
+            if (rnd() < 0.35) {
+              const candidates = shuffle(recentSecrets.filter((s) => s.author_id !== bot.$id && !commentedTargets.has(s.$id)));
+              let acted = false;
+              for (const target of candidates.slice(0, 8)) {
+                const topics = topicsOfSecret(target);
+                const tpl = matchingTemplate(persona.secretReplies, topics, persona.allowedTopics);
+                if (!tpl) continue;
+                const label = `@${bot.username} replied to a secret (${topics.join(",")}): ${tpl.body.slice(0, 50)}…`;
+                if (dryRun) actions.push(`[dry-run] ${label}`);
+                else {
+                  await botApi(ctx, bot, "/api/comments", { target_id: target.$id, target_type: "secret", body: tpl.body, parent_id: "" });
+                  await logBotAction(bot, "secret_reply", "secret", target.$id, tpl.body);
+                  actions.push(label);
+                }
+                commentedTargets.add(target.$id);
+                liveCounts.comments++;
+                acted = true;
+                break;
+              }
+              if (!acted) {
+                const detail = "abstained: no topic-matched secret reply";
+                actions.push(`abstained @${bot.username}: ${detail}`);
+                if (!dryRun) await logBotAction(bot, "abstained", "secret", "", detail);
+              }
+              continue;
+            }
+
+            // 30% of post comments: reply to another bot's top-level comment
+            if (rnd() < 0.3) {
+              const candidates = shuffle(recentPosts.filter((p) => p.author_id !== bot.$id && !commentedTargets.has(p.$id))).slice(0, 5);
+              let acted = false;
+              for (const target of candidates) {
+                const postTopics = topicsOfPost(target);
+                const comments = (await listComments("post", target.$id)).rows
+                  .filter((c) => !c.parent_id && c.author_id !== bot.$id && botIds.has(c.author_id ?? ""));
+                const parent = choice(comments);
+                if (!parent) continue;
+                const parentTopics = [...new Set([...inferTopics(parent.body ?? ""), ...postTopics])];
+                const tpl = matchingTemplate(persona.commentReplies, parentTopics, persona.allowedTopics);
+                if (!tpl) continue;
+                const body = fillPlaceholders(tpl.body, { title: target.title, excerpt: excerptOf(parent.body ?? "") });
+                const parentAuthor = bots.find((b) => b.$id === parent.author_id);
+                const label = `@${bot.username} replied to @${parentAuthor?.username ?? "a bot"}: ${body.slice(0, 50)}…`;
+                if (dryRun) actions.push(`[dry-run] ${label}`);
+                else {
+                  await botApi(ctx, bot, "/api/comments", { target_id: target.$id, target_type: "post", body, parent_id: parent.$id });
+                  await logBotAction(bot, "comment_reply", "post", target.$id, body);
+                  actions.push(label);
+                }
+                liveCounts.comments++;
+                acted = true;
+                break;
+              }
+              if (!acted) {
+                const detail = "abstained: no topic-matched comment to reply to";
+                actions.push(`abstained @${bot.username}: ${detail}`);
+                if (!dryRun) await logBotAction(bot, "abstained", "post", "", detail);
+              }
+              continue;
+            }
+
+            // normal post comment
+            const candidates = shuffle(recentPosts.filter((p) => p.author_id !== bot.$id && !commentedTargets.has(p.$id)));
+            let acted = false;
+            for (const target of candidates.slice(0, 8)) {
+              const topics = topicsOfPost(target);
+              const tpl = matchingTemplate(persona.comments, topics, persona.allowedTopics);
+              if (!tpl) continue;
+              const body = fillPlaceholders(tpl.body, { title: target.title });
+              const label = `@${bot.username} commented on "${target.title}" (${topics.join(",")}): ${body.slice(0, 50)}…`;
+              if (dryRun) actions.push(`[dry-run] ${label}`);
+              else {
+                await botApi(ctx, bot, "/api/comments", { target_id: target.$id, target_type: "post", body, parent_id: "" });
+                await logBotAction(bot, "comment", "post", target.$id, `${body} — on: ${target.title}`);
+                actions.push(label);
+              }
+              commentedTargets.add(target.$id);
+              liveCounts.comments++;
+              acted = true;
+              break;
+            }
+            if (!acted) {
+              const detail = "abstained: no topic-matched post";
+              actions.push(`abstained @${bot.username}: ${detail}`);
+              if (!dryRun) await logBotAction(bot, "abstained", "post", "", detail);
+            }
+          }
+
+          /* --- upvotes (topic-matched, max 3/day) --- */
+          if (liveCounts.votes < LIMITS.votes && rnd() < 0.45 * Math.max(factor, 0.2)) {
+            const candidates = shuffle(recentPosts.filter((p) => p.author_id !== bot.$id && !votedTargets.has(p.$id)));
+            for (const target of candidates.slice(0, 8)) {
+              const topics = topicsOfPost(target);
+              if (!intersects(topics, persona.allowedTopics)) continue;
+              const label = `@${bot.username} upvoted "${target.title}" (${topics.join(",")})`;
+              if (dryRun) actions.push(`[dry-run] ${label}`);
+              else {
+                await botApi(ctx, bot, "/api/votes", { target_id: target.$id, target_type: "post", value: 1, allow_downvote: true });
+                await logBotAction(bot, "vote", "post", target.$id, target.title ?? "");
+                actions.push(label);
+              }
+              votedTargets.add(target.$id);
+              liveCounts.votes++;
+              break;
+            }
           }
         }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`[bots] @${bot.username} failed:`, msg);
+        if (!dryRun) await logBotAction(bot, "error", "", "", msg);
+        actions.push(`error: @${bot.username} — ${msg}`);
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error(`[bots] @${bot.username} failed:`, msg);
-      if (!dryRun) await logBotAction(bot, "error", "", "", msg).catch(() => undefined);
-      actions.push(`error: @${bot.username} — ${msg}`);
-    } finally {
-      if (sessionId) await usersAdmin.deleteSession(bot.$id, sessionId).catch(() => undefined);
     }
+  } finally {
+    await cleanupSessions(ctx);
   }
 
   return { paused: false, actions };
 }
 
-/* ---------------- one-time seed ---------------- */
+/* ---------------- seed (staggered via bot_schedule) ---------------- */
 
-const SEED_PLAN: Array<{ username: string; kind: "post" | "secret"; index: number }> = [
-  { username: "codekwame", kind: "post", index: 0 },
-  { username: "amabuilds", kind: "post", index: 0 },
-  { username: "esidesigns", kind: "post", index: 0 },
-  { username: "tundelurks", kind: "secret", index: 0 },
-  { username: "codekwame", kind: "post", index: 1 },
-  { username: "amabuilds", kind: "post", index: 1 },
-  { username: "esidesigns", kind: "post", index: 1 },
-  { username: "tundelurks", kind: "secret", index: 1 },
-  { username: "codekwame", kind: "secret", index: 0 },
-  { username: "amabuilds", kind: "post", index: 2 },
-  { username: "esidesigns", kind: "secret", index: 0 },
-  { username: "tundelurks", kind: "secret", index: 2 },
-  { username: "codekwame", kind: "post", index: 2 },
-  { username: "amabuilds", kind: "secret", index: 2 },
-  { username: "tundelurks", kind: "post", index: 0 },
-  { username: "tundelurks", kind: "secret", index: 3 },
-];
+function seedItems(): Array<{ username: string; kind: "post" | "secret"; index: number; seedKey: string }> {
+  const items: Array<{ username: string; kind: "post" | "secret"; index: number; seedKey: string }> = [];
+  const SECRET_LEANING = new Set(["tundelurks", "amabuilds", "akosua_dev"]);
+  for (const p of BOT_PERSONAS) {
+    items.push({ username: p.username, kind: "post", index: 0, seedKey: `seed:${p.username}:post:0` });
+    if (SECRET_LEANING.has(p.username)) {
+      items.push({ username: p.username, kind: "secret", index: 0, seedKey: `seed:${p.username}:secret:0` });
+    }
+  }
+  // A few second-wave items for the originals + a couple of new voices.
+  items.push(
+    { username: "codekwame", kind: "post", index: 1, seedKey: "seed:codekwame:post:1" },
+    { username: "codekwame", kind: "secret", index: 0, seedKey: "seed:codekwame:secret:0" },
+    { username: "tundelurks", kind: "secret", index: 1, seedKey: "seed:tundelurks:secret:1" },
+    { username: "yaw_codes", kind: "post", index: 1, seedKey: "seed:yaw_codes:post:1" },
+  );
+  return items;
+}
+
+const SEED_IMMEDIATE = new Set(["codekwame", "amabuilds", "esidesigns", "tundelurks", "yaw_codes", "efua_cs"]);
 
 export async function runBotSeed(origin: string): Promise<{ skipped: boolean; actions: string[] }> {
   await ensureBotSettings();
-  const recent = (await listRecentBotLogs(100)).rows;
-  if (recent.some((l) => String(l.action ?? "").startsWith("seed_"))) {
-    return { skipped: true, actions: ["seed already applied — skipping content"] };
-  }
-
   const bots = (await listBotUsers()).rows;
-  const byUsername = new Map(bots.map((b) => [b.username.toLowerCase(), b]));
-  const sessions = new Map<string, { secret: string; sessionId: string }>();
-  const secretFor = async (bot: Users) => {
-    const key = bot.username.toLowerCase();
-    let s = sessions.get(key);
-    if (!s) {
-      s = await createBotSession(bot.$id);
-      sessions.set(key, s);
-    }
-    return s.secret;
-  };
-
+  primeBotIds(bots);
+  const ctx = makeCtx(origin, bots);
   const actions: string[] = [];
-  const createdPosts: Array<{ id: string; authorId: string; title: string }> = [];
-  const createdSecrets: Array<{ id: string; authorId: string }> = [];
+  const byUsername = ctx.byUsername;
 
   try {
-    for (const item of SEED_PLAN) {
-      const bot = byUsername.get(item.username);
+    const existingSchedule = (await listBotScheduleAll(500)).rows;
+    const scheduledKeys = new Set(existingSchedule.map((r) => String(parsePayload(r.payload)?.seedKey ?? "")));
+    const existingLogs = (await listRecentBotLogs(500)).rows;
+
+    const isApplied = (item: { username: string; kind: "post" | "secret"; index: number }) => {
       const persona = personaForUsername(item.username);
-      if (!bot || !persona) continue;
-      if (item.kind === "secret") {
-        const text = persona.secrets[item.index];
-        if (!text) continue;
-        const r = await botApi(origin, await secretFor(bot), "/api/secrets", { body: text });
-        await logBotAction(bot, "seed_secret", "secret", r.id ?? "", text);
-        createdSecrets.push({ id: r.id ?? "", authorId: bot.$id });
-        actions.push(`seed secret @${bot.username}: ${text.slice(0, 60)}…`);
+      if (!persona) return true;
+      const detail = item.kind === "post" ? persona.posts[item.index]?.title : persona.secrets[item.index]?.body;
+      if (!detail) return true;
+      return existingLogs.some((l) => String(l.detail ?? "") === detail || String(l.detail ?? "").startsWith(detail.slice(0, 60)));
+    };
+
+    const items = seedItems();
+    interface PlannedItem { username: string; kind: "post" | "secret"; index: number; seedKey: string; due: Date; topics: string[]; titleOrBody: string }
+    const planned: PlannedItem[] = [];
+    const now = new Date();
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const persona = personaForUsername(item.username);
+      if (!persona || !byUsername.has(item.username)) continue;
+      if (isApplied(item) || scheduledKeys.has(item.seedKey)) continue;
+      const tpl = item.kind === "post" ? persona.posts[item.index] : persona.secrets[item.index];
+      if (!tpl) continue;
+      const immediate = SEED_IMMEDIATE.has(item.username) && item.seedKey.endsWith(":0");
+      const due = immediate ? new Date(now) : nextWindowDue(item.username, new Date(now.getTime() + i * 2 * 3600000));
+      planned.push({
+        username: item.username, kind: item.kind, index: item.index, seedKey: item.seedKey, due,
+        topics: item.kind === "post" ? (persona.posts[item.index]?.topics ?? []) : (persona.secrets[item.index]?.topics ?? []),
+        titleOrBody: item.kind === "post" ? (persona.posts[item.index]?.title ?? "") : (persona.secrets[item.index]?.body ?? ""),
+      });
+    }
+
+    // Execute or schedule each planned content item.
+    for (const item of planned) {
+      const bot = byUsername.get(item.username)!;
+      const persona = personaForUsername(item.username)!;
+      const payload: BotPayload = item.kind === "post"
+        ? { kind: "post", seedKey: item.seedKey, postIndex: item.index }
+        : { kind: "secret", seedKey: item.seedKey, secretIndex: item.index };
+      const logAction = item.kind === "post" ? "seed_post" : "seed_secret";
+      if (item.due.getTime() <= Date.now()) {
+        const r = await executePayload(ctx, bot, persona, payload, logAction);
+        actions.push(r.done ? r.label : `seed abstained @${item.username}: ${r.abstained}`);
       } else {
-        const tpl = persona.posts[item.index];
-        if (!tpl) continue;
-        const r = await botApi(origin, await secretFor(bot), "/api/posts", {
-          type: tpl.type,
-          title: tpl.title,
-          body: tpl.body,
-          community_slug: "",
-          tech_stack: tpl.tech_stack ?? [],
-          repo_url: tpl.repo_url ?? "",
-          live_url: "",
-          link_url: "",
-          looking_for: tpl.looking_for ?? "",
-          collab_intent: tpl.looking_for ? "seeking_teammates" : "none",
-          is_open_to_collab: !!tpl.looking_for,
-          status: tpl.type === "project" ? (tpl.status ?? "in_progress") : null,
-          attachment_ids: [],
-        });
-        await logBotAction(bot, "seed_post", "post", r.id ?? "", tpl.title);
-        createdPosts.push({ id: r.id ?? "", authorId: bot.$id, title: tpl.title });
-        actions.push(`seed ${tpl.type} @${bot.username}: ${tpl.title}`);
+        await tables.botSchedule.create({
+          bot_user_id: bot.$id, bot_username: bot.username, action: logAction,
+          payload: JSON.stringify(payload), due_at: item.due.toISOString(), status: "pending",
+        } as never);
+        actions.push(`scheduled ${logAction} @${item.username} due ${item.due.toISOString()}: ${item.titleOrBody.slice(0, 50)}`);
       }
     }
 
-    // Cross-bot conversation: comments on each other's seeded posts.
-    const botList = bots.filter((b) => personaForUsername(b.username));
-    let commentIdx = 0;
-    for (const post of createdPosts) {
-      const commenters = botList.filter((b) => b.$id !== post.authorId);
-      const commenter = commenters[commentIdx % commenters.length];
-      const persona = commenter ? personaForUsername(commenter.username) : null;
-      if (!commenter || !persona) continue;
-      const text = persona.comments[commentIdx % persona.comments.length];
-      await botApi(origin, await secretFor(commenter), "/api/comments", {
-        target_id: post.id, target_type: "post", body: text, parent_id: "",
-      });
-      await logBotAction(commenter, "seed_comment", "post", post.id, `${text} — on: ${post.title}`);
-      actions.push(`seed comment @${commenter.username} on "${post.title}"`);
-      commentIdx++;
+    // Schedule cross-bot comments 1–6h after their parent posts (never instant).
+    const postItems = planned.filter((p) => p.kind === "post");
+    const secretItems = planned.filter((p) => p.kind === "secret");
+    const scheduledCommentFor = new Map<string, string>(); // postSeedKey -> comment body (for nested replies)
+
+    for (let i = 0; i < postItems.length; i++) {
+      const target = postItems[i];
+      const others = BOT_PERSONAS.filter((p) => p.username !== target.username);
+      const commenterPersona = others[(i * 3 + 1) % others.length];
+      const tplIndex = commenterPersona.comments.findIndex((c) => intersects(c.topics ?? [], target.topics) && intersects(c.topics ?? [], commenterPersona.allowedTopics));
+      if (tplIndex < 0) continue;
+      const commenter = byUsername.get(commenterPersona.username);
+      if (!commenter) continue;
+      const seedKey = `seed:comment:${target.seedKey}:${commenterPersona.username}`;
+      if (scheduledKeys.has(seedKey)) continue;
+      const due = new Date(target.due.getTime() + (1 + (i % 5)) * 3600000 + Math.floor(rnd() * 3600000));
+      const payload: BotPayload = { kind: "comment", seedKey, targetSeedKey: target.seedKey, templateKind: "comments", templateIndex: tplIndex };
+      await tables.botSchedule.create({
+        bot_user_id: commenter.$id, bot_username: commenter.username, action: "seed_comment",
+        payload: JSON.stringify(payload), due_at: due.toISOString(), status: "pending",
+      } as never);
+      scheduledCommentFor.set(target.seedKey, commenterPersona.comments[tplIndex].body);
+      actions.push(`scheduled seed_comment @${commenterPersona.username} due ${due.toISOString()} on "${target.titleOrBody}"`);
     }
 
-    // Anonymous replies on the first few seeded secrets.
-    let replyIdx = 0;
-    for (const secret of createdSecrets.slice(0, 4)) {
-      const repliers = botList.filter((b) => b.$id !== secret.authorId);
-      const replier = repliers[replyIdx % repliers.length];
-      const persona = replier ? personaForUsername(replier.username) : null;
-      if (!replier || !persona) continue;
-      const text = persona.secretReplies[replyIdx % persona.secretReplies.length];
-      await botApi(origin, await secretFor(replier), "/api/comments", {
-        target_id: secret.id, target_type: "secret", body: text, parent_id: "",
-      });
-      await logBotAction(replier, "seed_secret_reply", "secret", secret.id, text);
-      actions.push(`seed secret reply @${replier.username}`);
-      replyIdx++;
+    for (let i = 0; i < secretItems.length; i++) {
+      const target = secretItems[i];
+      const others = BOT_PERSONAS.filter((p) => p.username !== target.username);
+      const replierPersona = others[(i * 5 + 2) % others.length];
+      const tplIndex = replierPersona.secretReplies.findIndex((c) => intersects(c.topics ?? [], target.topics) && intersects(c.topics ?? [], replierPersona.allowedTopics));
+      if (tplIndex < 0) continue;
+      const replier = byUsername.get(replierPersona.username);
+      if (!replier) continue;
+      const seedKey = `seed:secret-reply:${target.seedKey}:${replierPersona.username}`;
+      if (scheduledKeys.has(seedKey)) continue;
+      const due = new Date(target.due.getTime() + (2 + (i % 4)) * 3600000);
+      const payload: BotPayload = { kind: "comment", seedKey, targetSeedKey: target.seedKey, templateKind: "secretReplies", templateIndex: tplIndex };
+      await tables.botSchedule.create({
+        bot_user_id: replier.$id, bot_username: replier.username, action: "seed_secret_reply",
+        payload: JSON.stringify(payload), due_at: due.toISOString(), status: "pending",
+      } as never);
+      actions.push(`scheduled seed_secret_reply @${replierPersona.username} due ${due.toISOString()}`);
     }
 
-    // One cross-bot upvote each so seeded projects don't sit at zero.
-    for (let i = 0; i < botList.length; i++) {
-      const voter = botList[i];
-      const target = createdPosts.find((p) => p.authorId !== voter.$id && p.title.includes("Built"));
-      if (!target) continue;
-      await botApi(origin, await secretFor(voter), "/api/votes", {
-        target_id: target.id, target_type: "post", value: 1, allow_downvote: true,
-      });
-      await logBotAction(voter, "seed_vote", "post", target.id, target.title);
-      actions.push(`seed vote @${voter.username} -> "${target.title}"`);
+    // A few nested replies (1 level) on the scheduled comments.
+    let nested = 0;
+    for (const [postSeedKey, parentBody] of scheduledCommentFor) {
+      if (nested >= 3) break;
+      const parentPersona = BOT_PERSONAS.find((p) => p.comments.some((c) => c.body === parentBody));
+      const postItem = postItems.find((p) => p.seedKey === postSeedKey);
+      if (!parentPersona || !postItem) continue;
+      const replierPersona = BOT_PERSONAS.find(
+        (p) => p.username !== parentPersona.username && p.username !== postItem.username
+          && p.commentReplies.some((c) => intersects(c.topics ?? [], postItem.topics) && intersects(c.topics ?? [], p.allowedTopics)),
+      );
+      if (!replierPersona) continue;
+      const tplIndex = replierPersona.commentReplies.findIndex((c) => intersects(c.topics ?? [], postItem.topics));
+      const replier = byUsername.get(replierPersona.username);
+      if (!replier) continue;
+      const seedKey = `seed:nested:${postSeedKey}:${replierPersona.username}`;
+      if (scheduledKeys.has(seedKey)) continue;
+      const due = new Date(postItem.due.getTime() + 4 * 3600000 + nested * 3600000);
+      const payload: BotPayload = {
+        kind: "comment_reply", seedKey, targetSeedKey: postSeedKey, templateIndex: tplIndex,
+        parentAuthorUsername: parentPersona.username, parentCommentBody: parentBody,
+      };
+      await tables.botSchedule.create({
+        bot_user_id: replier.$id, bot_username: replier.username, action: "seed_comment_reply",
+        payload: JSON.stringify(payload), due_at: due.toISOString(), status: "pending",
+      } as never);
+      actions.push(`scheduled seed_comment_reply @${replierPersona.username} due ${due.toISOString()}`);
+      nested++;
     }
   } finally {
-    for (const [username, s] of sessions) {
-      const bot = byUsername.get(username);
-      if (bot && s.sessionId) await usersAdmin.deleteSession(bot.$id, s.sessionId).catch(() => undefined);
-    }
+    await cleanupSessions(ctx);
   }
 
-  return { skipped: false, actions };
+  return { skipped: actions.length === 0, actions };
 }
 
 export { BOT_PERSONAS };

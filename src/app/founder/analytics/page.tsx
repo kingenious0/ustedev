@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import { tables } from "@/server/appwrite";
 import { getUsersByIds } from "@/server/repos";
-import { Card, RoleBadge } from "@/components/ui";
+import { Badge, Card, RoleBadge } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
 import { Ted } from "@/components/Ted";
 import { Icon } from "@/components/icons";
@@ -152,6 +152,9 @@ export default async function FounderAnalyticsPage() {
 
   const botLogsRes = await tables.botLogs.list({ queries: (q: any) => [q.orderDesc("$createdAt"), q.limit(10)] }).catch(() => ({ rows: [] as any[] }));
   const botLogUsers = await getUsersByIds(botLogsRes.rows.map((l: any) => l.bot_user_id ?? ""));
+  const allUsersRes = await tables.users.list({ queries: (q: any) => [q.orderDesc("$createdAt"), q.limit(500)] }).catch(() => ({ rows: [] as any[] }));
+  const realUsers = allUsersRes.rows.filter((u: any) => !u.is_bot);
+  const botUsers = allUsersRes.rows.filter((u: any) => !!u.is_bot);
 
   const inWindow = (iso: string, from: string, to?: string) => iso >= from && (to ? iso < to : true);
   const countIn = (rows: { $createdAt: string }[], from: string, to?: string) => rows.filter((r) => inWindow(r.$createdAt, from, to)).length;
@@ -304,6 +307,49 @@ export default async function FounderAnalyticsPage() {
             })}
           </div>
         </Card>
+      </div>
+
+      <div className="mt-6">
+        <p className="font-mono text-[12px] tracking-wide text-tx-meta mb-2">ACCOUNTS</p>
+        <div className="grid gap-4 lg:grid-cols-2 items-start">
+          <Card className="overflow-hidden">
+            <p className="px-5 pt-4 pb-2 font-semibold text-tx-strong text-[15px]">Real users <span className="font-mono text-[12px] text-tx-meta font-normal">({realUsers.length})</span></p>
+            <div className="divide-y divide-line">
+              {realUsers.slice(0, 50).map((u: any) => (
+                <div key={u.$id} className="flex items-center gap-3 px-5 py-2.5 min-h-[52px]">
+                  <Avatar username={u.username} url={u.avatar_url} size={32} />
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-mono text-[12.5px] text-tx-primary truncate">@{u.username}</span>
+                    <span className="block text-[12.5px] text-tx-meta truncate">{u.display_name || u.username}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-tx-meta shrink-0">{u.post_count ?? 0} posts · {timeAgo(u.$createdAt)}</span>
+                </div>
+              ))}
+              {realUsers.length === 0 && <p className="px-5 py-4 text-[13.5px] text-tx-body">No real users yet.</p>}
+              {realUsers.length > 50 && <p className="px-5 py-3 font-mono text-[11px] text-tx-meta">+{realUsers.length - 50} more</p>}
+            </div>
+          </Card>
+          <Card className="overflow-hidden">
+            <p className="px-5 pt-4 pb-2 font-semibold text-tx-strong text-[15px]">Bot accounts <span className="font-mono text-[12px] text-tx-meta font-normal">({botUsers.length})</span></p>
+            <div className="divide-y divide-line">
+              {botUsers.slice(0, 50).map((u: any) => (
+                <div key={u.$id} className="flex items-center gap-3 px-5 py-2.5 min-h-[52px]">
+                  <Avatar username={u.username} url={u.avatar_url} size={32} />
+                  <span className="flex-1 min-w-0">
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-[12.5px] text-tx-primary truncate">@{u.username}</span>
+                      <Badge variant="neutral">BOT</Badge>
+                    </span>
+                    <span className="block text-[12.5px] text-tx-meta truncate">{u.bot_persona || "bot"}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-tx-meta shrink-0">{u.post_count ?? 0} posts · {timeAgo(u.$createdAt)}</span>
+                </div>
+              ))}
+              {botUsers.length === 0 && <p className="px-5 py-4 text-[13.5px] text-tx-body">No bot accounts yet. Run the bot seed.</p>}
+              {botUsers.length > 50 && <p className="px-5 py-3 font-mono text-[11px] text-tx-meta">+{botUsers.length - 50} more</p>}
+            </div>
+          </Card>
+        </div>
       </div>
 
       <div className="mt-6">
