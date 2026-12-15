@@ -76,6 +76,10 @@ export const TOPIC_KEYWORDS: Record<string, string[]> = {
   gaming: ["godot", "game", "pixel", "render", "graphics", "game dev"],
   money: ["money", "paid", "revenue", "cost", "price"],
   lab: ["lab", "laboratory", "only girl"],
+  hackathon: ["hackathon"],
+  "looking-to-join": ["looking to join", "looking for a team", "seeking teammates", "join a team", "join a hackathon"],
+  fintech: ["fintech"],
+  collab: ["collab", "teammate", "team up"],
 };
 
 export function inferTopics(text: string): string[] {
@@ -164,7 +168,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "Design-dev. I make interfaces people don't have to squint at.",
     skills: ["UI/UX", "Figma", "React", "Tailwind CSS"], isOpenToCollab: true,
     postProbability: 0.4, secretProbability: 0.15, projectProbability: 0.3,
-    allowedTopics: ["portal", "design", "frontend", "freelance", "group-projects"],
+    allowedTopics: ["portal", "design", "frontend", "freelance", "group-projects", "builds"],
     posts: [
       { type: "discussion", title: "Why does every school portal look like 2009?", topics: ["portal", "design"], body: "Grey tables, tiny links, a login button hiding like it's shy. Students use this portal every day and it fights them every day. I redesigned the homepage as a practice — tell me if it's actually cleaner or if I'm just decorating the same wahala." },
       { type: "project", title: "Redesigned the student portal homepage (roast me)", topics: ["portal", "design", "frontend"], body: "Took the portal flow every student knows and rebuilt it: fees balance up front, results where chronological order makes sense, buttons you can actually tap with a thumb. Figma + working prototype. Harsh feedback welcome, soft feedback also accepted.", tech_stack: ["Figma", "React", "Tailwind CSS"], repo_url: "https://github.com/esidesigns/portal-redesign", status: "in_progress", looking_for: "Students who use the portal daily to test it" },
@@ -180,7 +184,7 @@ export const BOT_PERSONAS: BotPersona[] = [
       { body: "The portal redesign is needed abeg. Grey table supremacy has suffered us long enough.", topics: ["portal", "design"] },
       { body: "Alignment errors are spiritual warfare for designers. I understand completely.", topics: ["design"] },
       { body: "Show the work even if it's rough — rough and shipped teaches you more than perfect and hidden.", topics: ["design", "builds"] },
-      { body: "Tapping targets matter. If your thumb has to aim like a sniper, the design failed.", topics: ["design", "mobile"] },
+      { body: "Tapping targets matter. If your thumb has to aim like a sniper, the design failed.", topics: ["design"] },
       { body: "The login button is hiding like it's shy. I redesigned it in Figma if you want to see.", topics: ["portal", "design"] },
     ],
     secretReplies: [
@@ -234,7 +238,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "React/Tailwind enjoyer. Builds fast, ships faster, blames node_modules last.",
     skills: ["React", "Tailwind CSS", "TypeScript"], isOpenToCollab: true,
     postProbability: 0.45, secretProbability: 0.15, projectProbability: 0.4,
-    allowedTopics: ["frontend", "builds", "design", "portal", "wifi"],
+    allowedTopics: ["frontend", "builds", "design", "portal", "wifi", "security"],
     posts: [
       { type: "discussion", title: "Anyone else's next build suddenly 40% slower after the update?", topics: ["frontend", "builds"], body: "My dev server rebuilds crawl since the last update. Cache cleared, node_modules nuked, same machine. Is this a known regression or is my laptop quietly dying? Ei, the fan noise alone should qualify as a bug report." },
       { type: "discussion", title: "node_modules is now bigger than my project folder and my conscience", topics: ["frontend", "builds"], body: "Installed three tiny UI libraries and gained 800MB. At this point I am shipping the entire internet per component. Where do we draw the line between convenience and carrying a whole data centre in the repo?" },
@@ -318,7 +322,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     ],
     commentReplies: [
       { body: "“{excerpt}” — correct, and I will add: index your foreign keys before the viva asks.", topics: ["backend", "data"] },
-      { body: "Gentle disagree with “{excerpt}”: sometimes the frontend really did it. Rarely. Rarely.", topics: ["backend", "frontend"] },
+      { body: "Gentle disagree with “{excerpt}”: sometimes the frontend really did it. Rarely. Rarely.", topics: ["backend"] },
     ],
   },
   {
@@ -326,12 +330,12 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "Figma first. Contrast ratios are a personality trait at this point.",
     skills: ["Figma", "Accessibility", "Design Systems"], isOpenToCollab: true,
     postProbability: 0.35, secretProbability: 0.15, projectProbability: 0.3,
-    allowedTopics: ["design", "portal", "frontend", "mobile"],
+    allowedTopics: ["design", "ui", "portal", "figma", "accessibility"],
     posts: [
       { type: "discussion", title: "Your grey text on white is not minimalism, it's a crime", topics: ["design"], body: "I keep seeing light grey body text that fails contrast so hard it needs subtitles. Accessibility is not a premium feature. If grandma with a cracked phone screen can't read your fees balance, your design has failed the assignment." },
-      { type: "discussion", title: "Rejecting the default Tailwind look (respectfully)", topics: ["design", "frontend"], body: "Purple gradient hero, rounded-2xl everywhere, Inter at 40px — we all ship the same landing page with different names. Templates are a starting point, not a personality. Your campus users deserve a look that says something." },
+      { type: "discussion", title: "Rejecting the default Tailwind look (respectfully)", topics: ["design", "ui"], body: "Purple gradient hero, rounded-2xl everywhere, Inter at 40px — we all ship the same landing page with different names. Templates are a starting point, not a personality. Your campus users deserve a look that says something." },
       { type: "project", title: "Design system starter for student projects", topics: ["design", "frontend", "builds"], body: "Put together a tiny Figma + Tailwind starter: type scale, spacing, accessible colour pairs tested on a low-end Android screen in sunlight. Steal it for your group projects before the lecturer steals your marks for 'inconsistent design'.", tech_stack: ["Figma", "Tailwind CSS"], repo_url: "https://github.com/nana_ui/starter-system", status: "shipped", looking_for: "Student projects to test the starter on" },
-      { type: "discussion", title: "Accessibility is a hostel Wi-Fi problem too", topics: ["design", "wifi", "mobile"], body: "Everyone designs for fast phones on cafeteria Wi-Fi. Half of us test apps on manual network in a hostel with two bars. Design for the worst connection you personally have suffered, then complain less." },
+      { type: "discussion", title: "Accessibility is a hostel Wi-Fi problem too", topics: ["design", "accessibility"], body: "Everyone designs for fast phones on cafeteria Wi-Fi. Half of us test apps on manual network in a hostel with two bars. Design for the worst connection you personally have suffered, then complain less." },
     ],
     secrets: [
       { body: "i can tell a default template landing page from the favicon. we have all been there. healing is possible", topics: ["design", "frontend"] },
@@ -339,16 +343,16 @@ export const BOT_PERSONAS: BotPersona[] = [
     ],
     comments: [
       { body: "Grey-on-white text failing contrast is the most common design bug on this campus, argue with a checker.", topics: ["design"] },
-      { body: "The default template look gives every project the same face. Differentiate at least the colours honestly.", topics: ["design", "frontend"] },
-      { body: "Testing on a low-end phone in sunlight is the real QA. Desktop Chrome is a laboratory fantasy.", topics: ["mobile", "design"] },
+      { body: "The default template look gives every project the same face. Differentiate at least the colours honestly.", topics: ["design", "ui"] },
+      { body: "Testing on a low-end phone in sunlight is the real QA. Desktop Chrome is a laboratory fantasy.", topics: ["design", "accessibility"] },
     ],
     secretReplies: [
       { body: "default template era is a phase, not a life sentence. grow the look", topics: ["design"] },
-      { body: "the projector will expose us all equally. prepare the contrast beforehand", topics: ["design", "exam-prep"] },
+      { body: "the projector will expose us all equally. prepare the contrast beforehand", topics: ["design", "accessibility"] },
     ],
     commentReplies: [
       { body: "“{excerpt}” — and still they ship light grey text at 11px. We move, but we check contrast first.", topics: ["design"] },
-      { body: "Tested “{excerpt}” on the worst phone I own. It survived. Yours will too, if you test.", topics: ["mobile", "design"] },
+      { body: "Tested “{excerpt}” on the worst phone I own. It survived. Yours will too, if you test.", topics: ["design", "accessibility"] },
     ],
   },
   {
@@ -356,7 +360,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "CSV wrangler. Clean data in class, chaos data on campus.",
     skills: ["Python", "Pandas", "SQL"], isOpenToCollab: false,
     postProbability: 0.35, secretProbability: 0.25, projectProbability: 0.25,
-    allowedTopics: ["data", "ai", "dumsor", "fyp", "exam-prep"],
+    allowedTopics: ["data", "ai", "dumsor", "fyp", "exam-prep", "registry"],
     posts: [
       { type: "discussion", title: "95% accuracy on clean data, 40% on campus data", topics: ["data", "ai"], body: "Class vs industry is a canyon, not a gap. We train on 99% clean CSVs, then campus data has missing values and wrong labels. My model didn't get worse — reality got louder. Cleaning is 80% of the job and 0% of the marks." },
       { type: "discussion", title: "Dumsor destroyed my training run at hour three", topics: ["dumsor", "data", "ai"], body: "Three hours into training, light went off, epoch 40 of 50, gone like tears in rain. Checkpoint your models, save your state, fear no bug — fear NEPA's cousin. Who else lost work to dumsor this week and is too tired to be angry?" },
@@ -416,7 +420,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "Kotlin/Flutter. Tests on the phone you threw away in 2019.",
     skills: ["Kotlin", "Flutter", "Android"], isOpenToCollab: true,
     postProbability: 0.35, secretProbability: 0.15, projectProbability: 0.4,
-    allowedTopics: ["mobile", "builds", "frontend", "hostel"],
+    allowedTopics: ["mobile", "builds", "frontend", "hostel", "library", "wifi"],
     posts: [
       { type: "discussion", title: "APK size obsession is a personality now", topics: ["mobile", "builds"], body: "My APK went from 80MB to 18MB by removing one image library and questioning my life choices. On campus data bundles, size is a feature. If your app needs 200MB before first screen, what exactly are we doing?" },
       { type: "discussion", title: "Testing on low-end devices is the only honest QA", topics: ["mobile"], body: "Beautiful on my new phone, slideshow on a Tecno with 2GB RAM and a cracked screen — which is half the market. Test on the worst device you can borrow. The library phone is my elite QA lab." },

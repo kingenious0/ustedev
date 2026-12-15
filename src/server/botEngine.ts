@@ -141,19 +141,42 @@ function templateTopicsForTitle(title: string): string[] {
   return [];
 }
 
-function topicsOfPost(post: Posts): string[] {
+export function topicsOfPost(post: Posts): string[] {
   const fromTpl = templateTopicsForTitle(post.title ?? "");
-  return fromTpl.length ? fromTpl : inferTopics(`${post.title ?? ""} ${post.body ?? ""}`);
+  if (fromTpl.length) return fromTpl;
+  return inferTopics(`${post.title ?? ""} ${post.body ?? ""}`);
 }
-function topicsOfSecret(secret: Secrets): string[] {
+export function topicsOfSecret(secret: Secrets): string[] {
   return inferTopics(secret.body ?? "");
 }
 
+/** Topics that describe the actual subject — a match must land on one of these when the target has any. */
+export const SPECIFIC_TOPICS = new Set([
+  "hackathon", "looking-to-join", "fintech", "collab", "fyp", "dumsor", "registry",
+  "grading", "shuttle", "hostel", "exam-prep", "group-projects", "security",
+  "freelance", "mobile", "gaming", "data", "ai", "lab",
+]);
+
+/**
+ * Strict comment eligibility (the @nana_ui-on-a-hackathon-post fix):
+ * 1. every topic on the template must be inside the persona's allowed scope;
+ * 2. template and target must share a topic;
+ * 3. if the target has specific topics, the shared topic must be specific —
+ *    a vague keyword hit (e.g. "frontend" in a hackathon post) is not enough
+ *    for a design-colours rant to pass.
+ */
+export function templateMatches(tpl: BotTextTemplate, targetTopics: string[], allowedTopics: string[]): boolean {
+  if (!tpl.topics?.length) return false;
+  if (!tpl.topics.every((t) => allowedTopics.includes(t))) return false;
+  const shared = tpl.topics.filter((t) => targetTopics.includes(t));
+  if (!shared.length) return false;
+  const specific = targetTopics.filter((t) => SPECIFIC_TOPICS.has(t));
+  if (specific.length && !shared.some((t) => specific.includes(t))) return false;
+  return true;
+}
+
 function matchingTemplate<T extends BotTextTemplate>(templates: T[], targetTopics: string[], allowedTopics: string[]): T | null {
-  const ok = templates.filter(
-    (t) => t.topics?.length && intersects(t.topics, targetTopics) && intersects(t.topics, allowedTopics),
-  );
-  return choice(ok);
+  return choice(templates.filter((t) => templateMatches(t, targetTopics, allowedTopics)));
 }
 
 function fillPlaceholders(body: string, vars: { title?: string; excerpt?: string }): string {
@@ -248,7 +271,7 @@ async function executePayload(
       : topicsOfSecret((await getSecret(targetId)) ?? ({ $id: targetId } as Secrets));
     const pool = payload.templateKind === "comments" ? persona.comments : persona.secretReplies;
     const tpl = pool[payload.templateIndex];
-    if (!tpl || !intersects(tpl.topics ?? [], targetTopics) || !intersects(tpl.topics ?? [], persona.allowedTopics)) {
+    if (!tpl || !templateMatches(tpl, targetTopics, persona.allowedTopics)) {
       return { done: false, abstained: `no topic match (${(tpl?.topics ?? []).join(",")} vs ${targetTopics.join(",")})` };
     }
     const body = fillPlaceholders(tpl.body, {});
@@ -266,7 +289,7 @@ async function executePayload(
   const post = await getPost(targetId);
   const targetTopics = post ? topicsOfPost(post) : inferTopics(parent.body ?? "");
   const tpl = persona.commentReplies[payload.templateIndex];
-  if (!tpl || !intersects(tpl.topics ?? [], targetTopics) || !intersects(tpl.topics ?? [], persona.allowedTopics)) {
+  if (!tpl || !templateMatches(tpl, targetTopics, persona.allowedTopics)) {
     return { done: false, abstained: "no topic match for reply" };
   }
   const body = fillPlaceholders(tpl.body, { title: post?.title, excerpt: excerptOf(parent.body ?? "") });
@@ -495,7 +518,10 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
             const candidates = shuffle(recentPosts.filter((p) => p.author_id !== bot.$id && !votedTargets.has(p.$id)));
             for (const target of candidates.slice(0, 8)) {
               const topics = topicsOfPost(target);
-              if (!intersects(topics, persona.allowedTopics)) continue;
+              const shared = topics.filter((t) => persona.allowedTopics.includes(t));
+              if (!shared.length) continue;
+              const specific = topics.filter((t) => SPECIFIC_TOPICS.has(t));
+              if (specific.length && !shared.some((t) => specific.includes(t))) continue;
               const label = `@${bot.username} upvoted "${target.title}" (${topics.join(",")})`;
               if (dryRun) actions.push(`[dry-run] ${label}`);
               else {
@@ -617,7 +643,7 @@ export async function runBotSeed(origin: string): Promise<{ skipped: boolean; ac
       const target = postItems[i];
       const others = BOT_PERSONAS.filter((p) => p.username !== target.username);
       const commenterPersona = others[(i * 3 + 1) % others.length];
-      const tplIndex = commenterPersona.comments.findIndex((c) => intersects(c.topics ?? [], target.topics) && intersects(c.topics ?? [], commenterPersona.allowedTopics));
+      const tplIndex = commenterPersona.comments.findIndex((c) => templateMatches(c, target.topics, commenterPersona.allowedTopics));
       if (tplIndex < 0) continue;
       const commenter = byUsername.get(commenterPersona.username);
       if (!commenter) continue;
@@ -637,7 +663,7 @@ export async function runBotSeed(origin: string): Promise<{ skipped: boolean; ac
       const target = secretItems[i];
       const others = BOT_PERSONAS.filter((p) => p.username !== target.username);
       const replierPersona = others[(i * 5 + 2) % others.length];
-      const tplIndex = replierPersona.secretReplies.findIndex((c) => intersects(c.topics ?? [], target.topics) && intersects(c.topics ?? [], replierPersona.allowedTopics));
+      const tplIndex = replierPersona.secretReplies.findIndex((c) => templateMatches(c, target.topics, replierPersona.allowedTopics));
       if (tplIndex < 0) continue;
       const replier = byUsername.get(replierPersona.username);
       if (!replier) continue;
@@ -661,10 +687,10 @@ export async function runBotSeed(origin: string): Promise<{ skipped: boolean; ac
       if (!parentPersona || !postItem) continue;
       const replierPersona = BOT_PERSONAS.find(
         (p) => p.username !== parentPersona.username && p.username !== postItem.username
-          && p.commentReplies.some((c) => intersects(c.topics ?? [], postItem.topics) && intersects(c.topics ?? [], p.allowedTopics)),
+          && p.commentReplies.some((c) => templateMatches(c, postItem.topics, p.allowedTopics)),
       );
       if (!replierPersona) continue;
-      const tplIndex = replierPersona.commentReplies.findIndex((c) => intersects(c.topics ?? [], postItem.topics));
+      const tplIndex = replierPersona.commentReplies.findIndex((c) => templateMatches(c, postItem.topics, replierPersona.allowedTopics));
       const replier = byUsername.get(replierPersona.username);
       if (!replier) continue;
       const seedKey = `seed:nested:${postSeedKey}:${replierPersona.username}`;
