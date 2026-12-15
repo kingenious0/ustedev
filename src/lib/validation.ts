@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
-export const STUDENT_ID_RE = /^\d{10}$/;
+/** Any index number: 1–15 digits (non-USTED students included). The USTED *verified* format below is stricter and never gates signup. */
+export const STUDENT_ID_RE = /^\d{1,15}$/;
 
 /** USTED/AAMUSTED index format: 10 digits, first digit 5/7/8, digits 2–3 = admission year 23–26. Format-only trust signal — never a signup gate. */
 export const USTED_STUDENT_ID_RE = /^[578](?:23|24|25|26)\d{7}$/;
@@ -34,7 +35,7 @@ export function normalizePhone(input: string): string | null {
 
 export const signupSchema = z.object({
   username: z.string().transform((s) => s.trim().toLowerCase()).pipe(z.string().regex(USERNAME_RE, "3–20 characters: lowercase letters, numbers, underscore.")),
-  student_id: z.string().regex(STUDENT_ID_RE, "Index number is 10 digits."),
+  student_id: z.string().regex(STUDENT_ID_RE, "Index number must be 1–15 digits."),
   password: z.string().refine(passwordValid, "8+ chars, 1 number, 1 symbol."),
 });
 export const loginSchema = z.object({

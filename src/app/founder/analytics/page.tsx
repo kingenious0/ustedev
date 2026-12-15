@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import { tables } from "@/server/appwrite";
 import { getUsersByIds } from "@/server/repos";
+import { personaForUsername } from "@/lib/bot-personas";
+import { BotRosterToggle } from "@/components/BotRosterToggle";
 import { Badge, Card, RoleBadge } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
 import { Ted } from "@/components/Ted";
@@ -155,6 +157,18 @@ export default async function FounderAnalyticsPage() {
   const allUsersRes = await tables.users.list({ queries: (q: any) => [q.orderDesc("$createdAt"), q.limit(500)] }).catch(() => ({ rows: [] as any[] }));
   const realUsers = allUsersRes.rows.filter((u: any) => !u.is_bot);
   const botUsers = allUsersRes.rows.filter((u: any) => !!u.is_bot);
+  const rosterLogsRes = await tables.botLogs.list({ queries: (q: any) => [q.orderDesc("$createdAt"), q.limit(500)] }).catch(() => ({ rows: [] as any[] }));
+  const lastActionByBot = new Map<string, string>();
+  for (const l of rosterLogsRes.rows as any[]) {
+    if (l.bot_user_id && !lastActionByBot.has(l.bot_user_id)) lastActionByBot.set(l.bot_user_id, l.$createdAt);
+  }
+  const botCommentCounts = await Promise.all(
+    botUsers.map(async (u: any) => {
+      const r = await tables.comments.list({ queries: (q: any) => [q.equal("author_id", u.$id), q.limit(1)] }).catch(() => ({ total: 0 }));
+      return [u.$id, r.total] as const;
+    }),
+  );
+  const botCommentCountById = new Map(botCommentCounts);
 
   const inWindow = (iso: string, from: string, to?: string) => iso >= from && (to ? iso < to : true);
   const countIn = (rows: { $createdAt: string }[], from: string, to?: string) => rows.filter((r) => inWindow(r.$createdAt, from, to)).length;
@@ -350,6 +364,39 @@ export default async function FounderAnalyticsPage() {
             </div>
           </Card>
         </div>
+      </div>
+
+      <div className="mt-6">
+        <p className="font-mono text-[12px] tracking-wide text-tx-meta mb-2">BOT ROSTER</p>
+        <Card className="overflow-hidden">
+          <div className="divide-y divide-line">
+            {botUsers.map((u: any) => {
+              const persona = personaForUsername(u.username);
+              const last = lastActionByBot.get(u.$id);
+              return (
+                <div key={u.$id} className="flex items-center gap-3 px-5 py-3 min-h-[60px] flex-wrap">
+                  <Avatar username={u.username} url={u.avatar_url} size={36} />
+                  <span className="flex-1 min-w-[180px]">
+                    <span className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-[12.5px] text-tx-primary">@{u.username}</span>
+                      <Badge variant="neutral">BOT</Badge>
+                      {!!u.bot_paused && <Badge variant="error">PAUSED</Badge>}
+                    </span>
+                    <span className="block text-[12.5px] text-tx-meta mt-0.5 truncate">
+                      {persona?.label ?? u.bot_persona ?? "bot"} · {persona ? (persona.allowedCommunities === null ? "any community" : persona.allowedCommunities.map((s) => `c/${s}`).join(", ")) : "—"}
+                    </span>
+                  </span>
+                  <span className="font-mono text-[11px] text-tx-meta shrink-0 text-right">
+                    {u.post_count ?? 0} posts · {botCommentCountById.get(u.$id) ?? 0} comments
+                    <span className="block mt-0.5">{last ? `last ${timeAgo(last)} ago` : "no actions yet"}</span>
+                  </span>
+                  <BotRosterToggle botUserId={u.$id} initialPaused={!!u.bot_paused} />
+                </div>
+              );
+            })}
+            {botUsers.length === 0 && <p className="px-5 py-4 text-[13.5px] text-tx-body">No bot accounts yet. Run the bot seed.</p>}
+          </div>
+        </Card>
       </div>
 
       <div className="mt-6">

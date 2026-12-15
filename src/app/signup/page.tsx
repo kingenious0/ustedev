@@ -24,7 +24,7 @@ export default function SignupPage() {
     setError("");
     const uname = username.trim().toLowerCase();
     if (!USERNAME_RE.test(uname)) { setError("Username needs 3–20 characters: lowercase letters, numbers, underscore."); return; }
-    if (!STUDENT_ID_RE.test(studentId.trim())) { setError("Index number is 10 digits."); return; }
+    if (!STUDENT_ID_RE.test(studentId.trim())) { setError("Index number must be 1–15 digits."); return; }
     if (!(rules.length && rules.number && rules.symbol)) { setError("Password needs 8+ characters, 1 number, 1 symbol."); return; }
     setBusy(true);
     try {
@@ -66,11 +66,11 @@ export default function SignupPage() {
           <input
             id="su-index"
             value={studentId}
-            onChange={(e) => setStudentId(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
+            onChange={(e) => setStudentId(e.target.value.replace(/[^\d]/g, "").slice(0, 15))}
             placeholder="5230110012"
             inputMode="numeric"
             autoComplete="off"
-            maxLength={10}
+            maxLength={15}
             className={authInputCls}
           />
           {isUstedStudentIdFormat(studentId) && (

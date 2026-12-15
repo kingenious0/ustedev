@@ -265,6 +265,13 @@
                     "required": false,
                     "array": false,
                     "default": false
+                },
+                {
+                    "key": "bot_paused",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
                 }
             ],
             "indexes": [

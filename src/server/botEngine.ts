@@ -1,6 +1,6 @@
 import { tables, usersAdmin } from "./appwrite";
 import {
-  listBotUsers, listPosts, listSecrets, listComments, getPost, getSecret,
+  listBotUsers, listPosts, listSecrets, listComments, getPost, getSecret, listCommunities,
   listBotLogsSince, listAllBotLogs, listRecentBotLogs, findBotLog,
   listDueBotSchedule, listBotScheduleAll, getBotSettings,
 } from "./repos";
@@ -178,6 +178,18 @@ function matchingTemplate<T extends BotTextTemplate>(templates: T[], targetTopic
   return choice(templates.filter((t) => templateMatches(t, targetTopics, allowedTopics)));
 }
 
+/** Community gate: lurker (allowedCommunities=null) may go anywhere; everyone else only their listed communities. Global posts (no community) only pass for the lurker. */
+export function canUseCommunity(persona: BotPersona, communitySlug: string | null | undefined): boolean {
+  if (persona.allowedCommunities === null) return true;
+  return !!communitySlug && persona.allowedCommunities.includes(communitySlug);
+}
+
+async function communitySlugForPost(post: Posts): Promise<string> {
+  if (!post.community_id) return "";
+  const comms = (await listCommunities(100)).rows;
+  return comms.find((c) => c.$id === post.community_id)?.slug ?? "";
+}
+
 function fillPlaceholders(body: string, vars: { title?: string; excerpt?: string }): string {
   let out = body;
   if (vars.title) out = out.replaceAll("{title}", vars.title);
@@ -241,7 +253,8 @@ async function executePayload(
     const tpl = persona.posts[payload.postIndex];
     if (!tpl) return { done: false, abstained: "template missing" };
     const r = await botApi(ctx, bot, "/api/posts", {
-      type: tpl.type, title: tpl.title, body: tpl.body, community_slug: "",
+      type: tpl.type, title: tpl.title, body: tpl.body, community_slug: tpl.community_slug,
+      // (scheduled/seed execution always carries the template's home community)
       tech_stack: tpl.tech_stack ?? [], repo_url: tpl.repo_url ?? "", live_url: "", link_url: "",
       looking_for: tpl.looking_for ?? "", collab_intent: tpl.looking_for ? "seeking_teammates" : "none",
       is_open_to_collab: !!tpl.looking_for,
@@ -268,6 +281,12 @@ async function executePayload(
     const targetTopics = targetType === "post"
       ? topicsOfPost((await getPost(targetId)) ?? ({ $id: targetId } as Posts))
       : topicsOfSecret((await getSecret(targetId)) ?? ({ $id: targetId } as Secrets));
+    if (targetType === "post") {
+      const slug = await communitySlugForPost((await getPost(targetId)) ?? ({ $id: targetId } as Posts));
+      if (!canUseCommunity(persona, slug)) {
+        return { done: false, abstained: `community mismatch (c/${slug || "global"} not in allowed list)` };
+      }
+    }
     const pool = payload.templateKind === "comments" ? persona.comments : persona.secretReplies;
     const tpl = pool[payload.templateIndex];
     if (!tpl || !templateMatches(tpl, targetTopics, persona.allowedTopics)) {
@@ -286,6 +305,9 @@ async function executePayload(
   const parent = comments.find((c) => c.author_id === parentAuthor?.$id && c.body === payload.parentCommentBody);
   if (!parent) return { done: false, abstained: "parent comment not found" };
   const post = await getPost(targetId);
+  if (post && !canUseCommunity(persona, await communitySlugForPost(post))) {
+    return { done: false, abstained: "community mismatch for reply" };
+  }
   const targetTopics = post ? topicsOfPost(post) : inferTopics(parent.body ?? "");
   const tpl = persona.commentReplies[payload.templateIndex];
   if (!tpl || !templateMatches(tpl, targetTopics, persona.allowedTopics)) {
@@ -306,6 +328,12 @@ async function processDueSchedule(ctx: BotSessionCtx, bots: Users[], actions: st
     const payload = parsePayload(row.payload);
     if (!bot || !persona || !payload) {
       await tables.botSchedule.update(row.$id, { status: "failed" } as never).catch(() => undefined);
+      continue;
+    }
+    if (bot.bot_paused) {
+      const later = new Date(Date.now() + 8 * 3600000).toISOString();
+      await tables.botSchedule.update(row.$id, { due_at: later } as never).catch(() => undefined);
+      actions.push(`deferred @${bot.username} ${row.action} (bot paused)`);
       continue;
     }
     const category = categorize(String(row.action ?? ""));
@@ -359,13 +387,15 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
   try {
     if (!dryRun) await processDueSchedule(ctx, bots, actions);
 
-    const [postsRes, secretsRes] = await Promise.all([listPosts({ limit: 30 }), listSecrets(20)]);
+    const [postsRes, secretsRes, commsRes] = await Promise.all([listPosts({ limit: 30 }), listSecrets(20), listCommunities(100)]);
     const recentPosts = postsRes.rows;
     const recentSecrets = secretsRes.rows;
+    const commSlugById = new Map(commsRes.rows.map((c) => [c.$id, c.slug]));
+    const slugOfPost = (p: Posts) => (p.community_id ? commSlugById.get(p.community_id) ?? "" : "");
 
     for (const bot of shuffle(bots)) {
       const persona = personaForUsername(bot.username);
-      if (!persona) continue;
+      if (!persona || bot.bot_paused) continue;
       const factor = activityFactor(bot.username, new Date());
       try {
         const counts = await getDailyCounts(bot.$id);
@@ -375,8 +405,12 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
         const commentedTargets = new Set(allLogs.filter((l) => categorize(String(l.action ?? "")) === "comments").map((l) => String(l.target_id ?? "")));
         const votedTargets = new Set(allLogs.filter((l) => categorize(String(l.action ?? "")) === "votes").map((l) => String(l.target_id ?? "")));
 
-        /* --- post / secret --- */
-        if (liveCounts.posts < LIMITS.posts && rnd() < persona.postProbability * factor) {
+        /* --- post / secret (fairness: bots that haven't posted in longest get boosted) --- */
+        const postLogTimes = allLogs.filter((l) => categorize(String(l.action ?? "")) === "posts").map((l) => new Date(l.$createdAt).getTime());
+        const daysSincePost = postLogTimes.length ? (Date.now() - Math.max(...postLogTimes)) / DAY_MS : Infinity;
+        const fairnessBoost = postLogTimes.length === 0 ? 0.5 : Math.min(0.45, daysSincePost * 0.15);
+        const postChance = Math.min(0.9, persona.postProbability * factor + fairnessBoost * (factor >= 1 ? 1 : 0.6));
+        if (liveCounts.posts < LIMITS.posts && rnd() < postChance) {
           const asSecret = rawSecrets || rnd() < persona.secretProbability;
           if (asSecret) {
             const pool = persona.secrets.filter((s) => !usedDetails.some((d) => d.includes(s.body.slice(0, 40))));
@@ -394,16 +428,16 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
           } else {
             const wantProject = rnd() < persona.projectProbability;
             const pool = persona.posts.filter(
-              (p) => (wantProject ? p.type === "project" : p.type === "discussion") && !usedDetails.some((d) => d.includes(p.title)),
+              (p) => (wantProject ? p.type === "project" : p.type === "discussion") && canUseCommunity(persona, p.community_slug) && !usedDetails.some((d) => d.includes(p.title)),
             );
-            const fallback = persona.posts.filter((p) => (wantProject ? p.type === "project" : p.type === "discussion"));
+            const fallback = persona.posts.filter((p) => (wantProject ? p.type === "project" : p.type === "discussion") && canUseCommunity(persona, p.community_slug));
             const tpl = choice(pool.length ? pool : fallback);
             if (tpl) {
               const label = `@${bot.username} ${tpl.type} post: ${tpl.title}`;
               if (dryRun) actions.push(`[dry-run] ${label}`);
               else {
                 const r = await botApi(ctx, bot, "/api/posts", {
-                  type: tpl.type, title: tpl.title, body: tpl.body, community_slug: "",
+                  type: tpl.type, title: tpl.title, body: tpl.body, community_slug: tpl.community_slug,
                   tech_stack: tpl.tech_stack ?? [], repo_url: tpl.repo_url ?? "", live_url: "", link_url: "",
                   looking_for: tpl.looking_for ?? "", collab_intent: tpl.looking_for ? "seeking_teammates" : "none",
                   is_open_to_collab: !!tpl.looking_for,
@@ -453,7 +487,7 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
 
             // 30% of post comments: reply to another bot's top-level comment
             if (rnd() < 0.3) {
-              const candidates = shuffle(recentPosts.filter((p) => p.author_id !== bot.$id && !commentedTargets.has(p.$id))).slice(0, 5);
+              const candidates = shuffle(recentPosts.filter((p) => p.author_id !== bot.$id && !commentedTargets.has(p.$id) && canUseCommunity(persona, slugOfPost(p)))).slice(0, 5);
               let acted = false;
               for (const target of candidates) {
                 const postTopics = topicsOfPost(target);
@@ -486,7 +520,7 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
             }
 
             // normal post comment
-            const candidates = shuffle(recentPosts.filter((p) => p.author_id !== bot.$id && !commentedTargets.has(p.$id)));
+            const candidates = shuffle(recentPosts.filter((p) => p.author_id !== bot.$id && !commentedTargets.has(p.$id) && canUseCommunity(persona, slugOfPost(p))));
             let acted = false;
             for (const target of candidates.slice(0, 8)) {
               const topics = topicsOfPost(target);
@@ -593,7 +627,7 @@ export async function runBotSeed(origin: string): Promise<{ skipped: boolean; ac
     };
 
     const items = seedItems();
-    interface PlannedItem { username: string; kind: "post" | "secret"; index: number; seedKey: string; due: Date; topics: string[]; titleOrBody: string }
+    interface PlannedItem { username: string; kind: "post" | "secret"; index: number; seedKey: string; due: Date; topics: string[]; titleOrBody: string; communitySlug: string }
     const planned: PlannedItem[] = [];
     const now = new Date();
 
@@ -610,6 +644,7 @@ export async function runBotSeed(origin: string): Promise<{ skipped: boolean; ac
         username: item.username, kind: item.kind, index: item.index, seedKey: item.seedKey, due,
         topics: item.kind === "post" ? (persona.posts[item.index]?.topics ?? []) : (persona.secrets[item.index]?.topics ?? []),
         titleOrBody: item.kind === "post" ? (persona.posts[item.index]?.title ?? "") : (persona.secrets[item.index]?.body ?? ""),
+        communitySlug: item.kind === "post" ? (persona.posts[item.index]?.community_slug ?? "") : "",
       });
     }
 
@@ -641,9 +676,16 @@ export async function runBotSeed(origin: string): Promise<{ skipped: boolean; ac
     for (let i = 0; i < postItems.length; i++) {
       const target = postItems[i];
       const others = BOT_PERSONAS.filter((p) => p.username !== target.username);
-      const commenterPersona = others[(i * 3 + 1) % others.length];
-      const tplIndex = commenterPersona.comments.findIndex((c) => templateMatches(c, target.topics, commenterPersona.allowedTopics));
-      if (tplIndex < 0) continue;
+      // Rotate starting point each time, but only pick commenters whose allowed communities include the target's home community.
+      let commenterPersona: (typeof others)[number] | undefined;
+      let tplIndex = -1;
+      for (let k = 0; k < others.length; k++) {
+        const candidate = others[(i * 3 + 1 + k) % others.length];
+        if (!canUseCommunity(candidate, target.communitySlug)) continue;
+        const idx = candidate.comments.findIndex((c) => templateMatches(c, target.topics, candidate.allowedTopics));
+        if (idx >= 0) { commenterPersona = candidate; tplIndex = idx; break; }
+      }
+      if (!commenterPersona || tplIndex < 0) continue;
       const commenter = byUsername.get(commenterPersona.username);
       if (!commenter) continue;
       const seedKey = `seed:comment:${target.seedKey}:${commenterPersona.username}`;
@@ -686,6 +728,7 @@ export async function runBotSeed(origin: string): Promise<{ skipped: boolean; ac
       if (!parentPersona || !postItem) continue;
       const replierPersona = BOT_PERSONAS.find(
         (p) => p.username !== parentPersona.username && p.username !== postItem.username
+          && canUseCommunity(p, postItem.communitySlug)
           && p.commentReplies.some((c) => templateMatches(c, postItem.topics, p.allowedTopics)),
       );
       if (!replierPersona) continue;
