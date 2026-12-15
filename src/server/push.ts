@@ -98,6 +98,7 @@ const TITLES: Record<string, string> = {
   milestone: "Milestone",
   community_post: "New community post",
   secret_post: "New secret",
+  admin_removed: "Content removed by moderation",
 };
 
 /** Resolves where a notification should open, then pushes it. Runs after the response. */

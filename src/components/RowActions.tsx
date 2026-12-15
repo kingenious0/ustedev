@@ -33,6 +33,8 @@ export function RowMenu({
   isLoggedIn,
   initialSaved,
   canEdit = false,
+  isAdminViewer = false,
+  initialBody = "",
 }: {
   targetType: TargetType;
   targetId: string;
@@ -41,6 +43,10 @@ export function RowMenu({
   isLoggedIn: boolean;
   initialSaved: boolean;
   canEdit?: boolean;
+  /** Viewer is an admin: show "Delete as admin" (reason required, author notified). */
+  isAdminViewer?: boolean;
+  /** Current body text for the inline secret editor. */
+  initialBody?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -51,6 +57,10 @@ export function RowMenu({
   const [note, setNote] = useState("");
   const [reported, setReported] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminReason, setAdminReason] = useState("");
+  const [editOpen, setEditOpen] = useState(false);
+  const [editBody, setEditBody] = useState(initialBody);
   const [busy, setBusy] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -59,6 +69,8 @@ export function RowMenu({
     setOpen(false);
     setReportOpen(false);
     setConfirmDelete(false);
+    setAdminOpen(false);
+    setEditOpen(false);
     if (returnFocus) buttonRef.current?.focus();
   }
 
@@ -111,6 +123,44 @@ export function RowMenu({
     }
   }
 
+  async function doAdminDelete() {
+    if (!adminReason.trim() || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/moderation/delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ target_type: targetType, target_id: targetId, reason: adminReason.trim() }),
+      });
+      if (res.ok) {
+        hideItem(`${targetType}:${targetId}`);
+        close();
+        router.refresh();
+        if (window.location.pathname === targetHref) router.push(targetType === "secret" ? "/secrets" : "/");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function doSecretEdit() {
+    if (!editBody.trim() || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/secrets/${targetId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ body: editBody.trim() }),
+      });
+      if (res.ok) {
+        close();
+        router.refresh();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function doDelete() {
     setBusy(true);
     try {
@@ -145,7 +195,45 @@ export function RowMenu({
         <>
           <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => close()} />
           <div ref={menuRef} role="menu" aria-label="Post actions" className="absolute right-0 top-full mt-1 z-20 w-[240px] max-w-[80vw] bg-surface border border-line rounded-card p-1.5 flex flex-col">
-            {confirmDelete ? (
+            {adminOpen ? (
+              <div className="px-2 py-1.5">
+                <p className="text-[13px] text-tx-body leading-[18px] px-1">Delete this {targetType === "secret" ? "secret" : "post"} as admin? The author gets a notification with your reason.</p>
+                <label htmlFor={`row-admin-reason-${targetId}`} className="sr-only">Reason (sent to the author)</label>
+                <textarea
+                  id={`row-admin-reason-${targetId}`}
+                  value={adminReason}
+                  onChange={(e) => setAdminReason(e.target.value)}
+                  placeholder="Reason (sent to the author)..."
+                  rows={3}
+                  maxLength={500}
+                  className="w-full mt-2 bg-transparent border border-line-input rounded-btn focus:border-accent focus:outline-none py-2 px-2.5 text-[14px] text-tx-primary placeholder:text-tx-meta resize-none min-h-[72px]"
+                />
+                <div className="flex items-center gap-3 pt-1.5">
+                  <button type="button" disabled={!adminReason.trim() || busy} onClick={doAdminDelete} className="text-[14px] font-medium min-h-[44px] px-2 disabled:opacity-50 disabled:pointer-events-none" style={{ color: "var(--badge-error-text)" }}>
+                    {busy ? "Deleting..." : "Delete"}
+                  </button>
+                  <button type="button" onClick={() => setAdminOpen(false)} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">Back</button>
+                </div>
+              </div>
+            ) : editOpen && targetType === "secret" ? (
+              <div className="px-2 py-1.5">
+                <label htmlFor={`row-secret-edit-${targetId}`} className="sr-only">Edit secret</label>
+                <textarea
+                  id={`row-secret-edit-${targetId}`}
+                  value={editBody}
+                  onChange={(e) => setEditBody(e.target.value)}
+                  rows={4}
+                  maxLength={4000}
+                  className="w-full bg-transparent border border-line-input rounded-btn focus:border-accent focus:outline-none py-2 px-2.5 text-[14px] text-tx-primary placeholder:text-tx-meta resize-none min-h-[96px]"
+                />
+                <div className="flex items-center gap-3 pt-1.5">
+                  <button type="button" disabled={!editBody.trim() || busy} onClick={doSecretEdit} className="bg-accent text-on-accent font-semibold text-[13px] px-3.5 py-2 rounded-btn min-h-[40px] disabled:opacity-50 disabled:pointer-events-none">
+                    {busy ? "Saving..." : "Save"}
+                  </button>
+                  <button type="button" onClick={() => setEditOpen(false)} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">Cancel</button>
+                </div>
+              </div>
+            ) : confirmDelete ? (
               <div className="px-3 py-2.5">
                 <p className="text-[14px] text-tx-primary leading-[20px]">Delete this {targetType === "secret" ? "secret" : "post"}? It will be removed for everyone.</p>
                 <div className="flex items-center gap-3 mt-3">
@@ -232,6 +320,19 @@ export function RowMenu({
                     <Link href={`/submit?edit=${targetId}`} role="menuitem" className={itemCls} onClick={() => setOpen(false)}>
                       Edit
                     </Link>
+                  </>
+                )}
+                {isAuthor && targetType === "secret" && (
+                  <button type="button" role="menuitem" onClick={() => setEditOpen(true)} className={itemCls}>
+                    Edit
+                  </button>
+                )}
+                {isAdminViewer && !isAuthor && (
+                  <>
+                    <div className="border-t border-line my-1" />
+                    <button type="button" role="menuitem" onClick={() => setAdminOpen(true)} className={`${itemCls} hover:!text-[var(--badge-error-text)]`}>
+                      Delete as admin
+                    </button>
                   </>
                 )}
                 {isAuthor && (

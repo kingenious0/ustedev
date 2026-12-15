@@ -27,7 +27,7 @@ async function adjustScore(targetType: string, targetId: string, delta: number) 
   } catch { /* drift is repaired by reconcile script */ }
 }
 
-type NotifyType = "reply" | "mention" | "collab_request" | "milestone" | "secret_reply" | "follow" | "community_post" | "secret_post";
+type NotifyType = "reply" | "mention" | "collab_request" | "milestone" | "secret_reply" | "follow" | "community_post" | "secret_post" | "admin_removed";
 
 export async function notify(
   recipientId: string, actorId: string,
@@ -350,6 +350,46 @@ export async function moderateReport(admin: Users, reportId: string, action: "di
   await tables.reports.update(report.$id, {
     status: status as never, action, moderator_note: note.trim(), reviewed_by: admin.$id,
   } as never);
+  return { authorId };
+}
+
+/** Admin direct delete (from post/comment menus) with a mandatory reason; the author is notified with that reason. */
+export async function adminDeleteContent(
+  admin: Users,
+  targetType: "post" | "secret" | "comment",
+  targetId: string,
+  reason: string,
+): Promise<{ authorId: string }> {
+  const cleanReason = reason.trim();
+  if (!cleanReason) throw new HttpError(400, "A reason is required so the author knows why.");
+  let authorId = "";
+  if (targetType === "post") {
+    const post = await getPost(targetId);
+    if (!post || post.is_removed) throw new HttpError(404, "That post doesn't exist.");
+    authorId = post.author_id;
+    await tables.posts.update(post.$id, { is_removed: true } as never);
+    if (post.type === "project" && post.status === "shipped") await adjustUserCounter(post.author_id, "shipped_count", -1);
+  } else if (targetType === "secret") {
+    const secret = await getSecret(targetId);
+    if (!secret || secret.is_removed) throw new HttpError(404, "That secret doesn't exist.");
+    authorId = secret.author_id;
+    await tables.secrets.update(secret.$id, { is_removed: true } as never);
+  } else {
+    const comment = await getComment(targetId);
+    if (!comment || comment.is_removed) throw new HttpError(404, "That comment doesn't exist.");
+    authorId = comment.author_id ?? "";
+    await tables.comments.update(comment.$id, { is_removed: true } as never);
+    // Keep the parent's comment count honest.
+    const parent = comment.target_type === "secret" ? await getSecret(comment.target_id) : await getPost(comment.target_id);
+    if (parent) {
+      const next = Math.max(0, (parent.comment_count ?? 1) - 1);
+      if (comment.target_type === "secret") await tables.secrets.update(parent.$id, { comment_count: next } as never).catch(() => undefined);
+      else await tables.posts.update(parent.$id, { comment_count: next } as never).catch(() => undefined);
+    }
+  }
+  if (authorId && authorId !== admin.$id) {
+    await notify(authorId, admin.$id, "admin_removed", targetType, targetId, `Removed by moderation: ${cleanReason}`);
+  }
   return { authorId };
 }
 

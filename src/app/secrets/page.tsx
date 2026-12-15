@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/server/auth";
-import { listSecrets, getVotesFor, listAttachmentsFor, getSavesFor } from "@/server/repos";
+import { listSecrets, getVotesFor, listAttachmentsFor, getSavesFor, getUsersByIds } from "@/server/repos";
 import { SecretRow } from "@/components/PostCard";
 import { EmptyState, Card } from "@/components/ui";
 import { SecretComposer } from "@/components/SecretComposer";
@@ -13,10 +13,11 @@ export const metadata = { title: "Secrets" };
 export default async function SecretsPage() {
   const viewer = await getCurrentUser();
   const res = await listSecrets(30, 0, "new");
-  const [votes, attachments, saves] = await Promise.all([
+  const [votes, attachments, saves, secretAuthors] = await Promise.all([
     getVotesFor(viewer?.$id ?? null, "secret", res.rows.map((s) => s.$id)),
     listAttachmentsFor("secret", res.rows.map((s) => s.$id)),
     getSavesFor(viewer?.$id ?? null, "secret", res.rows.map((s) => s.$id)),
+    getUsersByIds(res.rows.map((s) => s.author_id)),
   ]);
 
   return (
@@ -40,7 +41,7 @@ export default async function SecretsPage() {
           <EmptyState mascot="secret" title="Nothing here yet. Be the first." body="Say the honest thing. Nobody will know it was you." />
         ) : (
           res.rows.map((s) => (
-            <SecretRow key={s.$id} secret={s} vote={votes.get(s.$id) ?? null} attachments={attachments.get(s.$id) ?? []} saved={saves.get(s.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} />
+            <SecretRow key={s.$id} secret={s} vote={votes.get(s.$id) ?? null} attachments={attachments.get(s.$id) ?? []} saved={saves.get(s.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} viewerIsAdmin={viewer?.role === "admin"} authorUsername={viewer && (viewer.$id === s.author_id || viewer.role === "admin") ? secretAuthors.get(s.author_id)?.username ?? null : null} />
           ))
         )}
       </Card>

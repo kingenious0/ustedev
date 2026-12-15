@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseTags } from "@/lib/format";
-import { AttachmentPicker, uploadAttachments } from "./AttachmentPicker";
+import { AttachmentPicker, uploadAttachments, UploadProgress } from "./AttachmentPicker";
 import { Field, inputCls, textareaCls } from "./ui";
 import { Icon } from "./icons";
 import { LogoMarkSmall } from "./Logo";
@@ -60,6 +60,7 @@ export function SubmitForm({
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
 
   const valid = useMemo(() => {
     if (tab === "secret") return body.trim().length > 0;
@@ -77,7 +78,7 @@ export function SubmitForm({
     setError("");
     try {
       if (tab === "secret") {
-        const attachment_ids = await uploadAttachments(files, true);
+        const attachment_ids = await uploadAttachments(files, true, files.length ? setUploadPct : undefined);
         const res = await fetch("/api/secrets", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -109,7 +110,7 @@ export function SubmitForm({
         : await fetch("/api/posts", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ ...payload, attachment_ids: await uploadAttachments(files, false) }),
+            body: JSON.stringify({ ...payload, attachment_ids: await uploadAttachments(files, false, files.length ? setUploadPct : undefined) }),
           });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { router.push("/login"); return; }
@@ -120,6 +121,7 @@ export function SubmitForm({
       setError(err instanceof Error ? err.message : "Could not post that.");
     } finally {
       setBusy(false);
+      setUploadPct(null);
     }
   }
 
@@ -264,6 +266,8 @@ export function SubmitForm({
         </div>
       )}
 
+      {busy && uploadPct !== null && <UploadProgress pct={uploadPct} />}
+
       {error && (
         <p className="flex items-center gap-2 text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">
           <LogoMarkSmall size={18} /> {error}
@@ -276,7 +280,7 @@ export function SubmitForm({
           disabled={!valid || busy}
           className="bg-accent text-on-accent font-semibold text-[14px] px-5 py-2 rounded-btn min-h-[44px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state inline-flex items-center gap-2"
         >
-          {busy ? "Saving..." : editingId ? "Save changes" : tab === "secret" ? "Post secret" : "Post"}
+          {busy ? (uploadPct !== null ? `Uploading… ${uploadPct}%` : "Posting…") : editingId ? "Save changes" : tab === "secret" ? "Post secret" : "Post"}
         </button>
       </div>
     </form>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AttachmentPicker, uploadAttachments } from "./AttachmentPicker";
+import { AttachmentPicker, uploadAttachments, UploadProgress } from "./AttachmentPicker";
 import { Icon } from "./icons";
 import { LogoMarkSmall } from "./Logo";
 import { MentionTextarea } from "./MentionTextarea";
@@ -14,6 +14,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -22,7 +23,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
     setBusy(true);
     setError("");
     try {
-      const attachment_ids = await uploadAttachments(files, true);
+      const attachment_ids = await uploadAttachments(files, true, files.length ? setUploadPct : undefined);
       const res = await fetch("/api/secrets", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -38,6 +39,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
       setError(err instanceof Error ? err.message : "Could not post that secret.");
     } finally {
       setBusy(false);
+      setUploadPct(null);
     }
   }
 
@@ -78,6 +80,11 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
           <AttachmentPicker secret onChange={setFiles} />
         </div>
       )}
+      {busy && uploadPct !== null && (
+        <div className="mt-3">
+          <UploadProgress pct={uploadPct} />
+        </div>
+      )}
       {error && (
         <p className="flex items-center gap-2 text-[13px] mt-2" style={{ color: "var(--badge-error-text)" }} role="alert">
           <LogoMarkSmall size={18} /> {error}
@@ -100,7 +107,7 @@ export function SecretComposer({ isLoggedIn }: { isLoggedIn: boolean }) {
           disabled={!body.trim() || busy}
           className="bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state"
         >
-          {busy ? "Posting..." : "Post secret"}
+          {busy ? (uploadPct !== null ? `Uploading… ${uploadPct}%` : "Posting…") : "Post secret"}
         </button>
       </div>
     </form>

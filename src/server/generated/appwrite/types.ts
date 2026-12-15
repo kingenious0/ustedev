@@ -63,7 +63,8 @@ export enum NotificationsType {
     SECRET_REPLY = "secret_reply",
     FOLLOW = "follow",
     COMMUNITY_POST = "community_post",
-    SECRET_POST = "secret_post"
+    SECRET_POST = "secret_post",
+    ADMIN_REMOVED = "admin_removed"
 }
 
 export enum OtpCodesPurpose {

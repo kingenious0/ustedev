@@ -85,6 +85,16 @@ export function VerifiedBadge({ className = "" }: { className?: string }) {
   );
 }
 
+/** Small loading spinner (respects prefers-reduced-motion via the global CSS rule). */
+export function Spinner({ size = 16, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`animate-spin shrink-0 ${className}`}>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function Tag({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex items-center font-mono text-[12px] leading-[18px] text-tx-body px-2 py-[2px] rounded-badge" style={{ background: "var(--tag-bg)" }}>

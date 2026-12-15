@@ -4,13 +4,13 @@ import { getCurrentUser } from "@/server/auth";
 import { listNotifications, getUsersByIds, getComment } from "@/server/repos";
 import { Avatar } from "@/components/Avatar";
 import { EmptyState, Card, chipLinkCls, chipStyle } from "@/components/ui";
-import { MarkAllReadButton } from "@/components/NotificationsClient";
+import { MarkAllReadButton, NotificationRowLink } from "@/components/NotificationsClient";
 import { timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 const FILTERS: Record<string, { label: string; types: string[] }> = {
-  all: { label: "All", types: ["reply", "mention", "collab_request", "milestone", "secret_reply", "follow", "community_post", "secret_post"] },
+  all: { label: "All", types: ["reply", "mention", "collab_request", "milestone", "secret_reply", "follow", "community_post", "secret_post", "admin_removed"] },
   mentions: { label: "Mentions", types: ["mention"] },
   replies: { label: "Replies", types: ["reply", "secret_reply"] },
   community: { label: "Community posts", types: ["community_post"] },
@@ -22,7 +22,7 @@ const GROUPS: Array<{ key: string; label: string; types: string[] }> = [
   { key: "replies", label: "Replies", types: ["reply", "secret_reply"] },
   { key: "community", label: "Community posts", types: ["community_post"] },
   { key: "secrets", label: "Secrets", types: ["secret_post"] },
-  { key: "other", label: "Other", types: ["collab_request", "milestone", "follow"] },
+  { key: "other", label: "Other", types: ["collab_request", "milestone", "follow", "admin_removed"] },
 ];
 
 export const metadata = { title: "Notifications" };
@@ -64,6 +64,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       case "milestone": return { lead: "Milestone", rest: `: ${n.preview}`, href: `/post/${n.target_id}` };
       case "community_post": return { lead: "New post", rest: ` in ${n.preview || "a community"}`, href: n.target_id ? `/post/${n.target_id}` : "/" };
       case "secret_post": return { lead: "New secret", rest: ": someone posted a new secret", href: "/secrets" };
+      case "admin_removed": return { lead: "Moderation", rest: `: ${n.preview}`, href: hrefFor(n, n.target_type === "secret" ? `/secrets/${n.target_id}` : `/post/${n.target_id}`) };
       default: return { lead: who, rest: "", href: "/" };
     }
   };
@@ -103,9 +104,11 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                   const t = textFor(n);
                   const anonymous = n.type === "secret_reply" || n.type === "secret_post" || !actor;
                   return (
-                    <Link
+                    <NotificationRowLink
                       key={n.$id}
+                      id={n.$id}
                       href={t.href}
+                      isRead={!!n.is_read}
                       className="flex items-center gap-3.5 px-4 py-4 border-b border-line last:border-0 transition-colors duration-state hover:bg-row-hover"
                       style={n.is_read ? undefined : { background: "var(--row-hover)" }}
                     >
@@ -125,7 +128,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                         <span className="shrink-0 inline-flex items-center bg-accent text-on-accent font-semibold text-[13px] px-3 py-1.5 rounded-btn min-h-[36px]">View</span>
                       )}
                       {!n.is_read && <span aria-hidden="true" className="w-2 h-2 rounded-full bg-accent shrink-0" />}
-                    </Link>
+                    </NotificationRowLink>
                   );
                 })}
               </Card>

@@ -4,18 +4,52 @@ import { useRef, useState } from "react";
 import { ATTACHMENT_CONFIG, formatBytes } from "@/lib/attachment-config";
 import { Icon } from "./icons";
 import { LogoMarkSmall } from "./Logo";
+import { Spinner } from "./ui";
 
 interface Selected { file: File; preview?: string }
 
-export async function uploadAttachments(files: File[], secret: boolean): Promise<string[]> {
-  if (files.length === 0) return [];
-  const form = new FormData();
-  form.append("secret", secret ? "1" : "0");
-  for (const f of files) form.append("files", f);
-  const res = await fetch("/api/attachments", { method: "POST", body: form });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Could not upload attachments.");
-  return (data.attachments as { id: string }[]).map((a) => a.id);
+/** Uploads with real progress (XHR) so composers can show a bar instead of a frozen screen. */
+export function uploadAttachments(files: File[], secret: boolean, onProgress?: (pct: number) => void): Promise<string[]> {
+  if (files.length === 0) return Promise.resolve([]);
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("secret", secret ? "1" : "0");
+    for (const f of files) form.append("files", f);
+    const xhr = new XMLHttpRequest();
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      try {
+        const data = JSON.parse(xhr.responseText || "{}") as { attachments?: { id: string }[]; error?: string };
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(100);
+          resolve((data.attachments ?? []).map((a) => a.id));
+        } else {
+          reject(new Error(data.error || "Could not upload attachments."));
+        }
+      } catch {
+        reject(new Error("Could not upload attachments."));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Upload failed. Check your connection."));
+    xhr.onabort = () => reject(new Error("Upload cancelled."));
+    xhr.open("POST", "/api/attachments");
+    xhr.send(form);
+  });
+}
+
+/** Slim upload progress bar + spinner shown inside composers while files upload. */
+export function UploadProgress({ pct }: { pct: number }) {
+  return (
+    <div role="status" aria-label={`Uploading files, ${pct}%`} className="flex items-center gap-2.5">
+      <Spinner size={16} className="text-accent" />
+      <span className="font-mono text-[12px] text-tx-meta shrink-0">Uploading… {pct}%</span>
+      <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: "var(--segment-active)" }}>
+        <div className="h-full bg-accent rounded-full transition-[width] duration-200" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+      </div>
+    </div>
+  );
 }
 
 export function AttachmentPicker({

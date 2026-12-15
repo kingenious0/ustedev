@@ -190,7 +190,7 @@ export default async function CommentPage({
               <Icon name="chevronUp" size={15} /> Continue thread
             </Link>
           )}
-          <CommentThread tree={ancestorTree} total={0} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader />
+          <CommentThread tree={ancestorTree} total={0} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewer?.role === "admin"} />
         </div>
       )}
 
@@ -216,7 +216,7 @@ export default async function CommentPage({
 
       {/* Replies */}
       <div className="mt-5">
-        <CommentThread tree={repliesTree} total={directReplies.length} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader fullActions />
+        <CommentThread tree={repliesTree} total={directReplies.length} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader fullActions viewerIsAdmin={viewer?.role === "admin"} />
         {directReplies.length > roff + REPLIES_PER_PAGE && (
           <div className="py-4">
             <Link href={pageLink({ roff: String(roff + REPLIES_PER_PAGE) })} className="inline-flex items-center min-h-[44px] px-3 text-accent text-[14px] font-medium hover:brightness-110">

@@ -174,12 +174,14 @@ function CommentMenu({
   isMine,
   isLoggedIn,
   onEdit,
+  isAdminViewer = false,
 }: {
   commentId: string;
   copyHref: string;
   isMine: boolean;
   isLoggedIn: boolean;
   onEdit: () => void;
+  isAdminViewer?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -188,6 +190,8 @@ function CommentMenu({
   const [note, setNote] = useState("");
   const [reported, setReported] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminReason, setAdminReason] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -197,6 +201,7 @@ function CommentMenu({
     setOpen(false);
     setReportOpen(false);
     setConfirmDelete(false);
+    setAdminOpen(false);
     if (returnFocus) buttonRef.current?.focus();
   }
 
@@ -250,6 +255,19 @@ function CommentMenu({
     } finally { setBusy(false); }
   }
 
+  async function doAdminDelete() {
+    if (!adminReason.trim() || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/moderation/delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ target_type: "comment", target_id: commentId, reason: adminReason.trim() }),
+      });
+      if (res.ok) { close(); router.refresh(); }
+    } finally { setBusy(false); }
+  }
+
   return (
     <div className="relative z-20 shrink-0">
       <button
@@ -267,7 +285,27 @@ function CommentMenu({
         <>
           <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => close()} />
           <div ref={menuRef} role="menu" aria-label="Comment actions" className="absolute right-0 top-full mt-1 z-20 w-[220px] max-w-[80vw] bg-surface border border-line rounded-card p-1.5 flex flex-col">
-            {confirmDelete ? (
+            {adminOpen ? (
+              <div className="px-2 py-1.5">
+                <p className="text-[13px] text-tx-body leading-[18px] px-1">Delete this comment as admin? The author gets a notification with your reason.</p>
+                <label htmlFor={`c-admin-reason-${commentId}`} className="sr-only">Reason (sent to the author)</label>
+                <textarea
+                  id={`c-admin-reason-${commentId}`}
+                  value={adminReason}
+                  onChange={(e) => setAdminReason(e.target.value)}
+                  placeholder="Reason (sent to the author)..."
+                  rows={3}
+                  maxLength={500}
+                  className="w-full mt-2 bg-transparent border border-line-input rounded-btn focus:border-accent focus:outline-none py-2 px-2.5 text-[14px] text-tx-primary placeholder:text-tx-meta resize-none min-h-[72px]"
+                />
+                <div className="flex items-center gap-3 pt-1.5">
+                  <button type="button" disabled={!adminReason.trim() || busy} onClick={doAdminDelete} className="text-[14px] font-medium min-h-[44px] px-2 disabled:opacity-50 disabled:pointer-events-none" style={{ color: "var(--badge-error-text)" }}>
+                    {busy ? "Deleting..." : "Delete"}
+                  </button>
+                  <button type="button" onClick={() => setAdminOpen(false)} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">Back</button>
+                </div>
+              </div>
+            ) : confirmDelete ? (
               <div className="px-3 py-2.5">
                 <p className="text-[14px] text-tx-primary leading-[20px]">Delete this comment? This can&apos;t be undone.</p>
                 <div className="flex items-center gap-3 mt-1">
@@ -339,6 +377,11 @@ function CommentMenu({
                     <button type="button" role="menuitem" onClick={() => setConfirmDelete(true)} className={`${COMMENT_MENU_ITEM} hover:!text-[var(--badge-error-text)]`}>Delete</button>
                   </>
                 )}
+                {isAdminViewer && !isMine && (
+                  <button type="button" role="menuitem" onClick={() => setAdminOpen(true)} className={`${COMMENT_MENU_ITEM} hover:!text-[var(--badge-error-text)]`}>
+                    Delete as admin
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -356,6 +399,7 @@ export function CommentItem({
   isLoggedIn,
   depth,
   fullActions = false,
+  viewerIsAdmin = false,
 }: {
   node: CommentNode;
   targetId: string;
@@ -364,6 +408,7 @@ export function CommentItem({
   isLoggedIn: boolean;
   depth: number;
   fullActions?: boolean;
+  viewerIsAdmin?: boolean;
 }) {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -486,6 +531,7 @@ export function CommentItem({
                   isMine={node.isMine}
                   isLoggedIn={isLoggedIn}
                   onEdit={() => { setEditing(true); setReplyOpen(false); }}
+                  isAdminViewer={viewerIsAdmin}
                 />
               </div>)}
               {replyOpen && !node.deleted && (
@@ -514,7 +560,7 @@ export function CommentItem({
         </button>
       </div>
       {!collapsed && node.children.map((child) => (
-        <CommentItem key={child.id} node={child} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={depth + 1} fullActions={fullActions} />
+        <CommentItem key={child.id} node={child} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={depth + 1} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} />
       ))}
     </div>
     </Hideable>
@@ -535,6 +581,7 @@ export function CommentThread({
   showForm = true,
   hideHeader = false,
   fullActions = false,
+  viewerIsAdmin = false,
 }: {
   tree: CommentNode[];
   total: number;
@@ -545,6 +592,7 @@ export function CommentThread({
   showForm?: boolean;
   hideHeader?: boolean;
   fullActions?: boolean;
+  viewerIsAdmin?: boolean;
 }) {
   return (
     <section id="comments" className="mt-6">
@@ -563,7 +611,7 @@ export function CommentThread({
           </div>
         )}
         {tree.map((node) => (
-          <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} fullActions={fullActions} />
+          <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} />
         ))}
       </div>
       {showForm && (

@@ -6,6 +6,7 @@ import { ShareButton } from "./ShareButton";
 import { Badge, Tag, RoleBadge, VerifiedBadge } from "./ui";
 import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
+import { ViewableImage } from "./ImageViewer";
 import { RowMenu } from "./RowActions";
 import { Hideable } from "./Hideable";
 import { MentionText } from "./MentionText";
@@ -76,8 +77,7 @@ function ImageGallery({ attachments }: { attachments: Attachments[] }) {
     <div className="feed-compact-hide mt-3 grid grid-cols-2 gap-2">
       {images.map((a) => (
         <div key={a.$id} className="aspect-[16/10] max-h-[280px] w-full overflow-hidden rounded-[10px] border border-line-input bg-raised">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fileUrl(a)} alt={a.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+          <ViewableImage src={fileUrl(a)} alt={a.name} caption={a.name} />
         </div>
       ))}
     </div>
@@ -93,6 +93,7 @@ export interface RowProps {
   saved?: boolean;
   isLoggedIn?: boolean;
   viewerId?: string | null;
+  viewerIsAdmin?: boolean;
 }
 
 function needsLine(post: Posts) {
@@ -122,7 +123,7 @@ function BadgeRow({ post }: { post: Posts }) {
   );
 }
 
-function PostMeta({ post, author, community, isLoggedIn, viewerId, saved }: RowProps) {
+function PostMeta({ post, author, community, isLoggedIn, viewerId, saved, viewerIsAdmin }: RowProps) {
   const isAuthor = !!viewerId && viewerId === post.author_id;
   return (
     <div className="flex items-center gap-2 flex-wrap text-[13px] text-tx-meta min-w-0">
@@ -147,6 +148,7 @@ function PostMeta({ post, author, community, isLoggedIn, viewerId, saved }: RowP
           isLoggedIn={!!isLoggedIn}
           initialSaved={!!saved}
           canEdit={isAuthor}
+          isAdminViewer={!!viewerIsAdmin}
         />
       </span>
     </div>
@@ -207,6 +209,9 @@ export interface SecretRowProps {
   saved?: boolean;
   isLoggedIn?: boolean;
   viewerId?: string | null;
+  /** Only set server-side when the viewer is the secret's author (or an admin) — everyone else sees "anonymous". */
+  authorUsername?: string | null;
+  viewerIsAdmin?: boolean;
   /** Detail pages: render the body in full (no clamp, no Read more). */
   full?: boolean;
 }
@@ -219,8 +224,11 @@ export function SecretRow({
   saved = false,
   isLoggedIn = false,
   viewerId = null,
+  authorUsername = null,
+  viewerIsAdmin = false,
   full = false,
 }: SecretRowProps) {
+  const isAuthor = !!viewerId && viewerId === secret.author_id;
   return (
     <Hideable hideKey={`secret:${secret.$id}`}>
       <article className="px-[18px] pt-4 pb-2.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">
@@ -229,6 +237,13 @@ export function SecretRow({
             <Icon name="ghost" size={12} />
           </span>
           <span>anonymous</span>
+          {authorUsername && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="text-tx-primary font-medium">@{authorUsername}</span>
+              {isAuthor && <span>· you</span>}
+            </>
+          )}
           <span aria-hidden="true">·</span>
           <span>{timeAgo(secret.$createdAt)}</span>
           <span className="ml-auto shrink-0 -mr-1">
@@ -236,9 +251,11 @@ export function SecretRow({
               targetType="secret"
               targetId={secret.$id}
               targetHref={`/secrets/${secret.$id}`}
-              isAuthor={!!viewerId && viewerId === secret.author_id}
+              isAuthor={isAuthor}
               isLoggedIn={!!isLoggedIn}
               initialSaved={!!saved}
+              isAdminViewer={!!viewerIsAdmin}
+              initialBody={secret.body}
             />
           </span>
         </div>

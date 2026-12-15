@@ -64,8 +64,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     items.sort((a, b) => b.at.localeCompare(a.at));
   }
 
-  const [authors, communities, postVotes, secretVotes, postAttachments, secretAttachments, postSaves, secretSaves, collabRes, openRes] = await Promise.all([
+  const [authors, secretAuthors, communities, postVotes, secretVotes, postAttachments, secretAttachments, postSaves, secretSaves, collabRes, openRes] = await Promise.all([
     getUsersByIds(posts.map((p) => p.author_id)),
+    getUsersByIds(secrets.map((s) => s.author_id)),
     getCommunitiesByIds(posts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
     getVotesFor(viewer?.$id ?? null, "secret", secrets.map((s) => s.$id)),
@@ -86,7 +87,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     `px-3 py-1 rounded-md text-[14px] leading-[20px] min-h-[32px] inline-flex items-center transition-colors duration-state ${active ? "text-tx-strong font-medium" : "text-tx-body hover:text-tx-primary"}`;
   const segStyle = (active: boolean) => (active ? { background: "var(--segment-active)" } : undefined);
   const hasMore = items.length === limit;
-  const rowProps = { isLoggedIn: !!viewer, viewerId: viewer?.$id ?? null };
+  const rowProps = { isLoggedIn: !!viewer, viewerId: viewer?.$id ?? null, viewerIsAdmin: viewer?.role === "admin" };
 
   const composerIconBtn =
     "inline-flex items-center justify-center w-10 h-10 rounded-btn border border-line-input text-tx-meta hover:text-tx-primary hover:border-line-emphasis transition-colors duration-state shrink-0";
@@ -161,6 +162,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 vote={secretVotes.get(item.secret.$id) ?? null}
                 attachments={secretAttachments.get(item.secret.$id) ?? []}
                 saved={secretSaves.get(item.secret.$id) ?? false}
+                authorUsername={viewer && (viewer.$id === item.secret.author_id || viewer.role === "admin") ? secretAuthors.get(item.secret.author_id)?.username ?? null : null}
                 {...rowProps}
               />
             ),

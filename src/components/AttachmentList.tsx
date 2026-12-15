@@ -1,6 +1,7 @@
 import type { Attachments } from "@/server/generated/appwrite/types";
 import { formatBytes } from "@/lib/attachment-config";
 import { Icon } from "./icons";
+import { ViewableImage } from "./ImageViewer";
 
 export function fileUrl(a: Attachments): string {
   return `/api/files/${a.file_id}`;
@@ -18,8 +19,7 @@ export function AttachmentList({ attachments }: { attachments: Attachments[] }) 
             <figure key={a.$id} className="flex-1 min-w-[220px] max-w-[420px]">
               {/* Reserved aspect ratio: no layout shift while loading */}
               <div className="aspect-[16/10] w-full overflow-hidden rounded-[10px] border border-line-input bg-raised">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={fileUrl(a)} alt={a.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                <ViewableImage src={fileUrl(a)} alt={a.name} caption={a.name} />
               </div>
               <figcaption className="text-[12.5px] text-tx-meta mt-1.5 truncate">{a.name}</figcaption>
             </figure>
@@ -50,9 +50,12 @@ export function AttachmentThumb({ attachments }: { attachments: Attachments[] })
   const first = attachments.find((a) => a.kind === "image");
   if (!first) return null;
   return (
-    <div className="hidden sm:block w-[140px] h-[96px] shrink-0 rounded-btn border border-line-input overflow-hidden bg-raised" aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={fileUrl(first)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-    </div>
+    <ViewableImage
+      src={fileUrl(first)}
+      alt={first.name}
+      caption={first.name}
+      buttonClassName="hidden sm:block w-[140px] h-[96px] shrink-0 rounded-btn border border-line-input overflow-hidden bg-raised cursor-zoom-in"
+      label={`View image full screen${first.name ? `: ${first.name}` : ""}`}
+    />
   );
 }

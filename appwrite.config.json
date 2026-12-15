@@ -1321,7 +1321,8 @@
                         "secret_reply",
                         "follow",
                         "community_post",
-                        "secret_post"
+                        "secret_post",
+                        "admin_removed"
                     ]
                 },
                 {

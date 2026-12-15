@@ -26,7 +26,7 @@ interface ItemRowLike { target_type?: string | null; target_id: string }
 /** Resolve post/secret/comment rows (saves or hidden) into render-ready items for the viewer. */
 export async function resolveItems(
   rows: ItemRowLike[],
-  viewer: { $id: string } | null,
+  viewer: { $id: string; role?: string | null } | null,
 ): Promise<ResolvedItems> {
   const postIds = rows.filter((r) => r.target_type === "post").map((r) => r.target_id);
   const secretIds = rows.filter((r) => r.target_type === "secret").map((r) => r.target_id);
@@ -42,7 +42,7 @@ export async function resolveItems(
   const liveComments = comments.filter((c) => c && !c.is_removed) as NonNullable<typeof comments[number]>[];
 
   const [authors, communities, postVotes, secretVotes, postSaves, secretSaves, postAtts, secretAtts] = await Promise.all([
-    getUsersByIds([...livePosts.map((p) => p.author_id), ...liveComments.map((c) => c.author_id ?? "")]),
+    getUsersByIds([...livePosts.map((p) => p.author_id), ...liveSecrets.map((s) => s.author_id), ...liveComments.map((c) => c.author_id ?? "")]),
     getCommunitiesByIds(livePosts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", livePosts.map((p) => p.$id)),
     getVotesFor(viewer?.$id ?? null, "secret", liveSecrets.map((s) => s.$id)),
@@ -66,6 +66,7 @@ export async function resolveItems(
       saved: postSaves.get(p.$id) ?? false,
       isLoggedIn: !!viewer,
       viewerId: viewer?.$id ?? null,
+      viewerIsAdmin: viewer?.role === "admin",
     }));
 
   const secretItems: SecretRowProps[] = liveSecrets
@@ -77,6 +78,8 @@ export async function resolveItems(
       saved: secretSaves.get(s.$id) ?? false,
       isLoggedIn: !!viewer,
       viewerId: viewer?.$id ?? null,
+      viewerIsAdmin: viewer?.role === "admin",
+      authorUsername: viewer && (viewer.$id === s.author_id || viewer.role === "admin") ? authors.get(s.author_id)?.username ?? null : null,
     }));
 
   const commentItems: ResolvedCommentItem[] = liveComments

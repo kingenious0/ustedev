@@ -19,7 +19,7 @@ import { PostRow, ProjectRow, SecretRow } from "@/components/PostCard";
 import { UnhideButton, UnsaveButton } from "@/components/SavedItems";
 import { RoleBadge, VerifiedBadge } from "@/components/ui";
 import { MentionText } from "@/components/MentionText";
-import { ProfilePicture } from "@/components/ImageViewer";
+import { ProfilePicture, ViewableImage } from "@/components/ImageViewer";
 import { FollowButton } from "@/components/ToggleButtons";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileEditor, ProfileEditTrigger } from "@/components/ProfileEditor";
@@ -220,8 +220,7 @@ export default async function ProfilePage({
         {/* Cover banner */}
         <div className="h-28 sm:h-40 bg-inset border-b border-line relative overflow-hidden">
           {user.banner_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={user.banner_url} alt={`${displayName}'s cover banner`} className="w-full h-full object-cover" />
+            <ViewableImage src={user.banner_url} alt={`${displayName}'s cover banner`} caption={`@${user.username}`} label="View cover banner full screen" />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
               <span className="font-mono text-[11px] tracking-wide text-tx-meta">{isSelf ? "Add a cover banner" : ""}</span>

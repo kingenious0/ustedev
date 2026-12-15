@@ -186,6 +186,7 @@ export default async function PostDetailPage({
             isLoggedIn={!!viewer}
             initialSaved={saves.get(post.$id) ?? false}
             canEdit={!!viewer && viewer.$id === post.author_id}
+            isAdminViewer={viewer?.role === "admin"}
           />
         </span>
       </div>
@@ -208,7 +209,7 @@ export default async function PostDetailPage({
         </div>
       </div>
 
-      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader />
+      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewer?.role === "admin"} />
 
       <RailSlot>
         {(!isBlankValue(post.looking_for) || post.is_open_to_collab || post.collab_intent !== "none") && (
