@@ -36,7 +36,6 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 const choice = <T,>(arr: T[]): T | null => (arr.length ? arr[Math.floor(rnd() * arr.length)] : null);
-const intersects = (a: string[], b: string[]) => a.some((x) => b.includes(x));
 
 /* ---------------- pause switch ---------------- */
 
