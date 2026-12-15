@@ -163,6 +163,84 @@ export function formatFileSize(bytes: number | null): string | null {
  * /api/install/apk: the asset host sends no CORS headers, so a direct
  * browser fetch is blocked and could never read the result.
  */
+export const APK_DOWNLOAD_URL = "/api/download-apk";
+
+export interface ApkProgress {
+  loadedBytes: number;
+  totalBytes: number | null;
+}
+
+/**
+ * Downloads the APK in-page through the same-origin proxy route (direct
+ * GitHub fetch is CORS-blocked), reporting stream progress. Resolves with
+ * the file as a Blob; rejects with an AbortError when `signal` aborts.
+ */
+export async function downloadApk(
+  onProgress: (p: ApkProgress) => void,
+  signal?: AbortSignal,
+  expectedTotalBytes?: number | null,
+): Promise<Blob> {
+  const res = await fetch(APK_DOWNLOAD_URL, { signal });
+  if (!res.ok) throw new Error(`APK download failed (${res.status}).`);
+  const headerTotal = Number(res.headers.get("content-length"));
+  const totalBytes = Number.isFinite(headerTotal) && headerTotal > 0 ? headerTotal : expectedTotalBytes ?? null;
+
+  if (!res.body?.getReader) {
+    const buf = await res.arrayBuffer();
+    onProgress({ loadedBytes: buf.byteLength, totalBytes: buf.byteLength });
+    return new Blob([buf], { type: "application/vnd.android.package-archive" });
+  }
+
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loadedBytes = 0;
+  onProgress({ loadedBytes: 0, totalBytes });
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      loadedBytes += value.byteLength;
+      onProgress({ loadedBytes, totalBytes });
+    }
+  }
+  return new Blob(chunks as BlobPart[], { type: "application/vnd.android.package-archive" });
+}
+
+/**
+ * Hands a downloaded APK Blob to the OS without navigating away: tries the
+ * Web Share API with a file first (Android share sheet → installer/files),
+ * then falls back to a programmatic anchor download. Returns which path
+ * was used. A cancelled share sheet falls through to the anchor download.
+ */
+export async function saveApkBlob(blob: Blob): Promise<"shared" | "saved"> {
+  const file = new File([blob], "ustedev.apk", { type: "application/vnd.android.package-archive" });
+  const nav = navigator as Navigator & { canShare?: (data: { files?: File[] }) => boolean };
+  if (typeof nav.canShare === "function" && typeof nav.share === "function") {
+    try {
+      if (nav.canShare({ files: [file] })) {
+        await nav.share({ files: [file], title: "UsteDev" });
+        return "shared";
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        // User dismissed the share sheet — fall through to a plain download.
+      } else {
+        // Share failed for another reason — fall through to download.
+      }
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ustedev.apk";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return "saved";
+}
+
 export async function checkApk(): Promise<{ available: boolean; sizeBytes: number | null }> {
   try {
     const res = await fetch("/api/install/apk", { headers: { accept: "application/json" } });

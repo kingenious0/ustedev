@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { Icon } from "./icons";
 import { LogoMark } from "./Logo";
 import {
-  APK_URL,
   checkApk,
+  downloadApk,
+  saveApkBlob,
   detectPlatform,
   formatFileSize,
   hasOpenModal,
@@ -99,6 +100,10 @@ export function InstallPopup() {
   const [variant, setVariant] = useState<PromptVariant | null>(null);
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [apkSize, setApkSize] = useState<string | null>(null);
+  const [apkSizeBytes, setApkSizeBytes] = useState<number | null>(null);
+  const [apkState, setApkState] = useState<"idle" | "downloading" | "done" | "error">("idle");
+  const [progress, setProgress] = useState<{ loadedBytes: number; totalBytes: number | null } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const deadRef = useRef(false);
   const consumedRef = useRef(false);
@@ -125,10 +130,33 @@ export function InstallPopup() {
   }, []);
 
   const dismiss = useCallback(() => {
+    abortRef.current?.abort();
     recordDismissal();
     consumedRef.current = true;
     hide();
   }, [hide]);
+
+  const startApkDownload = useCallback(async () => {
+    if (abortRef.current) return;
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setApkState("downloading");
+    setProgress({ loadedBytes: 0, totalBytes: apkSizeBytes });
+    try {
+      const blob = await downloadApk((p) => setProgress(p), ctrl.signal, apkSizeBytes);
+      await saveApkBlob(blob);
+      setApkState("done");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setApkState("idle");
+        setProgress(null);
+      } else {
+        setApkState("error");
+      }
+    } finally {
+      abortRef.current = null;
+    }
+  }, [apkSizeBytes]);
 
   /* Track distinct pages + route changes for eligibility. */
   useEffect(() => {
@@ -204,7 +232,7 @@ export function InstallPopup() {
           void checkApk().then((r) => {
             apkStatusRef.current = r.available ? "available" : "unavailable";
             apkAvailableRef.current = r.available;
-            if (r.available) setApkSize(formatFileSize(r.sizeBytes));
+            if (r.available) { setApkSize(formatFileSize(r.sizeBytes)); setApkSizeBytes(r.sizeBytes); }
           });
         }
         return;
@@ -242,6 +270,9 @@ export function InstallPopup() {
     const isApk = variant === "android-apk";
     const installCls =
       "inline-flex items-center justify-center gap-1.5 bg-accent text-on-accent font-semibold text-[15px] px-5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state";
+    const fmtMB = (bytes: number) => `${(Math.round((bytes / (1024 * 1024)) * 10) / 10).toFixed(1)} MB`;
+    const totalForProgress = progress?.totalBytes ?? apkSizeBytes;
+    const pct = progress && totalForProgress ? Math.min(100, Math.round((progress.loadedBytes / totalForProgress) * 100)) : null;
     return (
       <div
         data-install-prompt=""
@@ -261,50 +292,101 @@ export function InstallPopup() {
           <button
             type="button"
             onClick={dismiss}
+            disabled={apkState === "downloading"}
             aria-label="Dismiss install prompt"
-            className="shrink-0 -mr-2 -mt-2 inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-meta hover:text-tx-primary transition-colors duration-state"
+            className="shrink-0 -mr-2 -mt-2 inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-meta hover:text-tx-primary transition-colors duration-state disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Icon name="x" size={17} />
           </button>
         </div>
-        <div className="flex items-center justify-between gap-3 mt-3.5">
-          {isApk ? (
-            <p className="font-mono text-[12px] leading-[16px] text-tx-meta min-w-0 truncate">
-              APK{apkSize ? ` · ${apkSize}` : ""} · No Play Store yet
+        {isApk && apkState === "downloading" ? (
+          <div className="mt-3.5 w-full" role="status" aria-label="Downloading UsteDev app">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-mono text-[12px] leading-[16px] text-tx-meta min-w-0 truncate">
+                Downloading {fmtMB(progress?.loadedBytes ?? 0)} / {totalForProgress ? fmtMB(totalForProgress) : "— MB"}
+                {pct != null ? ` · ${pct}%` : ""}
+              </p>
+              <button
+                type="button"
+                onClick={() => abortRef.current?.abort()}
+                className="shrink-0 text-[13px] text-tx-meta hover:text-tx-primary transition-colors duration-state min-h-[36px] px-2"
+              >
+                Cancel
+              </button>
+            </div>
+            <div
+              className="h-2 rounded-full overflow-hidden mt-2"
+              style={{ background: "var(--segment-active)" }}
+              role="progressbar"
+              aria-valuenow={pct ?? undefined}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="APK download progress"
+            >
+              <div
+                className={`h-full bg-accent rounded-full transition-[width] duration-200 ${pct == null ? "animate-pulse" : ""}`}
+                style={{ width: pct == null ? "100%" : `${pct}%` }}
+              />
+            </div>
+          </div>
+        ) : isApk && apkState === "done" ? (
+          <div className="flex items-center justify-between gap-3 mt-3.5">
+            <p className="text-[13.5px] leading-[19px] text-tx-body min-w-0">
+              Downloaded. Check your downloads to install.
             </p>
-          ) : (
-            <span />
-          )}
-          {isApk ? (
-            <a
-              href={APK_URL}
-              download
-              onClick={() => { consumedRef.current = true; hide(); }}
-              className={installCls}
-            >
-              Install
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={async () => {
-                const prompt = deferredRef.current;
-                if (!prompt) return;
-                await prompt.prompt().catch(() => undefined);
-                const choice = await prompt.userChoice.catch(() => null);
-                if (choice?.outcome === "accepted") {
-                  consumedRef.current = true;
-                  hide();
-                } else {
-                  dismiss();
-                }
-              }}
-              className={installCls}
-            >
-              Install
+            <button type="button" onClick={dismiss} className={installCls}>
+              Close
             </button>
-          )}
-        </div>
+          </div>
+        ) : isApk && apkState === "error" ? (
+          <div className="mt-3.5 w-full">
+            <p className="text-[13px] leading-[18px]" style={{ color: "var(--badge-error-text)" }} role="alert">
+              Download failed. Check your connection and try again.
+            </p>
+            <div className="flex items-center justify-between gap-3 mt-2.5">
+              <p className="font-mono text-[12px] leading-[16px] text-tx-meta min-w-0 truncate">
+                APK{apkSize ? ` · ${apkSize}` : ""} · No Play Store yet
+              </p>
+              <button type="button" onClick={() => void startApkDownload()} className={installCls}>
+                Retry
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3 mt-3.5">
+            {isApk ? (
+              <p className="font-mono text-[12px] leading-[16px] text-tx-meta min-w-0 truncate">
+                APK{apkSize ? ` · ${apkSize}` : ""} · No Play Store yet
+              </p>
+            ) : (
+              <span />
+            )}
+            {isApk ? (
+              <button type="button" onClick={() => void startApkDownload()} className={installCls}>
+                Install
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={async () => {
+                  const prompt = deferredRef.current;
+                  if (!prompt) return;
+                  await prompt.prompt().catch(() => undefined);
+                  const choice = await prompt.userChoice.catch(() => null);
+                  if (choice?.outcome === "accepted") {
+                    consumedRef.current = true;
+                    hide();
+                  } else {
+                    dismiss();
+                  }
+                }}
+                className={installCls}
+              >
+                Install
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }

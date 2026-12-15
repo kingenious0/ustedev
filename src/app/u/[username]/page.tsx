@@ -19,7 +19,7 @@ import { PostRow, ProjectRow, SecretRow } from "@/components/PostCard";
 import { UnhideButton, UnsaveButton } from "@/components/SavedItems";
 import { RoleBadge } from "@/components/ui";
 import { MentionText } from "@/components/MentionText";
-import { Avatar } from "@/components/Avatar";
+import { ProfilePicture } from "@/components/ImageViewer";
 import { FollowButton } from "@/components/ToggleButtons";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileEditor, ProfileEditTrigger } from "@/components/ProfileEditor";
@@ -237,7 +237,7 @@ export default async function ProfilePage({
         <div className="px-4 sm:px-5 pb-4">
           <div className="flex items-end justify-between gap-4 -mt-8 sm:-mt-10 mb-3.5 relative z-10">
             <span className="rounded-full border-4 border-surface inline-block shrink-0">
-              <Avatar username={user.username} url={user.avatar_url} size={64} fontSize={24} />
+              <ProfilePicture username={user.username} url={user.avatar_url} size={64} fontSize={24} />
             </span>
             <div className="flex items-center gap-2 pt-9 sm:pt-12 flex-wrap justify-end">
               {viewer && !isSelf && <FollowButton followeeId={user.$id} initialFollowing={!!following} />}
