@@ -11,7 +11,7 @@ function LoginInner() {
   const [identifier, setIdentifier] = useState(searchParams.get("id") ?? "");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [error, setError] = useState(searchParams.get("error") === "oauth" ? "GitHub sign-in didn't go through. Try again or use your email." : "");
+  const [error, setError] = useState(searchParams.get("error") === "oauth" ? "GitHub sign-in didn't go through. Try again, or sign in below." : "");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {

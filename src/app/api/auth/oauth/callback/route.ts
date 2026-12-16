@@ -13,6 +13,8 @@ import { ENDPOINT, PROJECT_ID } from "@/server/generated/appwrite/constants";
 export async function GET(req: Request) {
   const origin = new URL(req.url).origin;
   const params = new URL(req.url).searchParams;
+  // Diagnostics (keys/statuses only, never values): pinpoints where the chain breaks.
+  console.error(`[oauth-callback] params keys=${[...params.keys()].join(",")}`);
   let secret = params.get("sessionId") ?? "";
 
   const userId = params.get("userId") ?? "";
@@ -23,8 +25,16 @@ export async function GET(req: Request) {
       headers: { "content-type": "application/json", "x-appwrite-project": PROJECT_ID },
       body: JSON.stringify({ userId, secret: exchangeSecret }),
     }).catch(() => null);
+    console.error(`[oauth-callback] exchange status=${res?.status ?? "fetch-error"}`);
     const data = (await res?.json().catch(() => ({}))) as { secret?: string } | undefined;
     secret = data?.secret ?? "";
+    if (secret) {
+      const direct = await getAccount(exchangeSecret).catch(() => null);
+      console.error(`[oauth-callback] exchangeSecret-as-session valid=${!!direct?.$id}`);
+    }
+  } else if (secret) {
+    const direct = await getAccount(secret).catch(() => null);
+    console.error(`[oauth-callback] sessionId-as-session valid=${!!direct?.$id}`);
   }
   if (!secret) return NextResponse.redirect(`${origin}/login?error=oauth`, 302);
 
