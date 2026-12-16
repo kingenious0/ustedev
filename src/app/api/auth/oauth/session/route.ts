@@ -42,7 +42,14 @@ export async function POST(req: Request) {
     if (!secret) throw new HttpError(401, "GitHub sign-in didn't go through.");
 
     const account = await getAccount(secret).catch(() => null);
-    if (!account?.$id) throw new HttpError(401, "GitHub sign-in didn't go through.");
+    if (!account?.$id) {
+      const probe = await fetch(`${ENDPOINT.replace(/\/$/, "")}/account`, {
+        headers: { "x-appwrite-project": PROJECT_ID, "x-appwrite-session": secret },
+      }).catch(() => null);
+      const probeBody = (await probe?.json().catch(() => ({}))) as { type?: string; message?: string };
+      console.error(`[oauth-session] post-exchange account probe status=${probe?.status ?? "fetch-error"} type=${probeBody.type ?? ""} message=${(probeBody.message ?? "").slice(0, 160)}`);
+      throw new HttpError(401, "GitHub sign-in didn't go through.");
+    }
 
     await setSessionCookie(secret);
     const existing = await getUserById(account.$id).catch(() => null);
