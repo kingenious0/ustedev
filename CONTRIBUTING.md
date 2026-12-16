@@ -5,22 +5,36 @@ UsteDev is built by AAMUSTED student developers, for AAMUSTED student developers
 ## Ground rules
 
 1. **Read `README.md` first** — especially the architecture notes. The browser never talks to Appwrite directly; everything goes through `src/server/`.
-2. **Respect the design system** (see README): locked colours in `tailwind.config.ts`, zero border-radius, no shadows/gradients, no generic UI libraries (no shadcn/MUI/Chakra/Bootstrap). Raw Tailwind only.
-3. **Protect anonymity.** Never expose `author_id` (secrets/anonymous comments) or `student_id` to non-admin clients. If your change touches `src/server/serialize.ts` or any API response, test with the Network tab open.
-4. **Never commit secrets.** `.env.local` is git-ignored — keep it that way. If you think you committed a key, rotate it immediately and tell a maintainer.
+2. **Respect the design system**: read `docs/UI_STANDARD.md` before touching UI. Colours/radii/spacing come from tokens (`src/app/globals.css` variables + `tailwind.config.ts`) — never raw styles. No shadows/gradients (Ted excepted), no generic UI libraries (no shadcn/MUI/Chakra/Bootstrap), no new npm dependencies without maintainer approval. Raw Tailwind only.
+3. **Backend is maintainer-owned.** Schema changes, migrations, API routes (`src/server/**`, `src/app/api/**`), env vars, and deployment are handled by the maintainer. If your feature needs a backend change, open an issue describing the API you need — don’t change the schema in a UI PR.
+4. **Protect anonymity.** Never expose `author_id` (secrets/anonymous comments) or `student_id` to non-admin clients. If your change touches `src/server/serialize.ts` or any API response, test with the Network tab open.
+5. **Never commit secrets.** `.env.local` is git-ignored — keep it that way. If you think you committed a key, rotate it immediately and tell a maintainer.
 
 ## Setup
+
+### Option A — UI-only (no keys, no Appwrite project)
 
 ```bash
 git clone https://github.com/kingenious0/ustedev.git
 cd ustedev
 npm install
-cp .env.example .env.local   # fill in your own Appwrite project values
+cp .env.example .env.local   # then set the dummy values noted at the top of .env.example
+npm run dev                  # open http://localhost:3000/dev/ui
+```
+
+`/dev/ui` is a playground of the real components (post rows, secrets, badges, comments, tasks, controls) rendered with fixture data — no database calls. Build and polish UI there. Other routes will error with dummy values; that’s expected. **Never ask for, receive, or commit production keys.**
+
+### Option B — Full-stack (your own Appwrite project)
+
+```bash
+cp .env.example .env.local   # fill in YOUR OWN Appwrite project values
 npm run seed                 # optional demo communities/content
 npm run dev
 ```
 
-You need your own Appwrite Cloud project (Frankfurt region works) or ask a maintainer for dev access. Schema lives in `appwrite.config.json`; after changing it run `appwrite push table`, then regenerate types with `appwrite generate` (and reapply the `QueryableKeys` patch noted in `src/server/generated/appwrite/types.ts`).
+Create a free Appwrite Cloud project (Frankfurt region works), push the schema from `appwrite.config.json` with `appwrite push table`, then regenerate types with `appwrite generate` (and reapply the `QueryableKeys` patch noted in `src/server/generated/appwrite/types.ts`). Schema/API changes still need maintainer coordination (see Ground rules) — propose them in an issue first.
+
+> ⚠️ Vercel **preview deployments currently share the live database env**. Don’t run write flows (posting, voting, deleting) against preview URLs — test writes locally against your own project (Option B); use previews for visual review only.
 
 ## Workflow
 
