@@ -20,10 +20,10 @@ export async function GET(req: Request) {
   const userId = params.get("userId") ?? "";
   const exchangeSecret = params.get("secret") ?? "";
   if (!secret && userId && exchangeSecret) {
-    const res = await fetch(`${ENDPOINT.replace(/\/$/, "")}/account/sessions`, {
+    const res = await fetch(`${ENDPOINT.replace(/\/$/, "")}/account/sessions/token`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-appwrite-project": PROJECT_ID },
-      body: JSON.stringify({ userId, secret: exchangeSecret }),
+      body: JSON.stringify({ tokenId: userId, secret: exchangeSecret }),
     }).catch(() => null);
     console.error(`[oauth-callback] exchange status=${res?.status ?? "fetch-error"}`);
     const data = (await res?.json().catch(() => ({}))) as { secret?: string } | undefined;

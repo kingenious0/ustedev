@@ -24,10 +24,10 @@ export async function POST(req: Request) {
 
     let secret = body.sessionId ?? "";
     if (!secret && body.userId && body.secret) {
-      const res = await fetch(`${ENDPOINT.replace(/\/$/, "")}/account/sessions`, {
+      const res = await fetch(`${ENDPOINT.replace(/\/$/, "")}/account/sessions/token`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-appwrite-project": PROJECT_ID },
-        body: JSON.stringify({ userId: body.userId, secret: body.secret }),
+        body: JSON.stringify({ tokenId: body.userId, secret: body.secret }),
       }).catch(() => null);
       console.error(`[oauth-session] exchange status=${res?.status ?? "fetch-error"}`);
       const data = (await res?.json().catch(() => ({}))) as { secret?: string } | undefined;
