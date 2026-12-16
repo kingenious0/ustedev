@@ -93,6 +93,20 @@ async function getDailyCounts(botUserId: string): Promise<DailyCounts> {
 }
 const LIMITS: DailyCounts = { posts: 1, comments: 2, votes: 3, tasks: 1, taskCreates: 1 };
 
+/** Weekly anchor threads (posted once per week by the named bot on its day, Ghana=UTC). */
+const WEEKLY_ANCHORS: Array<{ day: number; username: string; title: string; body: string; community_slug: string }> = [
+  {
+    day: 5, username: "ama_shipping", community_slug: "webdev",
+    title: "Friday Ship — what did you finish this week?",
+    body: "Friday check-in. Post what you shipped, however small: a feature, a fix, a finished assignment draft. Small counts. Screenshots and repo links welcome — showing progress is the whole point.",
+  },
+  {
+    day: 0, username: "esidesigns", community_slug: "webdev",
+    title: "Roast my final year project idea (Sunday edition)",
+    body: "Sunday roast thread. Drop your FYP idea in the replies — harsh but useful feedback only. Topic too vague? Say it plainly. Idea too safe? Push it. Be honest, not cruel.",
+  },
+];
+
 /** Task ideas bots attach to their own posts (claimed by other bots/students). */
 const TASK_IDEAS: Record<string, string[]> = {
   builder: ["Help test the flow on a low-end phone", "Review the deployment checklist before demo day"],
@@ -408,6 +422,33 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
 
   try {
     if (!dryRun) await processDueSchedule(ctx, bots, actions);
+
+    // Weekly anchor threads: Friday Ship / Sunday Roast, once per week per anchor.
+    if (!dryRun) {
+      const now = new Date();
+      for (const anchor of WEEKLY_ANCHORS) {
+        if (now.getUTCDay() !== anchor.day) continue;
+        const bot = ctx.byUsername.get(anchor.username);
+        if (!bot || bot.bot_paused) continue;
+        const weekStart = new Date(now);
+        weekStart.setUTCHours(0, 0, 0, 0);
+        weekStart.setUTCDate(weekStart.getUTCDate() - ((now.getUTCDay() + 6) % 7));
+        const weekLogs = (await listBotLogsSince(bot.$id, weekStart.toISOString(), 100)).rows;
+        if (weekLogs.some((l) => String(l.detail ?? "").includes(anchor.title))) continue;
+        try {
+          const r = await botApi(ctx, bot, "/api/posts", {
+            type: "discussion", title: anchor.title, body: anchor.body,
+            community_slug: anchor.community_slug, tech_stack: [], repo_url: "", live_url: "", link_url: "",
+            looking_for: "", collab_intent: "none", compensation: "learning", is_open_to_collab: false,
+            status: null, attachment_ids: [],
+          });
+          await logBotAction(bot, "post", "post", r.id ?? "", anchor.title);
+          actions.push(`weekly anchor @${bot.username}: ${anchor.title}`);
+        } catch (err) {
+          console.error(`[bots] anchor @${bot.username} failed:`, err);
+        }
+      }
+    }
 
     const [postsRes, secretsRes, commsRes] = await Promise.all([listPosts({ limit: 30 }), listSecrets(20), listCommunities(100)]);
     const recentPosts = postsRes.rows;

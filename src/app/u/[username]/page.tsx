@@ -17,7 +17,7 @@ import { chipLinkCls, chipStyle } from "@/components/ui";
 import { resolveItems } from "@/server/resolve-items";
 import { PostRow, ProjectRow, SecretRow } from "@/components/PostCard";
 import { UnhideButton, UnsaveButton } from "@/components/SavedItems";
-import { RoleBadge, VerifiedBadge } from "@/components/ui";
+import { RoleBadge, VerifiedBadge, FlairLabel, flairLabel } from "@/components/ui";
 import { MentionText } from "@/components/MentionText";
 import { ProfilePicture, ViewableImage } from "@/components/ImageViewer";
 import { FollowButton } from "@/components/ToggleButtons";
@@ -38,14 +38,17 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   return { title: `@${username}` };
 }
 
-function Achievements({ user }: { user: { shipped_count?: number; follower_count?: number; post_count?: number; upvotes_received?: number } }) {
+function Achievements({ user, hasLiveDemo = false, doneTasks = 0 }: { user: { shipped_count?: number; follower_count?: number; post_count?: number; upvotes_received?: number; comments_count?: number }; hasLiveDemo?: boolean; doneTasks?: number }) {
   const earned: { title: string; caption: string }[] = [];
   if ((user.shipped_count ?? 0) >= 5) earned.push({ title: "Serial shipper", caption: "5+ projects shipped" });
   else if ((user.shipped_count ?? 0) > 0) earned.push({ title: "First ship", caption: "Shipped a project" });
+  if (hasLiveDemo) earned.push({ title: "Live demo", caption: "A project with a working live URL" });
+  if (doneTasks >= 1) earned.push({ title: "Helper", caption: "Finished a collab task" });
+  else if ((user.comments_count ?? 0) >= 10) earned.push({ title: "Helper", caption: "10+ comments helping out" });
   if ((user.follower_count ?? 0) >= 10) earned.push({ title: "Good company", caption: "10+ followers" });
   if ((user.post_count ?? 0) >= 10) earned.push({ title: "Prolific", caption: "10+ posts" });
   if ((user.upvotes_received ?? 0) >= 25) earned.push({ title: "Well received", caption: "25+ upvotes earned" });
-  const shown = earned.slice(0, 3);
+  const shown = earned.slice(0, 4);
   return (
     <Card className="p-4">
       <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Achievements</h2>
@@ -187,6 +190,9 @@ export default async function ProfilePage({
     return { totalViews, upvotesRange, commentsRange, savesRange, perPost, days, profileViews, repoClicks, collabAsks };
   })() : null;
 
+  const doneTasksRes = await tables.collabTasks.list({
+    queries: (q: any) => [q.equal("claimed_by", user.$id), q.equal("status", "done"), q.limit(1)],
+  }).catch(() => ({ total: 0 }));
   const seeking = seekingRes.rows[0];
   const lookingFor = user.looking_for || seeking?.looking_for || "";
   const displayName = user.display_name || user.username;
@@ -255,6 +261,8 @@ export default async function ProfilePage({
                       pinnedPostId: user.pinned_post_id ?? "",
                       avatarUrl: user.avatar_url ?? "",
                       bannerUrl: user.banner_url ?? "",
+                      flairLevel: user.flair_level ?? "",
+                      flairDept: user.flair_dept ?? "",
                     }}
                     projects={pinProjectsRes.rows.map((p) => ({ $id: p.$id, title: p.title }))}
                   />
@@ -271,7 +279,9 @@ export default async function ProfilePage({
             {viewer?.role === "admin" && user.is_bot && <Badge variant="neutral">BOT</Badge>}
           </div>
           <p className="font-mono text-[12px] text-tx-meta mt-1">
-            @{user.username} · Joined {new Date(user.$createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+            @{user.username}
+            {flairLabel(user.flair_level, user.flair_dept) && <> · <FlairLabel level={user.flair_level} dept={user.flair_dept} /></>}
+            {" · Joined "}{new Date(user.$createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
           </p>
           {user.bio && (
             <p className="text-[13.5px] sm:text-[14px] leading-[1.6] text-tx-body mt-3 max-w-[60ch]"><MentionText text={user.bio} /></p>
@@ -622,7 +632,7 @@ export default async function ProfilePage({
             <p className="text-[13.5px] text-tx-meta">No skills listed yet.</p>
           )}
         </Card>
-        <Achievements user={user} />
+        <Achievements user={user} hasLiveDemo={projectsRes.rows.some((p) => !!p.live_url)} doneTasks={doneTasksRes.total} />
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Communities</h2>
           {communities.size > 0 ? (

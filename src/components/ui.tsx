@@ -95,6 +95,22 @@ export function Spinner({ size = 16, className = "" }: { size?: number; classNam
   );
 }
 
+/** Campus flair label ("L300 · CS"). Muted mono text — context, not a badge. Renders nothing when both parts are empty. */
+export function flairLabel(level?: string | null, dept?: string | null): string | null {
+  const parts = [level?.trim(), dept?.trim()].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+export function FlairLabel({ level, dept, className = "" }: { level?: string | null; dept?: string | null; className?: string }) {
+  const label = flairLabel(level, dept);
+  if (!label) return null;
+  return (
+    <span className={`font-mono text-[11px] leading-[16px] text-tx-meta whitespace-nowrap shrink-0 ${className}`}>
+      {label}
+    </span>
+  );
+}
+
 export function Tag({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex items-center font-mono text-[12px] leading-[18px] text-tx-body px-2 py-[2px] rounded-badge" style={{ background: "var(--tag-bg)" }}>

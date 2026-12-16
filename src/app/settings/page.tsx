@@ -63,6 +63,8 @@ export default async function SettingsPage() {
             pinnedPostId: viewer.pinned_post_id ?? "",
             avatarUrl: viewer.avatar_url ?? "",
             bannerUrl: viewer.banner_url ?? "",
+            flairLevel: viewer.flair_level ?? "",
+            flairDept: viewer.flair_dept ?? "",
           }}
           projects={[]}
         />

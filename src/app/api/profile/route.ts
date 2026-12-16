@@ -33,6 +33,8 @@ const schema = z.object({
   pinned_post_id: z.string().trim().max(64).default(""),
   notify_secrets: z.boolean().optional(),
   notify_community_posts: z.boolean().optional(),
+  flair_level: z.enum(["", "L100", "L200", "L300", "L400", "Final Year", "Alumni"]).optional(),
+  flair_dept: z.string().trim().max(32).optional(),
 });
 
 export async function PATCH(req: Request) {
@@ -58,6 +60,8 @@ export async function PATCH(req: Request) {
       pinned_post_id: body.pinned_post_id,
       ...(typeof body.notify_secrets === "boolean" ? { notify_secrets: body.notify_secrets } : {}),
       ...(typeof body.notify_community_posts === "boolean" ? { notify_community_posts: body.notify_community_posts } : {}),
+      ...(typeof body.flair_level === "string" ? { flair_level: body.flair_level } : {}),
+      ...(typeof body.flair_dept === "string" ? { flair_dept: body.flair_dept } : {}),
     } as never);
     return NextResponse.json({ user: currentUserPayload(updated as never) });
   } catch (e) {

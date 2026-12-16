@@ -18,6 +18,8 @@ export interface ProfileDraft {
   pinnedPostId: string;
   avatarUrl: string;
   bannerUrl: string;
+  flairLevel: string;
+  flairDept: string;
 }
 
 const MAX_SKILLS = 12;
@@ -47,6 +49,8 @@ export function ProfileEditor({
   const [skillInput, setSkillInput] = useState("");
   const [openToCollab, setOpenToCollab] = useState(initial.isOpen);
   const [lookingFor, setLookingFor] = useState(initial.lookingFor);
+  const [flairLevel, setFlairLevel] = useState(initial.flairLevel);
+  const [flairDept, setFlairDept] = useState(initial.flairDept);
   const [github, setGithub] = useState(initial.github);
   const [portfolio, setPortfolio] = useState(initial.portfolio);
   const [pinned, setPinned] = useState(initial.pinnedPostId);
@@ -70,6 +74,8 @@ export function ProfileEditor({
     setSkills(initial.skills);
     setOpenToCollab(initial.isOpen);
     setLookingFor(initial.lookingFor);
+    setFlairLevel(initial.flairLevel);
+    setFlairDept(initial.flairDept);
     setGithub(initial.github);
     setPortfolio(initial.portfolio);
     setPinned(initial.pinnedPostId);
@@ -173,6 +179,8 @@ export function ProfileEditor({
           portfolio_url: cleanPortfolio,
           looking_for: lookingFor,
           pinned_post_id: pinned,
+          flair_level: flairLevel,
+          flair_dept: flairDept,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -358,6 +366,30 @@ export function ProfileEditor({
               <Field label="Looking for" htmlFor="pe-looking" helper="Shown in the collaborate pill. Optional.">
                 <input id="pe-looking" value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} maxLength={128} placeholder="Expo dev for a shuttle tracker" className={inputCls} />
               </Field>
+
+              <div className="flex gap-3 flex-wrap">
+                <Field label="Level" htmlFor="pe-flair-level" helper="Shown next to your name. Optional.">
+                  <select id="pe-flair-level" value={flairLevel} onChange={(e) => setFlairLevel(e.target.value)} className={`${inputCls} w-[150px]`}>
+                    <option value="">None</option>
+                    <option value="L100">L100</option>
+                    <option value="L200">L200</option>
+                    <option value="L300">L300</option>
+                    <option value="L400">L400</option>
+                    <option value="Final Year">Final Year</option>
+                    <option value="Alumni">Alumni</option>
+                  </select>
+                </Field>
+                <Field label="Department" htmlFor="pe-flair-dept">
+                  <select id="pe-flair-dept" value={flairDept} onChange={(e) => setFlairDept(e.target.value)} className={`${inputCls} w-[170px]`}>
+                    <option value="">None</option>
+                    <option value="CS">CS</option>
+                    <option value="IT">IT</option>
+                    <option value="SE">SE</option>
+                    <option value="Data Science">Data Science</option>
+                    <option value="Computer Engineering">Computer Engineering</option>
+                  </select>
+                </Field>
+              </div>
 
               <Field label="Pinned project" htmlFor="pe-pinned" helper="One of your projects, pinned to the top of your profile.">
                 <select id="pe-pinned" value={pinned} onChange={(e) => setPinned(e.target.value)} className={inputCls}>

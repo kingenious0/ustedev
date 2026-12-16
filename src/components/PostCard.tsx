@@ -3,7 +3,7 @@ import type { Posts, Secrets, Users, Communities, Attachments } from "@/server/g
 import { timeAgo, isBlankValue } from "@/lib/format";
 import { VotePill } from "./VotePill";
 import { ShareButton } from "./ShareButton";
-import { Badge, Tag, RoleBadge, VerifiedBadge } from "./ui";
+import { Badge, Tag, RoleBadge, VerifiedBadge, FlairLabel } from "./ui";
 import { Icon } from "./icons";
 import { AttachmentThumb, fileUrl } from "./AttachmentList";
 import { ViewableImage } from "./ImageViewer";
@@ -138,6 +138,7 @@ function PostMeta({ post, author, community, isLoggedIn, viewerId, saved, viewer
       )}
       {author && <RoleBadge isFounder={author.is_founder} isAdmin={author.role === "admin"} />}
       {author?.is_usted_verified && <VerifiedBadge />}
+      {author && <FlairLabel level={author.flair_level} dept={author.flair_dept} />}
       <span aria-hidden="true" className="shrink-0">·</span>
       <span className="shrink-0">{timeAgo(post.$createdAt)}</span>
       <span className="ml-auto shrink-0 -mr-1">
