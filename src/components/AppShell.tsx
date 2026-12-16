@@ -252,6 +252,9 @@ export function AppShell({
               </>
             )}
             <p className="text-[13px] leading-[19px] text-tx-meta px-3 mt-6">Campus only. Be honest, not cruel.</p>
+            <p className="text-[11px] leading-[16px] text-tx-meta px-3 mt-1.5">
+              UsteDev is an independent community built by students at USTED. Founded by Kingenious with fellow student developers. Not affiliated with USTED/AAMUSTED.
+            </p>
           </aside>
         )}
 
@@ -457,11 +460,14 @@ export function AppShell({
               </Link>
             </nav>
 
-            <div className="px-4 mt-3 mb-6">
+            <div className="px-4 mt-3 mb-3">
               <Link href="/communities" className="w-full inline-flex items-center justify-center gap-1.5 bg-accent text-on-accent font-semibold text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
                 <Icon name="plus" size={15} /> Start a community
               </Link>
             </div>
+            <p className="px-4 pb-6 text-[11px] leading-[16px] text-tx-meta">
+              Independent community by USTED students. Founded by Kingenious with fellow devs. Not affiliated with USTED.
+            </p>
           </div>
         </>
       )}

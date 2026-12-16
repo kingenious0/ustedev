@@ -205,6 +205,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-2.5">About UsteDev</h2>
           <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">A place for campus devs to show their work and find teammates.</p>
+          <p className="text-[11px] leading-[16px] text-tx-meta mb-3.5">
+            UsteDev is an independent community built by students at USTED. Founded by Kingenious with fellow student developers. Not affiliated with USTED/AAMUSTED.
+          </p>
           <Link href={viewer ? "/communities" : "/signup"} className="w-full inline-flex items-center justify-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
             Start a community
           </Link>

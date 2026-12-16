@@ -283,11 +283,13 @@ export function SubmitForm({
         </p>
       )}
 
-      <div className="flex items-center justify-end gap-2.5">
+      {/* Floating submit bar: sticks above the tab bar while scrolling the long form, so Post is always one tap away. */}
+      <div className="sticky z-30 flex justify-end pointer-events-none bottom-[calc(var(--tab-bar-height,68px)+24px+env(safe-area-inset-bottom,0px))] md:bottom-4">
         <button
           type="submit"
           disabled={!valid || busy}
-          className="bg-accent text-on-accent font-semibold text-[14px] px-5 py-2 rounded-btn min-h-[44px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state inline-flex items-center gap-2"
+          aria-label={editingId ? "Save changes" : "Post"}
+          className="pointer-events-auto inline-flex items-center gap-2 bg-accent text-on-accent font-semibold text-[15px] px-6 rounded-full min-h-[52px] border border-line disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state"
         >
           {busy ? (uploadPct !== null ? `Uploading… ${uploadPct}%` : "Posting…") : editingId ? "Save changes" : tab === "secret" ? "Post secret" : "Post"}
         </button>
