@@ -38,7 +38,8 @@ export default function OAuthCallbackPage() {
         const data = (await res.json().catch(() => ({}))) as { redirectTo?: string };
         if (!res.ok) throw new Error("oauth exchange failed");
         router.replace(data.redirectTo || "/");
-        router.refresh();
+        // No router.refresh() here: it can remount this page and re-POST the
+        // single-use OAuth token (401 on reuse). Navigation fetches fresh layout data itself.
       })
       .catch(() => {
         router.replace("/login?error=oauth");
