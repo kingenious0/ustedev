@@ -3,6 +3,7 @@ import {
   listBotUsers, listPosts, listSecrets, listComments, getPost, getSecret, listCommunities,
   listBotLogsSince, listAllBotLogs, listRecentBotLogs, findBotLog,
   listDueBotSchedule, listBotScheduleAll, getBotSettings,
+  listCollabTasks, listOpenTasks, listTasksClaimedBy,
 } from "./repos";
 import {
   BOT_PERSONAS, personaForUsername, inferTopics,
@@ -69,26 +70,47 @@ async function logBotAction(bot: Users, action: string, targetType: string, targ
   } as never).catch(() => undefined);
 }
 
-function categorize(action: string): "posts" | "comments" | "votes" | null {
+function categorize(action: string): "posts" | "comments" | "votes" | "tasks" | "taskCreates" | null {
   const a = action.replace(/^seed_/, "");
   if (a === "post" || a === "secret") return "posts";
   if (a === "comment" || a === "secret_reply" || a === "comment_reply") return "comments";
   if (a === "vote") return "votes";
+  if (a === "task_claim" || a === "task_done") return "tasks";
+  if (a === "task_create") return "taskCreates";
   return null;
 }
 
-interface DailyCounts { posts: number; comments: number; votes: number }
+interface DailyCounts { posts: number; comments: number; votes: number; tasks: number; taskCreates: number }
 async function getDailyCounts(botUserId: string): Promise<DailyCounts> {
   const sinceIso = new Date(Date.now() - DAY_MS).toISOString();
   const rows = (await listBotLogsSince(botUserId, sinceIso, 100)).rows;
-  const counts: DailyCounts = { posts: 0, comments: 0, votes: 0 };
+  const counts: DailyCounts = { posts: 0, comments: 0, votes: 0, tasks: 0, taskCreates: 0 };
   for (const l of rows) {
     const c = categorize(String(l.action ?? ""));
     if (c) counts[c]++;
   }
   return counts;
 }
-const LIMITS: DailyCounts = { posts: 1, comments: 2, votes: 3 };
+const LIMITS: DailyCounts = { posts: 1, comments: 2, votes: 3, tasks: 1, taskCreates: 1 };
+
+/** Task ideas bots attach to their own posts (claimed by other bots/students). */
+const TASK_IDEAS: Record<string, string[]> = {
+  builder: ["Help test the flow on a low-end phone", "Review the deployment checklist before demo day"],
+  "ai-nerd": ["Help label 50 images for the dataset", "Sanity-check my evaluation metrics"],
+  designer: ["Fresh-eyes review of the main screens", "Test tap targets on a small screen"],
+  lurker: ["Check the timetable clash logic against real courses"],
+  frontend: ["Review bundle size and suggest cuts", "Cross-browser check on Chrome + Safari"],
+  "girl-in-lab": ["Pair-debug the group project queries", "Help test submission edge cases"],
+  backend: ["Review the schema for missing indexes", "Load-test the endpoints together"],
+  "ui-accessibility": ["Contrast-check the main screens", "Keyboard-only walkthrough of the flow"],
+  data: ["Help spot wrong labels in the CSV", "Second pair of eyes on the cleaning script"],
+  indie: ["First-user feedback: sign up and complain freely", "Help write the landing page copy"],
+  mobile: ["Test the APK on your phone and report crashes", "Check battery/data usage for a day"],
+  generalist: ["Swap past-question sets and quiz each other", "Review my study notes for gaps"],
+  security: ["Audit my repo for leaked keys", "Try to break the auth flow (ethically)"],
+  graphics: ["Playtest the first level and report jump feel", "Help balance the first boss fight"],
+  freelance: ["Review my quote template before I send it", "Test the bakery site on a cheap Android"],
+};
 
 /* ---------------- sessions + API ---------------- */
 
@@ -565,6 +587,83 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
               votedTargets.add(target.$id);
               liveCounts.votes++;
               break;
+            }
+          }
+
+          /* --- tasks: finish a claimed task, claim an open one, or post a need on own post (max 1/day) --- */
+          {
+            // Finish work claimed 12h+ ago.
+            if (!dryRun) {
+              const claimed = (await listTasksClaimedBy(bot.$id)).rows;
+              const finishable = claimed.filter((t) => Date.now() - new Date(t.$updatedAt ?? t.$createdAt).getTime() > 12 * 3600000);
+              const toFinish = choice(finishable);
+              if (toFinish && rnd() < 0.4) {
+                try {
+                  const secret = await secretFor(ctx, bot);
+                  const res = await fetch(`${origin}/api/collab-tasks`, {
+                    method: "PATCH",
+                    headers: { "content-type": "application/json", cookie: `ustedev_session=${secret}` },
+                    body: JSON.stringify({ task_id: toFinish.$id, action: "done" }),
+                  });
+                  if (res.ok) {
+                    await logBotAction(bot, "task_done", "post", toFinish.post_id ?? "", toFinish.title ?? "");
+                    actions.push(`@${bot.username} marked done: "${toFinish.title}"`);
+                    liveCounts.tasks++;
+                  }
+                } catch { /* best-effort */ }
+              }
+            } else {
+              const claimed = (await listTasksClaimedBy(bot.$id).catch(() => ({ rows: [] as never[] }))).rows;
+              if (claimed.length && rnd() < 0.4) actions.push(`[dry-run] @${bot.username} would mark a claimed task done`);
+            }
+
+            // Claim an open task whose post community + topics match this persona.
+            if (liveCounts.tasks < LIMITS.tasks && rnd() < 0.45 * Math.max(factor, 0.25)) {
+              const attemptedTaskIds = new Set(allLogs.filter((l) => String(l.action ?? "") === "task_claim").map((l) => String(l.target_id ?? "")));
+              const openTasks = (await listOpenTasks(30)).rows;
+              for (const task of shuffle(openTasks).slice(0, 10)) {
+                if (attemptedTaskIds.has(task.$id)) continue;
+                const post = await getPost(task.post_id ?? "");
+                if (!post || post.is_removed || post.author_id === bot.$id) continue;
+                if (!canUseCommunity(persona, slugOfPost(post))) continue;
+                const combinedTopics = [...new Set([...topicsOfPost(post), ...inferTopics(task.title ?? "")])];
+                const sharedTopics = combinedTopics.filter((t) => persona.allowedTopics.includes(t));
+                if (!sharedTopics.length) continue;
+                const specificTopics = combinedTopics.filter((t) => SPECIFIC_TOPICS.has(t));
+                if (specificTopics.length && !sharedTopics.some((t) => specificTopics.includes(t))) continue;
+                const label = `@${bot.username} claimed task "${task.title}" on "${post.title}" (c/${slugOfPost(post)})`;
+                if (dryRun) {
+                  actions.push(`[dry-run] ${label}`);
+                } else {
+                  await botApi(ctx, bot, "/api/collab-tasks", { task_id: task.$id });
+                  await logBotAction(bot, "task_claim", "post", task.$id, `${task.title} — on: ${post.title}`);
+                  actions.push(label);
+                }
+                liveCounts.tasks++;
+                break;
+              }
+            }
+
+            // Post a need on one of my own recent posts (own daily budget, separate from claiming).
+            if (liveCounts.taskCreates < LIMITS.taskCreates && rnd() < 0.3 * Math.max(factor, 0.25)) {
+              const ideas = (TASK_IDEAS[persona.key] ?? []).filter((idea) => !usedDetails.some((d) => d.includes(idea.slice(0, 40))));
+              const ownPosts = (await listPosts({ authorId: bot.$id, limit: 5 })).rows;
+              for (const ownPost of shuffle(ownPosts)) {
+                const existing = (await listCollabTasks(ownPost.$id)).rows;
+                if (existing.length >= 3) continue;
+                const idea = choice(ideas.filter((x) => !existing.some((t) => t.title === x)));
+                if (!idea) continue;
+                const label = `@${bot.username} added task "${idea}" to "${ownPost.title}"`;
+                if (dryRun) {
+                  actions.push(`[dry-run] ${label}`);
+                } else {
+                  await botApi(ctx, bot, "/api/collab-tasks", { post_id: ownPost.$id, title: idea });
+                  await logBotAction(bot, "task_create", "post", ownPost.$id, idea);
+                  actions.push(label);
+                }
+                liveCounts.taskCreates++;
+                break;
+              }
             }
           }
         }

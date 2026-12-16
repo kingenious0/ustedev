@@ -406,6 +406,18 @@ export async function listCollabTasks(postId: string) {
   });
 }
 
+export async function listTasksClaimedBy(userId: string) {
+  return tables.collabTasks.list({
+    queries: (q: any) => [q.equal("claimed_by", userId), q.equal("status", "claimed"), q.orderAsc("$createdAt"), q.limit(10)],
+  });
+}
+
+export async function listOpenTasks(limit = 30) {
+  return tables.collabTasks.list({
+    queries: (q: any) => [q.equal("status", "open"), q.orderAsc("$createdAt"), q.limit(limit)],
+  });
+}
+
 export async function getCollabTask(id: string) {
   return safeGet(() => tables.collabTasks.get(id));
 }

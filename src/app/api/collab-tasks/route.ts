@@ -81,7 +81,7 @@ export async function PATCH(req: Request) {
     let data: Record<string, unknown> | null = null;
     if (action === "release" && task.status === "claimed" && isClaimant) {
       data = { status: "open", claimed_by: "", claimed_by_username: "" };
-    } else if (action === "done" && task.status === "claimed" && isOwner) {
+    } else if (action === "done" && task.status === "claimed" && (isOwner || isClaimant)) {
       data = { status: "done" };
     } else if (action === "reopen" && task.status === "done" && isOwner) {
       data = { status: "claimed" };

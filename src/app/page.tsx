@@ -5,6 +5,7 @@ import { PostRow, SecretRow } from "@/components/PostCard";
 import { EmptyState, Card } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
 import { RailSlot } from "@/components/RailSlot";
+import { FeedPostFab } from "@/components/FeedPostFab";
 import { Icon } from "@/components/icons";
 import { Ted } from "@/components/Ted";
 import { DensityToggle } from "@/components/DensityToggle";
@@ -197,6 +198,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <Link href="/collab" className="inline-flex items-center min-h-[44px] text-[13.5px] text-accent hover:brightness-110 transition duration-state">See all on the collab board</Link>
         </Card>
       )}
+
+      <FeedPostFab isLoggedIn={!!viewer} />
 
       <RailSlot>
         <Card className="p-4">
