@@ -53,6 +53,7 @@ export async function POST(req: Request) {
 
     await setSessionCookie(secret);
     const existing = await getUserById(account.$id).catch(() => null);
+    console.error(`[oauth-session] success account=${String(account.$id).slice(0, 6)} existing=${!!existing}`);
     return NextResponse.json({ redirectTo: existing ? "/" : "/signup/complete" });
   } catch (e) {
     return errorResponse(e);

@@ -13,9 +13,10 @@ export const dynamic = "force-dynamic";
  */
 export default async function CompleteSignupPage() {
   const secret = await getSessionSecret();
-  if (!secret) redirect("/login");
+  if (!secret) { console.error("[oauth-complete] no session cookie"); redirect("/login"); }
   const account = await getAccount(secret).catch(() => null);
-  if (!account?.$id) redirect("/login");
+  if (!account?.$id) { console.error("[oauth-complete] session cookie present but account invalid"); redirect("/login"); }
+  console.error(`[oauth-complete] account ok=${String(account.$id).slice(0, 6)}`);
   const existing = await getUserById(account.$id).catch(() => null);
   if (existing) redirect("/");
 
