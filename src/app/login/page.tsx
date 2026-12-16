@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AuthShell, authInputCls, authHelperCls } from "@/components/AuthShell";
+import { AuthShell, GithubAuthButton, authInputCls, authHelperCls } from "@/components/AuthShell";
 
 function LoginInner() {
   const router = useRouter();
@@ -11,7 +11,7 @@ function LoginInner() {
   const [identifier, setIdentifier] = useState(searchParams.get("id") ?? "");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(searchParams.get("error") === "oauth" ? "GitHub sign-in didn't go through. Try again or use your email." : "");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -38,7 +38,16 @@ function LoginInner() {
       <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-tx-strong mt-3.5">Welcome back</h1>
       <p className="text-[14.5px] text-tx-body mt-1">Sign in to your campus account.</p>
 
-      <form onSubmit={submit} className="flex flex-col gap-4 mt-6">
+      <div className="mt-6 flex flex-col gap-4">
+        <GithubAuthButton />
+        <div className="flex items-center gap-3" aria-hidden="true">
+          <span className="h-px flex-1 bg-line" />
+          <span className="font-mono text-[11px] text-tx-meta">OR WITH EMAIL</span>
+          <span className="h-px flex-1 bg-line" />
+        </div>
+      </div>
+
+      <form onSubmit={submit} className="flex flex-col gap-4 mt-4">
         <div>
           <label htmlFor="li-id" className="block text-[13px] font-medium text-tx-primary mb-1.5">Username or index number</label>
           <input
