@@ -33,6 +33,19 @@ export async function POST(req: Request) {
       const data = (await res?.json().catch(() => ({}))) as { secret?: string } | undefined;
       console.error(`[oauth-session] exchange response keys=${data ? Object.keys(data).join(",") : "(none)"}`);
       secret = data?.secret ?? "";
+      if (!secret && res) {
+        // Appwrite returns the session secret via Set-Cookie on this response
+        // (body field is redacted for unauthenticated project-only requests).
+        const cookies = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [res.headers.get("set-cookie") ?? ""];
+        const sessionCookie = cookies.find((c) => c.startsWith("a_session_")) ?? "";
+        const cookieValue = decodeURIComponent(sessionCookie.split(";", 1)[0].split("=").slice(1).join("="));
+        console.error(`[oauth-session] set-cookie session present=${!!cookieValue} names=${cookies.map((c) => c.split("=", 1)[0]).join(",")}`);
+        if (cookieValue) {
+          const direct = await getAccount(cookieValue).catch(() => null);
+          console.error(`[oauth-session] cookie-secret valid=${!!direct?.$id}`);
+          if (direct?.$id) secret = cookieValue;
+        }
+      }
       if (!secret) {
         // The delivered secret may already BE the session secret (legacy mode).
         const direct = await getAccount(body.secret).catch(() => null);
