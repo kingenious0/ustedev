@@ -110,6 +110,7 @@ function BadgeRow({ post }: { post: Posts }) {
     <div className="feed-compact-hide flex items-center gap-1.5 mt-2.5 flex-wrap">
       {post.type === "project" ? statusBadge(post) : <Badge variant="info">discussion</Badge>}
       {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
+      {post.compensation === "paid" && <Badge variant="shipped">Paid gig</Badge>}
       {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}
       {needs && <span className="text-[13px] text-tx-meta">{needs}</span>}
       {(post.tech_stack ?? []).map((t) => <Tag key={t}>{t}</Tag>)}

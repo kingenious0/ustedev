@@ -398,6 +398,29 @@ export async function findBotLog(botUserId: string, action: string, detail: stri
   return res.rows[0] ?? null;
 }
 
+/* ---- Collab tasks ("I'll help with this") ---- */
+
+export async function listCollabTasks(postId: string) {
+  return tables.collabTasks.list({
+    queries: (q: any) => [q.equal("post_id", postId), q.orderAsc("$createdAt"), q.limit(20)],
+  });
+}
+
+export async function getCollabTask(id: string) {
+  return safeGet(() => tables.collabTasks.get(id));
+}
+
+/** Open-task counts per post id (for collab-board rows). */
+export async function countOpenTasksForPosts(postIds: string[]): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (postIds.length === 0) return map;
+  const res = await tables.collabTasks.list({
+    queries: (q: any) => [q.equal("post_id", postIds), q.equal("status", "open"), q.limit(500)],
+  });
+  for (const t of res.rows) map.set(t.post_id ?? "", (map.get(t.post_id ?? "") ?? 0) + 1);
+  return map;
+}
+
 export async function getBotSettings() {
   return safeGet(() => tables.botSettings.get("global"));
 }

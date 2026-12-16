@@ -38,6 +38,7 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
       link_url: post.link_url ?? "",
       looking_for: post.looking_for ?? "",
       collab_intent: post.collab_intent ?? "none",
+      compensation: post.compensation ?? "learning",
       is_open_to_collab: !!post.is_open_to_collab,
       status: post.status ?? null,
     };

@@ -52,6 +52,7 @@ tableIdMap["ustedev_db"]["push_devices"] = "push_devices";
 tableIdMap["ustedev_db"]["bot_logs"] = "bot_logs";
 tableIdMap["ustedev_db"]["bot_settings"] = "bot_settings";
 tableIdMap["ustedev_db"]["bot_schedule"] = "bot_schedule";
+tableIdMap["ustedev_db"]["collab_tasks"] = "collab_tasks";
 
 const tablesWithRelationships = new Set<string>();
 

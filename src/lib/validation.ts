@@ -53,6 +53,7 @@ export const postSchema = z.object({
   link_url: z.string().trim().max(512).default(""),
   looking_for: z.string().trim().max(256).default(""),
   collab_intent: z.enum(["none", "seeking_teammates", "seeking_team"]).default("none"),
+  compensation: z.enum(["learning", "paid"]).default("learning"),
   is_open_to_collab: z.boolean().default(false),
   status: z.enum(["shipped", "in_progress", "abandoned"]).nullable().default(null),
   attachment_ids: z.array(z.string()).max(5).default([]),

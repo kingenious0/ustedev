@@ -673,6 +673,15 @@
                     "default": 0,
                     "min": -9223372036854775808,
                     "max": 9223372036854775807
+                },
+                {
+                    "key": "compensation",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 16,
+                    "default": "learning",
+                    "encrypt": false
                 }
             ],
             "indexes": [
@@ -2048,6 +2057,81 @@
                     "status": "available",
                     "columns": [
                         "bot_user_id"
+                    ],
+                    "orders": []
+                }
+            ]
+        },
+        {
+            "$id": "collab_tasks",
+            "$permissions": [],
+            "databaseId": "ustedev_db",
+            "name": "collab_tasks",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "post_id",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "title",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 128,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "claimed_by",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "claimed_by_username",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 32,
+                    "default": "",
+                    "encrypt": false
+                },
+                {
+                    "key": "status",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 16,
+                    "default": "open",
+                    "encrypt": false
+                }
+            ],
+            "indexes": [
+                {
+                    "key": "post_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "post_id"
+                    ],
+                    "orders": []
+                },
+                {
+                    "key": "claimed_idx",
+                    "type": "key",
+                    "status": "available",
+                    "columns": [
+                        "claimed_by"
                     ],
                     "orders": []
                 }

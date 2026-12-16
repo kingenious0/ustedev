@@ -27,6 +27,7 @@ export interface SubmitInitial {
   link_url: string;
   looking_for: string;
   collab_intent: string;
+  compensation?: string;
   is_open_to_collab: boolean;
   status: string | null;
 }
@@ -56,6 +57,7 @@ export function SubmitForm({
   const [lookingFor, setLookingFor] = useState(initial?.looking_for ?? "");
   const [status, setStatus] = useState(initial?.status ?? "shipped");
   const [intent, setIntent] = useState(initial?.collab_intent ?? "none");
+  const [compensation, setCompensation] = useState(initial?.compensation ?? "learning");
   const [openCollab, setOpenCollab] = useState(initial?.is_open_to_collab ?? false);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
@@ -102,6 +104,7 @@ export function SubmitForm({
         link_url: tab === "link" ? linkUrl.trim() : "",
         looking_for: lookingFor.trim(),
         collab_intent: intent,
+        compensation: tab === "project" ? compensation : "learning",
         is_open_to_collab: openCollab,
         status: tab === "project" ? status : null,
       };
@@ -230,6 +233,12 @@ export function SubmitForm({
                 <option value="none">None</option>
                 <option value="seeking_teammates">Looking for teammates</option>
                 <option value="seeking_team">Looking to join</option>
+              </select>
+            </Field>
+            <Field label="Collab type" htmlFor="f-comp" helper="Paid gigs show a badge on the collab board.">
+              <select id="f-comp" value={compensation} onChange={(e) => setCompensation(e.target.value)} className={`${inputCls} w-[200px]`}>
+                <option value="learning">Free / learning collab</option>
+                <option value="paid">Paid / client work</option>
               </select>
             </Field>
           </div>

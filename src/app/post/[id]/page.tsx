@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor, getSavesFor } from "@/server/repos";
+import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor, getSavesFor, listCollabTasks } from "@/server/repos";
+import { CollabTasks } from "@/components/CollabTasks";
 import { timeAgo, isBlankValue } from "@/lib/format";
 import { Avatar } from "@/components/Avatar";
 import { VotePill } from "@/components/VotePill";
@@ -46,7 +47,7 @@ export default async function PostDetailPage({
   const post = await getPost(id);
   if (!post || post.is_removed) notFound();
 
-  const [authorMap, community, commentsRes, votes, attachmentsMap, shippedRes, saves] = await Promise.all([
+  const [authorMap, community, commentsRes, votes, attachmentsMap, shippedRes, saves, tasksRes] = await Promise.all([
     getUsersByIds([post.author_id]),
     post.community_id ? getCommunityById(post.community_id) : Promise.resolve(null),
     listComments("post", post.$id),
@@ -54,6 +55,7 @@ export default async function PostDetailPage({
     listAttachmentsFor("post", [post.$id]),
     listPosts({ authorId: post.author_id, type: "project", status: "shipped", limit: 1 }),
     getSavesFor(viewer?.$id ?? null, "post", [post.$id]),
+    listCollabTasks(post.$id),
   ]);
   const author = authorMap.get(post.author_id) ?? null;
   const attachments = attachmentsMap.get(post.$id) ?? [];
@@ -190,6 +192,18 @@ export default async function PostDetailPage({
           />
         </span>
       </div>
+
+      {(tasksRes.rows.length > 0 || isAuthor) && (
+        <div id="tasks" className="mt-5 scroll-mt-24">
+          <CollabTasks
+            postId={post.$id}
+            initialTasks={tasksRes.rows}
+            isAuthor={isAuthor}
+            isLoggedIn={!!viewer}
+            viewerId={viewer?.$id ?? null}
+          />
+        </div>
+      )}
 
       <div className="mt-5 flex gap-3.5 items-start">
         {viewer && <Avatar username={viewer.username} url={viewer.avatar_url} size={36} />}

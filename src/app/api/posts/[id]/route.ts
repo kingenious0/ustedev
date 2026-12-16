@@ -16,6 +16,7 @@ const patchSchema = z.object({
   link_url: z.string().trim().max(512).default(""),
   looking_for: z.string().trim().max(256).default(""),
   collab_intent: z.enum(["none", "seeking_teammates", "seeking_team"]).default("none"),
+  compensation: z.enum(["learning", "paid"]).default("learning"),
   is_open_to_collab: z.boolean().default(false),
   status: z.enum(["shipped", "in_progress", "abandoned"]).nullable().default(null),
 });
@@ -68,6 +69,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       link_url: body.link_url,
       looking_for: body.looking_for,
       collab_intent: body.collab_intent as never,
+      compensation: post.type === "project" ? (body.compensation as never) : (post.compensation ?? ("learning" as never)),
       is_open_to_collab: body.is_open_to_collab || body.collab_intent === "seeking_teammates",
       status: post.type === "project" ? (body.status as never) : (null as never),
     } as never);

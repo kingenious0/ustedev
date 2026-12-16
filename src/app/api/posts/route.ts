@@ -34,6 +34,7 @@ export async function POST(req: Request) {
       link_url: body.link_url,
       looking_for: body.looking_for,
       collab_intent: body.collab_intent as never,
+      compensation: body.compensation as never,
       is_open_to_collab: body.is_open_to_collab || body.collab_intent === "seeking_teammates",
       upvotes: 0,
       comment_count: 0,
