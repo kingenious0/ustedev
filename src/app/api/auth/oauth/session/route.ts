@@ -31,12 +31,25 @@ export async function POST(req: Request) {
       }).catch(() => null);
       console.error(`[oauth-session] exchange status=${res?.status ?? "fetch-error"}`);
       const data = (await res?.json().catch(() => ({}))) as { secret?: string } | undefined;
+      console.error(`[oauth-session] exchange response keys=${data ? Object.keys(data).join(",") : "(none)"}`);
       secret = data?.secret ?? "";
       if (!secret) {
         // The delivered secret may already BE the session secret (legacy mode).
         const direct = await getAccount(body.secret).catch(() => null);
         console.error(`[oauth-session] delivered-secret-as-session valid=${!!direct?.$id}`);
         if (direct?.$id) secret = body.secret;
+      }
+      if (!secret && body.secret.split(".").length === 3) {
+        // Token-flow redirects deliver a JWT whose payload carries the session secret claim.
+        try {
+          const payload = JSON.parse(Buffer.from(body.secret.split(".")[1], "base64url").toString("utf8")) as { secret?: unknown };
+          const inner = typeof payload?.secret === "string" ? payload.secret : "";
+          if (inner) {
+            const direct = await getAccount(inner).catch(() => null);
+            console.error(`[oauth-session] jwt-inner-secret valid=${!!direct?.$id}`);
+            if (direct?.$id) secret = inner;
+          }
+        } catch { /* not a JWT — ignore */ }
       }
     }
     if (!secret) throw new HttpError(401, "GitHub sign-in didn't go through.");
