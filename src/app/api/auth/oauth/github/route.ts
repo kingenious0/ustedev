@@ -11,7 +11,9 @@ import { ENDPOINT, PROJECT_ID } from "@/server/generated/appwrite/constants";
  */
 export async function GET(req: Request) {
   const origin = new URL(req.url).origin;
-  const success = encodeURIComponent(`${origin}/api/auth/oauth/callback`);
+  // Appwrite appends credentials to the URL fragment too, which never reaches
+  // a server route — land on the client callback page instead.
+  const success = encodeURIComponent(`${origin}/auth/callback`);
   const failure = encodeURIComponent(`${origin}/login?error=oauth`);
   const url = `${ENDPOINT.replace(/\/$/, "")}/account/sessions/oauth2/github?project=${PROJECT_ID}&success=${success}&failure=${failure}`;
   return NextResponse.redirect(url, 302);
