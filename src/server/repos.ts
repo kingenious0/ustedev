@@ -433,6 +433,11 @@ export async function countOpenTasksForPosts(postIds: string[]): Promise<Map<str
   return map;
 }
 
+/** Admin-pinned welcome announcement (singleton row id "welcome"), or null. */
+export async function getWelcomeAnnouncement() {
+  return safeGet(() => tables.announcements.get("welcome"));
+}
+
 export async function getBotSettings() {
   return safeGet(() => tables.botSettings.get("global"));
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
-import { listPosts, listSecrets, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor, getHiddenKeySet } from "@/server/repos";
+import { listPosts, listSecrets, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor, getHiddenKeySet, getWelcomeAnnouncement } from "@/server/repos";
+import { WelcomeBanner, WelcomeModal } from "@/components/Welcome";
 import { PostRow, SecretRow } from "@/components/PostCard";
 import { EmptyState, Card } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
@@ -82,6 +83,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   [...collabRes.rows, ...openRes.rows].forEach((p) => collabMap.set(p.$id, p));
   const collabPosts = [...collabMap.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt)).slice(0, 3);
   const collabAuthors = await getUsersByIds(collabPosts.map((p) => p.author_id));
+  const announcement = await getWelcomeAnnouncement().catch(() => null);
+  const isNewMember = !!viewer && (viewer.post_count ?? 0) === 0 && Date.now() - new Date(viewer.$createdAt).getTime() < 48 * 3600000;
 
   const mk = (f: string, s: string) => `/?filter=${f}&sort=${s}`;
   const segCls = (active: boolean) =>
@@ -95,6 +98,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div>
+      {announcement?.is_active && announcement.body && (
+        <WelcomeBanner title={announcement.title ?? ""} body={announcement.body} updatedAt={announcement.$updatedAt} />
+      )}
+
       {/* Composer (signed in) / join strip (signed out) */}
       {viewer ? (
         <Card className="px-3 sm:px-4 py-3.5 flex items-center gap-2 sm:gap-3 overflow-hidden">
@@ -200,6 +207,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       )}
 
       <FeedPostFab isLoggedIn={!!viewer} />
+      <WelcomeModal show={isNewMember} username={viewer?.username ?? ""} userId={viewer?.$id ?? ""} message={announcement?.is_active ? announcement.body ?? null : null} />
 
       <RailSlot>
         <Card className="p-4">

@@ -90,11 +90,37 @@ function ReportCard({ report }: { report: ReportView }) {
   );
 }
 
-export function ModerationClient({ pending, resolved, banned, botsPaused = false }: { pending: ReportView[]; resolved: ReportView[]; banned: BanView[]; botsPaused?: boolean }) {
+export function ModerationClient({ pending, resolved, banned, botsPaused = false, welcome = null }: { pending: ReportView[]; resolved: ReportView[]; banned: BanView[]; botsPaused?: boolean; welcome?: { title: string; body: string; isActive: boolean } | null }) {
   const [tab, setTab] = useState<"pending" | "resolved" | "banned">("pending");
   const [paused, setPaused] = useState(botsPaused);
   const [botsBusy, setBotsBusy] = useState(false);
+  const [welcomeTitle, setWelcomeTitle] = useState(welcome?.title ?? "");
+  const [welcomeBody, setWelcomeBody] = useState(welcome?.body ?? "");
+  const [welcomeActive, setWelcomeActive] = useState(welcome?.isActive ?? false);
+  const [welcomeBusy, setWelcomeBusy] = useState(false);
+  const [welcomeMsg, setWelcomeMsg] = useState("");
   const router = useRouter();
+
+  async function saveWelcome() {
+    if (welcomeBusy) return;
+    setWelcomeBusy(true);
+    setWelcomeMsg("");
+    try {
+      const res = await fetch("/api/moderation/welcome", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: welcomeTitle, body: welcomeBody, active: welcomeActive }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setWelcomeMsg(data.error || "Could not save."); return; }
+      setWelcomeMsg("Saved — pinned at the top of the feed.");
+      router.refresh();
+    } catch {
+      setWelcomeMsg("Could not save. Check your connection.");
+    } finally {
+      setWelcomeBusy(false);
+    }
+  }
 
   async function toggleBots() {
     if (botsBusy) return;
@@ -117,6 +143,56 @@ export function ModerationClient({ pending, resolved, banned, botsPaused = false
   ];
   return (
     <div>
+      <section aria-label="Welcome message" className="bg-surface border border-line rounded-card p-4 mb-4">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div className="min-w-0">
+            <h2 className="font-semibold text-tx-strong text-[15px]">Welcome message</h2>
+            <p className="text-[13px] text-tx-meta mt-0.5">Pinned at the top of the feed for everyone. Editing it re-pins it for users who dismissed the last one.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={welcomeActive}
+            aria-label="Show welcome message on the feed"
+            onClick={() => setWelcomeActive((v) => !v)}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-state ${welcomeActive ? "bg-accent border-accent" : "bg-canvas border-line-input"}`}
+          >
+            <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-state ${welcomeActive ? "translate-x-[22px]" : "translate-x-[3px]"}`} />
+          </button>
+        </div>
+        <label htmlFor="welcome-title" className="sr-only">Welcome title (optional)</label>
+        <input
+          id="welcome-title"
+          value={welcomeTitle}
+          onChange={(e) => setWelcomeTitle(e.target.value)}
+          placeholder="Title (optional) — e.g. Welcome to UsteDev"
+          maxLength={128}
+          className="w-full mt-3.5 bg-canvas border border-line-input rounded-btn px-3 py-2 text-[14px] text-tx-primary placeholder:text-tx-meta focus:border-accent focus:outline-none min-h-[44px]"
+        />
+        <label htmlFor="welcome-body" className="sr-only">Welcome message</label>
+        <textarea
+          id="welcome-body"
+          value={welcomeBody}
+          onChange={(e) => setWelcomeBody(e.target.value)}
+          placeholder="Type the welcome message every student sees at the top of the feed…"
+          rows={4}
+          maxLength={2000}
+          className="w-full mt-2.5 bg-canvas border border-line-input rounded-btn px-3 py-2 text-[14px] text-tx-primary placeholder:text-tx-meta focus:border-accent focus:outline-none resize-none min-h-[100px]"
+        />
+        <div className="flex items-center gap-3 mt-2.5 flex-wrap">
+          <button
+            type="button"
+            onClick={saveWelcome}
+            disabled={welcomeBusy || !welcomeBody.trim()}
+            className="inline-flex items-center justify-center px-4 rounded-btn min-h-[40px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-50 disabled:pointer-events-none"
+          >
+            {welcomeBusy ? "Saving…" : "Save welcome message"}
+          </button>
+          <span className="font-mono text-[11px] text-tx-meta">{welcomeActive ? "Active — visible on the feed" : "Inactive — hidden from the feed"}</span>
+          {welcomeMsg && <span className="text-[12.5px] text-tx-meta" role="status">{welcomeMsg}</span>}
+        </div>
+      </section>
+
       <section aria-label="Bot accounts" className="bg-surface border border-line rounded-card p-4 mb-4 flex items-center justify-between gap-4 flex-wrap">
         <div className="min-w-0">
           <h2 className="font-semibold text-tx-strong text-[15px]">Bot accounts</h2>

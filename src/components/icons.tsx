@@ -1,6 +1,7 @@
 const PATHS: Record<string, string[]> = {
   chevronUp: ["M3 10l5-5 5 5"],
   chevronDown: ["M3 6l5 5 5-5"],
+  chevronRight: ["M6 3l5 5-5 5"],
   comment: ["M2 3h12v8H7l-3 3v-3H2z"],
   share: ["M12.5 3a1.8 1.8 0 1 0 .001 0Z", "M12.5 13a1.8 1.8 0 1 0 .001 0Z", "M3.5 8a1.8 1.8 0 1 0 .001 0Z", "M5.2 7l5.4-2.8M5.2 9l5.4 2.8"],
   clip: ["M13 7.5L8 12.5a3 3 0 0 1-4.2-4.2l5-5a2 2 0 0 1 2.9 2.9l-5 5a1 1 0 0 1-1.5-1.4l4.5-4.5"],

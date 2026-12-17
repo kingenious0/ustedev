@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionSecret, getAccount, errorResponse, HttpError } from "@/server/auth";
-import { tables } from "@/server/appwrite";
+import { Query } from "node-appwrite";
+import { tables, usersAdmin } from "@/server/appwrite";
 import { getUserById, getUserByUsername, getUserByStudentId } from "@/server/repos";
 import { USERNAME_RE, STUDENT_ID_RE, isUstedStudentIdFormat } from "@/lib/validation";
 import { currentUserPayload } from "@/server/serialize";
@@ -32,17 +33,48 @@ export async function POST(req: Request) {
     if (await getUserByUsername(username)) throw new HttpError(409, "That username is taken.");
     if (await getUserByStudentId(body.student_id)) throw new HttpError(409, "That index number is already registered.");
 
+    // Best-effort GitHub profile enrichment (public profile by numeric id):
+    // avatar + bio + top languages become the new profile's defaults.
+    let ghAvatar = "";
+    let ghBio = "";
+    let ghSkills: string[] = [];
+    let ghName = "";
+    try {
+      const identities = await usersAdmin.listIdentities({ queries: [Query.equal("userId", account.$id)] }).catch(() => null) as unknown as { identities?: Array<Record<string, unknown>> } | null;
+      const gh = (identities?.identities ?? []).find((i) => String(i.providerId ?? i.provider ?? "").toLowerCase().includes("github"));
+      const ghUid = gh ? String(gh.providerUid ?? gh.providerUserId ?? "") : "";
+      if (ghUid) {
+        const headers = { accept: "application/vnd.github+json", "user-agent": "UsteDev" };
+        const profileRes = await fetch(`https://api.github.com/user/${encodeURIComponent(ghUid)}`, { headers }).catch(() => null);
+        if (profileRes?.ok) {
+          const profile = (await profileRes.json().catch(() => ({}))) as { login?: string; avatar_url?: string; bio?: string | null; name?: string | null };
+          if (typeof profile.avatar_url === "string" && profile.avatar_url.startsWith("https://avatars.githubusercontent.com/")) ghAvatar = profile.avatar_url;
+          if (typeof profile.bio === "string") ghBio = profile.bio.slice(0, 160);
+          if (typeof profile.name === "string" && profile.name.trim()) ghName = profile.name.trim();
+          if (profile.login) {
+            const reposRes = await fetch(`https://api.github.com/users/${encodeURIComponent(profile.login)}/repos?per_page=100&sort=updated`, { headers }).catch(() => null);
+            if (reposRes?.ok) {
+              const repos = (await reposRes.json().catch(() => [])) as Array<{ language?: string | null }>;
+              const counts = new Map<string, number>();
+              for (const r of repos) if (r.language) counts.set(r.language, (counts.get(r.language) ?? 0) + 1);
+              ghSkills = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([lang]) => lang);
+            }
+          }
+        }
+      }
+    } catch { /* enrichment is best-effort */ }
+
     const user = await tables.users.create({
       username,
       username_lower: username.toLowerCase(),
       student_id: body.student_id,
       phone: null,
       phone_verified: true,
-      avatar_url: "",
+      avatar_url: ghAvatar,
       avatar_file_id: "",
-      bio: "",
-      skills: [],
-      display_name: typeof account.name === "string" ? account.name.slice(0, 64) : "",
+      bio: ghBio,
+      skills: ghSkills,
+      display_name: (typeof account.name === "string" && account.name.trim() ? account.name : ghName).slice(0, 64),
       is_usted_verified: isUstedStudentIdFormat(body.student_id),
       role: process.env.FIRST_ADMIN_USERNAME?.toLowerCase() === username.toLowerCase() ? ("admin" as never) : ("user" as never),
       is_open_to_collab: false,

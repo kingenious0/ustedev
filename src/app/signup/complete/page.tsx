@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getSessionSecret, getAccount } from "@/server/auth";
-import { getUserById } from "@/server/repos";
+import { getUserById, getUserByUsername } from "@/server/repos";
+import { Query } from "node-appwrite";
+import { usersAdmin } from "@/server/appwrite";
 import { AuthShell } from "@/components/AuthShell";
 import { CompleteSignupForm } from "./CompleteForm";
 
@@ -21,8 +23,22 @@ export default async function CompleteSignupPage() {
   if (existing) redirect("/");
 
   const name = typeof account.name === "string" ? account.name : "";
-  const suggested = name.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
-  const suggestedUsername = /^[a-z0-9_]{3,20}$/.test(suggested) ? suggested : "";
+  const fromName = name.toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
+  let suggestedUsername = /^[a-z0-9_]{3,20}$/.test(fromName) ? fromName : "";
+  // Prefer the GitHub login as the suggested username when it's free.
+  try {
+    const identities = await usersAdmin.listIdentities({ queries: [Query.equal("userId", account.$id)] }).catch(() => null) as unknown as { identities?: Array<Record<string, unknown>> } | null;
+    const gh = (identities?.identities ?? []).find((i) => String(i.providerId ?? i.provider ?? "").toLowerCase().includes("github"));
+    const ghUid = gh ? String(gh.providerUid ?? gh.providerUserId ?? "") : "";
+    if (ghUid) {
+      const res = await fetch(`https://api.github.com/user/${encodeURIComponent(ghUid)}`, { headers: { accept: "application/vnd.github+json", "user-agent": "UsteDev" } }).catch(() => null);
+      if (res?.ok) {
+        const profile = (await res.json().catch(() => ({}))) as { login?: string };
+        const login = (profile.login ?? "").toLowerCase().slice(0, 20);
+        if (/^[a-z0-9_]{3,20}$/.test(login) && !(await getUserByUsername(login).catch(() => null))) suggestedUsername = login;
+      }
+    }
+  } catch { /* suggestion is best-effort */ }
 
   return (
     <AuthShell>
