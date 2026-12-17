@@ -87,7 +87,7 @@ export function ProfileEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Make a rejected save impossible to miss (the error sits at the bottom of a scrollable panel).
+  // Errors render in the pinned footer (always visible); scrollIntoView is a harmless belt-and-braces.
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
   }, [error]);
@@ -213,16 +213,16 @@ export function ProfileEditor({
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-profile-title"
-            className="w-full max-w-[540px] max-h-[85vh] overflow-y-auto bg-surface border border-line rounded-card"
+            className="w-full max-w-[540px] max-h-[85dvh] flex flex-col bg-surface border border-line rounded-card overflow-hidden"
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-line sticky top-0 bg-surface z-10">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-line shrink-0 bg-surface">
               <h2 id="edit-profile-title" className="text-[16px] font-semibold text-tx-strong">Edit profile</h2>
               <button type="button" onClick={close} aria-label="Close" className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] rounded-btn text-tx-meta hover:text-tx-primary transition-colors duration-state">
                 <Icon name="x" size={16} />
               </button>
             </div>
 
-            <form onSubmit={save} className="p-5 flex flex-col gap-4">
+            <form id="pe-form" onSubmit={save} className="p-5 flex flex-col gap-4 overflow-y-auto flex-1 min-h-0">
               {/* Banner */}
               <div>
                 <span className="block text-[13px] font-medium text-tx-primary mb-1.5">Cover banner</span>
@@ -399,16 +399,18 @@ export function ProfileEditor({
               </Field>
 
               <p className="text-[12px] leading-[18px] text-tx-meta border-t border-line pt-3">Your index number and phone number are never shown on your profile.</p>
+            </form>
 
-              {error && <p ref={errorRef} className="text-[13px]" style={{ color: "var(--badge-error-text)" }} role="alert">{error}</p>}
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button type="button" onClick={close} className="text-[13.5px] text-tx-meta hover:text-tx-primary min-h-[40px] px-3">Cancel</button>
-                <button type="submit" disabled={busy} className="bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state">
+            {/* Pinned footer: Save stays visible while the form scrolls (mobile keyboards bury the old bottom row). */}
+            <div className="shrink-0 border-t border-line bg-surface px-5 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+              {error && <p ref={errorRef} className="text-[13px] mb-2" style={{ color: "var(--badge-error-text)" }} role="alert">{error}</p>}
+              <div className="flex items-center justify-end gap-2">
+                <button type="button" onClick={close} className="text-[13.5px] text-tx-meta hover:text-tx-primary min-h-[44px] px-3">Cancel</button>
+                <button type="submit" form="pe-form" disabled={busy} className="bg-accent text-on-accent font-semibold text-[14px] px-5 py-2 rounded-btn min-h-[44px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state">
                   {busy ? "Saving..." : "Save changes"}
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
