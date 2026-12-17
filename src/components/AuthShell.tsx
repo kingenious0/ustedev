@@ -43,10 +43,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
 }
 
 /** "Continue with GitHub" — goes through Appwrite OAuth (see /api/auth/oauth/github). */
-export function GithubAuthButton({ label = "Continue with GitHub" }: { label?: string }) {
+export function GithubAuthButton({ label = "Continue with GitHub", href = "/api/auth/oauth/github" }: { label?: string; href?: string }) {
   return (
     <a
-      href="/api/auth/oauth/github"
+      href={href}
       className="w-full inline-flex items-center justify-center gap-2.5 bg-raised border border-line-emphasis text-tx-strong font-semibold text-[15px] px-4 py-3 rounded-btn min-h-[48px] hover:bg-segment-active transition-colors duration-state"
     >
       <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" className="shrink-0">

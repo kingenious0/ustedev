@@ -37,9 +37,11 @@ export default function OAuthCallbackPage() {
       .then(async (res) => {
         const data = (await res.json().catch(() => ({}))) as { redirectTo?: string };
         if (!res.ok) throw new Error("oauth exchange failed");
-        router.replace(data.redirectTo || "/");
-        // No router.refresh() here: it can remount this page and re-POST the
-        // single-use OAuth token (401 on reuse). Navigation fetches fresh layout data itself.
+        // Hard navigation: a soft router.replace can reuse the signed-out
+        // layout rendered before the session cookie was set. A full load
+        // renders the signed-in header correctly. (No router.refresh() —
+        // it can remount this page and re-POST the single-use token.)
+        window.location.replace(data.redirectTo || "/");
       })
       .catch(() => {
         router.replace("/login?error=oauth");

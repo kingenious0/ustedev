@@ -438,6 +438,14 @@ export async function getWelcomeAnnouncement() {
   return safeGet(() => tables.announcements.get("welcome"));
 }
 
+export async function getUserByLinkedGithubAccountId(accountId: string): Promise<Users | null> {
+  if (!accountId) return null;
+  const res = await tables.users.list({
+    queries: (q: any) => [q.equal("linked_github_account_id", accountId), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+
 export async function getBotSettings() {
   return safeGet(() => tables.botSettings.get("global"));
 }

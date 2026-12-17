@@ -1,8 +1,54 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { z } from "zod";
+import { Query } from "node-appwrite";
 import { getAccount, setSessionCookie, errorResponse, HttpError } from "@/server/auth";
-import { getUserById } from "@/server/repos";
+import { tables, usersAdmin } from "@/server/appwrite";
+import { getUserById, getUserByLinkedGithubAccountId } from "@/server/repos";
 import { ENDPOINT, PROJECT_ID } from "@/server/generated/appwrite/constants";
+import type { Users } from "@/server/generated/appwrite/types";
+
+async function fetchGithubEnrichment(providerUid: string): Promise<{ avatar: string; bio: string; skills: string[]; name: string }> {
+  const empty = { avatar: "", bio: "", skills: [] as string[], name: "" };
+  if (!providerUid) return empty;
+  try {
+    const headers = { accept: "application/vnd.github+json", "user-agent": "UsteDev" };
+    const profileRes = await fetch(`https://api.github.com/user/${encodeURIComponent(providerUid)}`, { headers }).catch(() => null);
+    if (!profileRes?.ok) return empty;
+    const profile = (await profileRes.json().catch(() => ({}))) as { login?: string; avatar_url?: string; bio?: string | null; name?: string | null };
+    const avatar = typeof profile.avatar_url === "string" && profile.avatar_url.startsWith("https://avatars.githubusercontent.com/") ? profile.avatar_url : "";
+    const bio = typeof profile.bio === "string" ? profile.bio.slice(0, 160) : "";
+    const name = typeof profile.name === "string" ? profile.name.trim() : "";
+    let skills: string[] = [];
+    if (profile.login) {
+      const reposRes = await fetch(`https://api.github.com/users/${encodeURIComponent(profile.login)}/repos?per_page=100&sort=updated`, { headers }).catch(() => null);
+      if (reposRes?.ok) {
+        const repos = (await reposRes.json().catch(() => [])) as Array<{ language?: string | null }>;
+        const counts = new Map<string, number>();
+        for (const r of repos) if (r.language) counts.set(r.language, (counts.get(r.language) ?? 0) + 1);
+        skills = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([lang]) => lang);
+      }
+    }
+    return { avatar, bio, skills, name };
+  } catch {
+    return empty;
+  }
+}
+
+async function linkGithubToCanonical(canonical: Users, oauthAccountId: string): Promise<void> {
+  const identities = await usersAdmin.listIdentities({ queries: [Query.equal("userId", oauthAccountId)] }).catch(() => null) as unknown as { identities?: Array<Record<string, unknown>> } | null;
+  const gh = (identities?.identities ?? []).find((i) => String(i.providerId ?? i.provider ?? "").toLowerCase().includes("github"));
+  const providerUid = gh ? String(gh.providerUid ?? gh.providerUserId ?? "") : "";
+  const patch: Record<string, unknown> = { linked_github_account_id: oauthAccountId };
+  if (providerUid) {
+    const enr = await fetchGithubEnrichment(providerUid);
+    if (enr.avatar && !canonical.avatar_url) patch.avatar_url = enr.avatar;
+    if (enr.bio && !canonical.bio?.trim()) patch.bio = enr.bio;
+    if (enr.skills.length && !(canonical.skills?.length)) patch.skills = enr.skills;
+    if (enr.name && !canonical.display_name?.trim()) patch.display_name = enr.name.slice(0, 64);
+  }
+  await tables.users.update(canonical.$id, patch as never);
+}
 
 const schema = z.object({
   userId: z.string().optional(),
@@ -77,8 +123,40 @@ export async function POST(req: Request) {
       throw new HttpError(401, "GitHub sign-in didn't go through.");
     }
 
+    // Link mode: a signed-in user started this flow from Settings — attach
+    // the GitHub identity to THAT profile instead of signing into the
+    // duplicate OAuth account. Existing session cookie stays untouched.
+    const cookieStore = await cookies();
+    const linkUserId = cookieStore.get("ustedev_oauth_link")?.value ?? "";
+    if (linkUserId) {
+      cookieStore.delete("ustedev_oauth_link");
+      const canonical = await getUserById(linkUserId).catch(() => null);
+      if (!canonical) return NextResponse.json({ redirectTo: "/settings?link=error" });
+      try {
+        await linkGithubToCanonical(canonical, account.$id);
+        console.error(`[oauth-session] linked github -> user ${canonical.$id.slice(0, 6)}`);
+        return NextResponse.json({ redirectTo: "/settings?linked=github" });
+      } catch (e) {
+        console.error("[oauth-session] linking failed:", e);
+        return NextResponse.json({ redirectTo: "/settings?link=error" });
+      }
+    }
+
+    let existing = await getUserById(account.$id).catch(() => null);
+    if (!existing) {
+      // Previously linked GitHub identity: route to the canonical profile by
+      // minting a session for it server-side.
+      const linked = await getUserByLinkedGithubAccountId(account.$id).catch(() => null);
+      if (linked) {
+        const sess = (await usersAdmin.createSession(linked.$id).catch(() => null)) as unknown as { secret?: string } | null;
+        if (sess?.secret) {
+          secret = sess.secret;
+          existing = linked;
+        }
+      }
+    }
+
     await setSessionCookie(secret);
-    const existing = await getUserById(account.$id).catch(() => null);
     console.error(`[oauth-session] success account=${String(account.$id).slice(0, 6)} existing=${!!existing}`);
     return NextResponse.json({ redirectTo: existing ? "/" : "/signup/complete" });
   } catch (e) {

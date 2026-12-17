@@ -40,6 +40,7 @@ function LoginInner() {
 
       <div className="mt-6 flex flex-col gap-4">
         <GithubAuthButton />
+        <p className="text-[11.5px] leading-[16px] text-tx-meta -mt-1.5">New here? GitHub creates your account. Already have one? Sign in below (you can link GitHub later in Settings).</p>
         <div className="flex items-center gap-3" aria-hidden="true">
           <span className="h-px flex-1 bg-line" />
           <span className="font-mono text-[11px] text-tx-meta">OR WITH EMAIL</span>

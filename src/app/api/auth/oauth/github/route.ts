@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Account, Client, OAuthProvider } from "node-appwrite";
 import { ENDPOINT, PROJECT_ID } from "@/server/generated/appwrite/constants";
+import { getCurrentUser } from "@/server/auth";
 
 /**
  * Start GitHub OAuth via Appwrite's OAuth2 *token* flow: mint the provider
@@ -14,6 +15,7 @@ import { ENDPOINT, PROJECT_ID } from "@/server/generated/appwrite/constants";
  */
 export async function GET(req: Request) {
   const origin = new URL(req.url).origin;
+  const link = new URL(req.url).searchParams.get("link") === "1";
   try {
     const account = new Account(new Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID));
     const url = await account.createOAuth2Token({
@@ -22,7 +24,21 @@ export async function GET(req: Request) {
       failure: `${origin}/login?error=oauth`,
       scopes: ["user:email"],
     });
-    return NextResponse.redirect(url, 302);
+    const res = NextResponse.redirect(url, 302);
+    if (link) {
+      // Remember which signed-in profile this OAuth flow should link to.
+      const viewer = await getCurrentUser().catch(() => null);
+      if (viewer) {
+        res.cookies.set("ustedev_oauth_link", viewer.$id, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+          maxAge: 600,
+        });
+      }
+    }
+    return res;
   } catch (e) {
     console.error("[oauth-github] createOAuth2Token failed:", e);
     return NextResponse.redirect(`${origin}/login?error=oauth`, 302);
