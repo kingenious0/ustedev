@@ -84,7 +84,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const collabPosts = [...collabMap.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt)).slice(0, 3);
   const collabAuthors = await getUsersByIds(collabPosts.map((p) => p.author_id));
   const announcement = await getWelcomeAnnouncement().catch(() => null);
-  const isNewMember = !!viewer && (viewer.post_count ?? 0) === 0 && Date.now() - new Date(viewer.$createdAt).getTime() < 48 * 3600000;
+  // Welcome modal: anyone who hasn't posted yet (new joiners AND pre-existing lurkers), once per user.
+  const isNewMember = !!viewer && (viewer.post_count ?? 0) === 0;
 
   const mk = (f: string, s: string) => `/?filter=${f}&sort=${s}`;
   const segCls = (active: boolean) =>
