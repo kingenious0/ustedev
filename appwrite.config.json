@@ -385,6 +385,15 @@
                     "size": 32,
                     "default": "#7cb4ff",
                     "encrypt": false
+                },
+                {
+                    "key": "created_by",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": "",
+                    "encrypt": false
                 }
             ],
             "indexes": [
@@ -433,6 +442,15 @@
                     "required": false,
                     "array": false,
                     "default": false
+                },
+                {
+                    "key": "role",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 16,
+                    "default": "member",
+                    "encrypt": false
                 }
             ],
             "indexes": [
@@ -708,6 +726,22 @@
                     "array": false,
                     "size": 16,
                     "default": "learning",
+                    "encrypt": false
+                },
+                {
+                    "key": "is_pinned",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                },
+                {
+                    "key": "pinned_at",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 40,
+                    "default": "",
                     "encrypt": false
                 }
             ],

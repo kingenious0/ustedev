@@ -1,4 +1,4 @@
-import { getPost, getSecret, getComment, getUsersByIds, getCommunitiesByIds, getVotesFor, getSavesFor, listAttachmentsFor } from "./repos";
+import { getPost, getSecret, getComment, getUsersByIds, getCommunitiesByIds, getVotesFor, getSavesFor, listAttachmentsFor, listMemberships } from "./repos";
 import type { Users } from "./generated/appwrite/types";
 import type { RowProps as PostRowProps } from "@/components/PostCard";
 import type { SecretRowProps } from "@/components/PostCard";
@@ -26,7 +26,7 @@ interface ItemRowLike { target_type?: string | null; target_id: string }
 /** Resolve post/secret/comment rows (saves or hidden) into render-ready items for the viewer. */
 export async function resolveItems(
   rows: ItemRowLike[],
-  viewer: { $id: string; role?: string | null } | null,
+  viewer: { $id: string; role?: string | null; is_founder?: boolean | null } | null,
 ): Promise<ResolvedItems> {
   const postIds = rows.filter((r) => r.target_type === "post").map((r) => r.target_id);
   const secretIds = rows.filter((r) => r.target_type === "secret").map((r) => r.target_id);
@@ -41,7 +41,7 @@ export async function resolveItems(
   const liveSecrets = secrets.filter((s) => s && !s.is_removed) as NonNullable<typeof secrets[number]>[];
   const liveComments = comments.filter((c) => c && !c.is_removed) as NonNullable<typeof comments[number]>[];
 
-  const [authors, communities, postVotes, secretVotes, postSaves, secretSaves, postAtts, secretAtts] = await Promise.all([
+  const [authors, communities, postVotes, secretVotes, postSaves, secretSaves, postAtts, secretAtts, viewerMembershipsRes] = await Promise.all([
     getUsersByIds([...livePosts.map((p) => p.author_id), ...liveSecrets.map((s) => s.author_id), ...liveComments.map((c) => c.author_id ?? "")]),
     getCommunitiesByIds(livePosts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", livePosts.map((p) => p.$id)),
@@ -50,7 +50,12 @@ export async function resolveItems(
     getSavesFor(viewer?.$id ?? null, "secret", liveSecrets.map((s) => s.$id)),
     listAttachmentsFor("post", livePosts.map((p) => p.$id)),
     listAttachmentsFor("secret", liveSecrets.map((s) => s.$id)),
+    viewer ? listMemberships(viewer.$id).catch(() => ({ rows: [] as Awaited<ReturnType<typeof listMemberships>>["rows"] })) : Promise.resolve({ rows: [] as Awaited<ReturnType<typeof listMemberships>>["rows"] }),
   ]);
+  const viewerRoleByCommunity = new Map(viewerMembershipsRes.rows.map((m) => [m.community_id, m.role ?? "member"] as const));
+  const isPlatformAdminViewer = viewer?.role === "admin" || !!viewer?.is_founder;
+  const canModeratePost = (p: (typeof livePosts)[number]) =>
+    !!viewer && (isPlatformAdminViewer || (p.community_id ? communities.get(p.community_id)?.created_by === viewer.$id || viewerRoleByCommunity.get(p.community_id) === "admin" : false));
 
   const byRowOrder = new Map<string, number>();
   rows.forEach((r, i) => byRowOrder.set(`${r.target_type}:${r.target_id}`, i));
@@ -66,7 +71,9 @@ export async function resolveItems(
       saved: postSaves.get(p.$id) ?? false,
       isLoggedIn: !!viewer,
       viewerId: viewer?.$id ?? null,
-      viewerIsAdmin: viewer?.role === "admin",
+      viewerIsAdmin: viewer?.role === "admin" || !!viewer?.is_founder,
+      canPin: canModeratePost(p),
+      canModerateCommunity: canModeratePost(p),
     }));
 
   const secretItems: SecretRowProps[] = liveSecrets

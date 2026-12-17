@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor, getSavesFor, listCollabTasks } from "@/server/repos";
+import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor, getSavesFor, listCollabTasks, findMembership } from "@/server/repos";
 import { CollabTasks } from "@/components/CollabTasks";
 import { timeAgo, isBlankValue } from "@/lib/format";
 import { Avatar } from "@/components/Avatar";
@@ -47,7 +47,7 @@ export default async function PostDetailPage({
   const post = await getPost(id);
   if (!post || post.is_removed) notFound();
 
-  const [authorMap, community, commentsRes, votes, attachmentsMap, shippedRes, saves, tasksRes] = await Promise.all([
+  const [authorMap, community, commentsRes, votes, attachmentsMap, shippedRes, saves, tasksRes, membership] = await Promise.all([
     getUsersByIds([post.author_id]),
     post.community_id ? getCommunityById(post.community_id) : Promise.resolve(null),
     listComments("post", post.$id),
@@ -56,7 +56,9 @@ export default async function PostDetailPage({
     listPosts({ authorId: post.author_id, type: "project", status: "shipped", limit: 1 }),
     getSavesFor(viewer?.$id ?? null, "post", [post.$id]),
     listCollabTasks(post.$id),
+    viewer && post.community_id ? findMembership(viewer.$id, post.community_id) : Promise.resolve(null),
   ]);
+  const viewerCanModeratePost = !!viewer && (viewer.role === "admin" || !!viewer.is_founder || community?.created_by === viewer.$id || membership?.role === "admin");
   const author = authorMap.get(post.author_id) ?? null;
   const attachments = attachmentsMap.get(post.$id) ?? [];
   const isAuthor = !!viewer && viewer.$id === post.author_id;
@@ -189,7 +191,10 @@ export default async function PostDetailPage({
             isLoggedIn={!!viewer}
             initialSaved={saves.get(post.$id) ?? false}
             canEdit={!!viewer && viewer.$id === post.author_id}
-            isAdminViewer={viewer?.role === "admin"}
+            isAdminViewer={viewer?.role === "admin" || !!viewer?.is_founder}
+            canModerate={viewerCanModeratePost}
+            canPin={viewerCanModeratePost}
+            initialPinned={!!post.is_pinned}
           />
         </span>
       </div>
@@ -224,7 +229,7 @@ export default async function PostDetailPage({
         </div>
       </div>
 
-      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewer?.role === "admin"} />
+      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewerCanModeratePost} />
 
       <RailSlot>
         {(!isBlankValue(post.looking_for) || post.is_open_to_collab || post.collab_intent !== "none") && (

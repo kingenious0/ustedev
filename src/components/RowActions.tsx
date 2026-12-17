@@ -34,6 +34,9 @@ export function RowMenu({
   initialSaved,
   canEdit = false,
   isAdminViewer = false,
+  canModerate = false,
+  canPin = false,
+  initialPinned = false,
   initialBody = "",
 }: {
   targetType: TargetType;
@@ -43,8 +46,13 @@ export function RowMenu({
   isLoggedIn: boolean;
   initialSaved: boolean;
   canEdit?: boolean;
-  /** Viewer is an admin: show "Delete as admin" (reason required, author notified). */
+  /** Viewer is a platform admin/founder: show "Delete as admin" (reason required, author notified). */
   isAdminViewer?: boolean;
+  /** Viewer moderates this post's community (creator or community admin): same delete power, scoped. */
+  canModerate?: boolean;
+  /** Viewer may pin/unpin this post. */
+  canPin?: boolean;
+  initialPinned?: boolean;
   /** Current body text for the inline secret editor. */
   initialBody?: string;
 }) {
@@ -61,6 +69,7 @@ export function RowMenu({
   const [adminReason, setAdminReason] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   const [editBody, setEditBody] = useState(initialBody);
+  const [pinned, setPinned] = useState(initialPinned);
   const [busy, setBusy] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -156,6 +165,27 @@ export function RowMenu({
         close();
         router.refresh();
       }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function togglePin() {
+    if (busy) return;
+    const next = !pinned;
+    setPinned(next);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/posts/${targetId}/pin`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pinned: next }),
+      });
+      if (!res.ok) { setPinned(!next); return; }
+      close();
+      router.refresh();
+    } catch {
+      setPinned(!next);
     } finally {
       setBusy(false);
     }
@@ -327,7 +357,12 @@ export function RowMenu({
                     Edit
                   </button>
                 )}
-                {isAdminViewer && !isAuthor && (
+                {canPin && targetType === "post" && (
+                  <button type="button" role="menuitemcheckbox" aria-checked={pinned} onClick={togglePin} disabled={busy} className={itemCls}>
+                    <Icon name="pin" size={15} className={pinned ? "text-accent" : ""} /> {pinned ? "Unpin post" : "Pin post"}
+                  </button>
+                )}
+                {(isAdminViewer || canModerate) && !isAuthor && (
                   <>
                     <div className="border-t border-line my-1" />
                     <button type="button" role="menuitem" onClick={() => setAdminOpen(true)} className={`${itemCls} hover:!text-[var(--badge-error-text)]`}>

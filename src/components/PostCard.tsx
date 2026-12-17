@@ -94,6 +94,10 @@ export interface RowProps {
   isLoggedIn?: boolean;
   viewerId?: string | null;
   viewerIsAdmin?: boolean;
+  /** Viewer moderates this post's community (creator or community admin). */
+  canModerateCommunity?: boolean;
+  /** Viewer may pin/unpin this post. */
+  canPin?: boolean;
 }
 
 function needsLine(post: Posts) {
@@ -104,10 +108,11 @@ function needsLine(post: Posts) {
 
 function BadgeRow({ post }: { post: Posts }) {
   const needs = needsLine(post);
-  const hasBadges = post.type === "project" ? !!post.status : true;
+  const hasBadges = !!post.is_pinned || (post.type === "project" ? !!post.status : true);
   if (!hasBadges && !post.is_open_to_collab && post.collab_intent === "none" && !needs && !(post.tech_stack?.length) && !post.repo_url) return null;
   return (
     <div className="feed-compact-hide flex items-center gap-1.5 mt-2.5 flex-wrap">
+      {post.is_pinned && <Badge variant="collab">Pinned</Badge>}
       {post.type === "project" ? statusBadge(post) : <Badge variant="info">discussion</Badge>}
       {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
       {post.compensation === "paid" && <Badge variant="shipped">Paid gig</Badge>}
@@ -124,7 +129,7 @@ function BadgeRow({ post }: { post: Posts }) {
   );
 }
 
-function PostMeta({ post, author, community, isLoggedIn, viewerId, saved, viewerIsAdmin }: RowProps) {
+function PostMeta({ post, author, community, isLoggedIn, viewerId, saved, viewerIsAdmin, canModerateCommunity, canPin }: RowProps) {
   const isAuthor = !!viewerId && viewerId === post.author_id;
   return (
     <div className="flex items-center gap-2 flex-wrap text-[13px] text-tx-meta min-w-0">
@@ -151,6 +156,9 @@ function PostMeta({ post, author, community, isLoggedIn, viewerId, saved, viewer
           initialSaved={!!saved}
           canEdit={isAuthor}
           isAdminViewer={!!viewerIsAdmin}
+          canModerate={!!canModerateCommunity}
+          canPin={!!canPin}
+          initialPinned={!!post.is_pinned}
         />
       </span>
     </div>

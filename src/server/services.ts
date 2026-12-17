@@ -12,7 +12,23 @@ import { pushForNotification } from "./push";
 import { findMentions } from "@/lib/mentions";
 import { ATTACHMENT_CONFIG } from "@/lib/attachment-config";
 import { checkRateLimit } from "./ratelimit";
-import type { Users } from "./generated/appwrite/types";
+import type { Users, Communities } from "./generated/appwrite/types";
+
+/**
+ * Community moderation rights: platform admins/founder anywhere; the
+ * community creator and members with role "admin" inside their community.
+ */
+export async function canModerateCommunity(user: Users, community: Communities | null | undefined): Promise<boolean> {
+  if (user.role === "admin" || user.is_founder) return true;
+  if (!community) return false;
+  if (community.created_by && community.created_by === user.$id) return true;
+  const membership = await findMembership(user.$id, community.$id).catch(() => null);
+  return membership?.role === "admin";
+}
+
+export function isPlatformAdmin(user: Users | null | undefined): boolean {
+  return !!user && (user.role === "admin" || !!user.is_founder);
+}
 
 async function adjustColumn(tableId: string, rowId: string, column: string, delta: number) {
   if (delta === 0) return;

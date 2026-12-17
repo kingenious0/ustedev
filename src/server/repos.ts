@@ -75,6 +75,7 @@ export async function listPosts(opts: PostListOptions = {}) {
       if (opts.openToCollab) queries.push(q.equal("is_open_to_collab", true));
       if (opts.collabIntent) queries.push(q.equal("collab_intent", opts.collabIntent));
       queries.push(q.equal("is_removed", false));
+      queries.push(q.orderDesc("is_pinned"));
       queries.push(opts.sort === "top" ? q.orderDesc("upvotes") : q.orderDesc("$createdAt"));
       if (opts.cursorAfter) queries.push(q.cursorAfter(opts.cursorAfter));
       else if (opts.offset) queries.push(q.offset(opts.offset));

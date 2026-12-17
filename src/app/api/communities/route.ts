@@ -21,8 +21,10 @@ export async function POST(req: Request) {
     const color = pickCommunityColor(existing.rows.map((c) => c.color));
     const community = await tables.communities.create({
       name: body.name, slug: body.slug, description: body.description, member_count: 1, color,
+      created_by: user.$id,
     } as never);
-    await tables.communityMembers.create({ user_id: user.$id, community_id: community.$id } as never);
+    // The creator is the community's first admin (superpowers scoped to this community).
+    await tables.communityMembers.create({ user_id: user.$id, community_id: community.$id, role: "admin" } as never);
     return NextResponse.json({ id: community.$id, slug: community.slug });
   } catch (e) {
     return errorResponse(e);

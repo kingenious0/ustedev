@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
-import { listPosts, listSecrets, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor, getHiddenKeySet, getWelcomeAnnouncement } from "@/server/repos";
+import { listPosts, listSecrets, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor, getHiddenKeySet, getWelcomeAnnouncement, listMemberships } from "@/server/repos";
 import { WelcomeBanner, WelcomeModal } from "@/components/Welcome";
 import { PostRow, SecretRow } from "@/components/PostCard";
 import { EmptyState, Card } from "@/components/ui";
@@ -66,7 +66,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     items.sort((a, b) => b.at.localeCompare(a.at));
   }
 
-  const [authors, secretAuthors, communities, postVotes, secretVotes, postAttachments, secretAttachments, postSaves, secretSaves, collabRes, openRes] = await Promise.all([
+  const [viewerMembershipsRes, authors, secretAuthors, communities, postVotes, secretVotes, postAttachments, secretAttachments, postSaves, secretSaves, collabRes, openRes] = await Promise.all([
+    viewer ? listMemberships(viewer.$id) : Promise.resolve({ rows: [] as Awaited<ReturnType<typeof listMemberships>>["rows"] }),
     getUsersByIds(posts.map((p) => p.author_id)),
     getUsersByIds(secrets.map((s) => s.author_id)),
     getCommunitiesByIds(posts.map((p) => p.community_id ?? "")),
@@ -92,7 +93,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     `px-3 py-1 rounded-md text-[14px] leading-[20px] min-h-[32px] inline-flex items-center transition-colors duration-state ${active ? "text-tx-strong font-medium" : "text-tx-body hover:text-tx-primary"}`;
   const segStyle = (active: boolean) => (active ? { background: "var(--segment-active)" } : undefined);
   const hasMore = items.length === limit;
-  const rowProps = { isLoggedIn: !!viewer, viewerId: viewer?.$id ?? null, viewerIsAdmin: viewer?.role === "admin" };
+  const rowProps = { isLoggedIn: !!viewer, viewerId: viewer?.$id ?? null, viewerIsAdmin: viewer?.role === "admin" || !!viewer?.is_founder };
+  const viewerRoleByCommunity = new Map(viewerMembershipsRes.rows.map((m) => [m.community_id, m.role ?? "member"] as const));
+  const canModeratePost = (p: Posts) =>
+    !!viewer && (viewer.role === "admin" || !!viewer.is_founder || (p.community_id ? communities.get(p.community_id)?.created_by === viewer.$id || viewerRoleByCommunity.get(p.community_id) === "admin" : false));
 
   const composerIconBtn =
     "inline-flex items-center justify-center w-10 h-10 rounded-btn border border-line-input text-tx-meta hover:text-tx-primary hover:border-line-emphasis transition-colors duration-state shrink-0";
@@ -163,6 +167,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 attachments={postAttachments.get(item.post.$id) ?? []}
                 saved={postSaves.get(item.post.$id) ?? false}
                 {...rowProps}
+                canPin={canModeratePost(item.post)}
+                canModerateCommunity={canModeratePost(item.post)}
               />
             ) : (
               <SecretRow
