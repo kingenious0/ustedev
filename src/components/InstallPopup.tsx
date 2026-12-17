@@ -18,8 +18,13 @@ import {
   isInAppBrowser,
   isIOSSafari,
   isKeyboardOpen,
+  isOpenAppSuppressed,
   isStandalone,
+  markApkDownloaded,
+  openAppIntentUrl,
+  readApkDownloadedAt,
   recordDismissal,
+  recordOpenAppDismissed,
   resolveVariant,
   type BeforeInstallPromptEvent,
   type InstallPlatform,
@@ -119,6 +124,7 @@ export function InstallPopup() {
   const visitedRef = useRef<Set<string>>(new Set());
   const routeChangesRef = useRef(0);
   const startedAtRef = useRef(Date.now());
+  const downloadedAtRef = useRef<number | null>(null);
 
   const show = useCallback((v: PromptVariant) => {
     variantRef.current = v;
@@ -131,7 +137,10 @@ export function InstallPopup() {
 
   const dismiss = useCallback(() => {
     abortRef.current?.abort();
-    recordDismissal();
+    // The "open in app" card has its own 30-day dismissal so dismissing the
+    // download prompt earlier doesn't hide it (and vice versa).
+    if (variantRef.current === "android-open-app") recordOpenAppDismissed();
+    else recordDismissal();
     consumedRef.current = true;
     hide();
   }, [hide]);
@@ -145,6 +154,10 @@ export function InstallPopup() {
     try {
       const blob = await downloadApk((p) => setProgress(p), ctrl.signal, apkSizeBytes);
       await saveApkBlob(blob);
+      // Remember the download: on later visits the card switches to
+      // "Open in app" instead of asking them to download again.
+      markApkDownloaded();
+      downloadedAtRef.current = Date.now();
       setApkState("done");
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -174,6 +187,7 @@ export function InstallPopup() {
     }
     const platform = detectPlatform();
     platformRef.current = platform;
+    downloadedAtRef.current = readApkDownloadedAt();
     inAppRef.current = isInAppBrowser();
     iosSafariRef.current = isIOSSafari(navigator.userAgent, platform);
     if (platform === "desktop") {
@@ -213,16 +227,33 @@ export function InstallPopup() {
         }
         return;
       }
-      if (gated || isDismissalSuppressed()) return;
+      if (gated) return;
+
+      const platform = platformRef.current;
+      const elapsedMs = Date.now() - startedAtRef.current;
+
+      // Returning visitor who already downloaded the APK through us: skip
+      // the download ask and offer "Open in app" (shows quickly; its own
+      // dismissal window is independent of the download prompt's).
+      if (
+        platform === "android" &&
+        !inAppRef.current &&
+        downloadedAtRef.current &&
+        !isOpenAppSuppressed() &&
+        (visitedRef.current.size >= 2 || elapsedMs >= 5_000)
+      ) {
+        show("android-open-app");
+        return;
+      }
+
+      if (isDismissalSuppressed()) return;
 
       const eligible = isEligible({
         distinctPages: visitedRef.current.size,
         routeChanges: routeChangesRef.current,
-        elapsedMs: Date.now() - startedAtRef.current,
+        elapsedMs,
       });
       if (!eligible) return;
-
-      const platform = platformRef.current;
       // Android: probe the APK first and wait for the answer before deciding.
       // The APK download wins over Chrome's PWA prompt (see resolveVariant);
       // the native prompt is only the fallback when no APK is reachable.
@@ -265,6 +296,44 @@ export function InstallPopup() {
 
   const tabBarOffset = "calc(var(--tab-bar-height, 68px) + 12px + env(safe-area-inset-bottom, 0px))";
 
+  /* ---------------- Android: already downloaded — open in app ---------------- */
+  if (variant === "android-open-app") {
+    const installCls =
+      "inline-flex items-center justify-center gap-1.5 bg-accent text-on-accent font-semibold text-[15px] px-5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state";
+    return (
+      <div
+        data-install-prompt=""
+        role="dialog"
+        aria-label="Open UsteDev in the app"
+        className="install-prompt-enter fixed z-50 left-4 right-4 sm:left-auto sm:right-4 sm:w-[360px] bg-surface border border-line rounded-[16px] p-4"
+        style={{ bottom: `calc(${tabBarOffset} + 12px)` }}
+      >
+        <div className="flex items-start gap-3">
+          <LogoMark height={38} />
+          <div className="flex-1 min-w-0 pt-0.5">
+            <p className="text-[16px] font-semibold text-tx-strong leading-[21px]">Open UsteDev in the app</p>
+            <p className="text-[13.5px] leading-[19px] text-tx-body mt-0.5">
+              Full screen, faster, with push notifications.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="Dismiss open-in-app prompt"
+            className="shrink-0 -mr-2 -mt-2 inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-meta hover:text-tx-primary transition-colors duration-state"
+          >
+            <Icon name="x" size={17} />
+          </button>
+        </div>
+        <div className="flex items-center justify-end gap-3 mt-3.5">
+          <a href={openAppIntentUrl(pathnameRef.current)} className={installCls}>
+            Open app
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   /* ---------------- Android: floating card ---------------- */
   if (variant === "android-native" || variant === "android-apk") {
     const isApk = variant === "android-apk";
@@ -284,9 +353,9 @@ export function InstallPopup() {
         <div className="flex items-start gap-3">
           <LogoMark height={38} />
           <div className="flex-1 min-w-0 pt-0.5">
-            <p className="text-[16px] font-semibold text-tx-strong leading-[21px]">Get the UsteDev app</p>
+            <p className="text-[16px] font-semibold text-tx-strong leading-[21px]">UsteDev is better on the app</p>
             <p className="text-[13.5px] leading-[19px] text-tx-body mt-0.5">
-              Full screen, faster, and one tap from your home screen.
+              Full screen, faster, push notifications — one tap from your home screen.
             </p>
           </div>
           <button

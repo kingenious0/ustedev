@@ -15,7 +15,55 @@ export interface BeforeInstallPromptEvent extends Event {
 }
 
 export type InstallPlatform = "android" | "ios" | "desktop";
-export type PromptVariant = "android-native" | "android-apk" | "ios-safari" | "in-app";
+export type PromptVariant = "android-native" | "android-apk" | "android-open-app" | "ios-safari" | "in-app";
+
+/** Android application id of the native shell (see capacitor.config.ts). */
+export const APP_PACKAGE = "tech.ustedev.app";
+
+/**
+ * Chrome `intent://` URL that launches the installed app by package id.
+ * If the app isn't installed, Chrome falls back to `browser_fallback_url`
+ * (the APK download), so the same link works before and after install.
+ * Works with the current APK — no App Links verification needed.
+ */
+export function openAppIntentUrl(path: string = "/"): string {
+  const safePath = path.startsWith("/") ? path : `/${path}`;
+  return `intent://www.ustedev.tech${safePath}#Intent;scheme=https;package=${APP_PACKAGE};S.browser_fallback_url=${encodeURIComponent(APK_URL)};end`;
+}
+
+/* ---------------- apk-downloaded / open-in-app state ---------------- */
+
+export const APK_DOWNLOADED_KEY = "ustedev_apk_downloaded";
+export const OPEN_APP_DISMISSED_KEY = "ustedev_open_app_dismissed";
+
+/** Record that this browser pulled the APK through our download flow. */
+export function markApkDownloaded(now: number = Date.now()): void {
+  try { localStorage.setItem(APK_DOWNLOADED_KEY, JSON.stringify({ at: now })); } catch { /* ignore */ }
+}
+
+export function readApkDownloadedAt(): number | null {
+  try {
+    const raw = localStorage.getItem(APK_DOWNLOADED_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: number };
+    return Number(parsed.at) || null;
+  } catch { return null; }
+}
+
+export function recordOpenAppDismissed(now: number = Date.now()): void {
+  try { localStorage.setItem(OPEN_APP_DISMISSED_KEY, JSON.stringify({ at: now })); } catch { /* ignore */ }
+}
+
+/** The "open in app" card re-appears after the same 30-day window. */
+export function isOpenAppSuppressed(now: number = Date.now()): boolean {
+  try {
+    const raw = localStorage.getItem(OPEN_APP_DISMISSED_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { at?: number };
+    const at = Number(parsed.at) || 0;
+    return !!at && now - at < DISMISS_WINDOW_MS;
+  } catch { return false; }
+}
 
 type NavLike = Pick<Navigator, "userAgent" | "maxTouchPoints"> & { standalone?: boolean };
 
@@ -59,8 +107,12 @@ export function recordDismissal(now: number = Date.now()): DismissalState {
 }
 
 export function isDismissalSuppressed(state: DismissalState = readDismissals(), now: number = Date.now()): boolean {
-  if (state.count >= MAX_DISMISSALS) return true;
-  return !!state.lastAt && now - state.lastAt < DISMISS_WINDOW_MS;
+  // Count-without-timestamp only happens for legacy state; a timestamped
+  // dismissal expires after the window even past MAX_DISMISSALS (otherwise
+  // two early dismissals would hide the prompt forever).
+  if (state.count >= MAX_DISMISSALS && !state.lastAt) return true;
+  if (!state.lastAt) return false;
+  return now - state.lastAt < DISMISS_WINDOW_MS;
 }
 
 /* ---------------- environment / platform ---------------- */
@@ -124,7 +176,9 @@ export function isKeyboardOpen(win: Window = window): boolean {
 
 export function isEligible(input: { distinctPages: number; routeChanges: number; elapsedMs: number }): boolean {
   if (input.distinctPages >= 2) return true;
-  return input.elapsedMs >= 30_000 && input.routeChanges >= 1;
+  // First page alone qualifies after a short dwell — requiring a second
+  // page (or 30s + navigation) meant most visitors never saw the prompt.
+  return input.elapsedMs >= 8_000;
 }
 
 /* ---------------- variant resolution ---------------- */
