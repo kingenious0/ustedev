@@ -110,6 +110,10 @@ export async function sealedCommentIdsFor(userId: string): Promise<string[]> {
 /* ---------------- app_config ---------------- */
 
 const CONFIG_DEFAULTS: Record<string, unknown> = {
+  campus_intro: {
+    active: true,
+    body: "The campus feed for USTED students. Say what you can't say in the group chat.\nYour name is never shown to other students unless you choose it.",
+  },
   rate_limits: { established: { posts: 10, comments: 40, votes: 180, reports: 15 }, new_account_hours: 48, new: { posts: 2, comments: 10, votes: 40, reports: 5 } },
   moderation: { auto_hide_reports: 3, auto_hide_image_reports: 2, strikes_for_ban_7d: 3, strikes_for_ban_30d: 6 },
   self_harm: { keywords: ["kill myself", "end my life", "want to die", "hurt myself", "no reason to live", "self harm", "self-harm"], counselling_contact: "USTED counselling contact — to be added by the founder.", emergency_contact: "Emergency contact — to be added by the founder.", message: "It sounds like you're going through a really hard time. You don't have to carry this alone — please reach out to someone you trust, or use the contacts below. Your post is anonymous; nothing here shows your name to other students." },

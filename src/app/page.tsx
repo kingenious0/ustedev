@@ -13,6 +13,7 @@ import { Ted } from "@/components/Ted";
 import { DensityToggle } from "@/components/DensityToggle";
 import { isBlankValue } from "@/lib/format";
 import type { Posts } from "@/server/generated/appwrite/types";
+import { getAppConfig } from "@/server/sealed";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +94,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const collabPosts = [...collabMap.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt)).slice(0, 3);
   const collabAuthors = await getUsersByIds(collabPosts.map((p) => p.author_id ?? ""));
   const announcement = await getWelcomeAnnouncement().catch(() => null);
+  const campusIntro = await getAppConfig<{ body?: string; active?: boolean }>("campus_intro").catch(() => ({ body: "", active: true }));
   // Welcome modal: anyone who hasn't posted yet (new joiners AND pre-existing lurkers), once per user.
   const isNewMember = !!viewer && (viewer.post_count ?? 0) === 0;
 
@@ -111,12 +113,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <Card className="px-4 py-3.5 mb-4">
-        <p className="text-[14.5px] leading-[21px] text-tx-body">
-          The campus feed for USTED students. Say what you can&apos;t say in the group chat.
-          <span className="block text-tx-meta text-[13px] mt-0.5">Your name is never shown to other students unless you choose it.</span>
-        </p>
-      </Card>
+      {campusIntro.active !== false && campusIntro.body && (
+        <Card className="px-4 py-3.5 mb-4">
+          <p className="text-[14.5px] leading-[21px] text-tx-body whitespace-pre-line">{campusIntro.body}</p>
+        </Card>
+      )}
 
       {/* Composer (signed in) / join strip (signed out) */}
       {viewer ? (

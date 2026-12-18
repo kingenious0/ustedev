@@ -4,6 +4,8 @@ import { getCurrentUser } from "@/server/auth";
 import { listReportsByStatus, listActiveBans, getPost, getSecret, getComment, getBotSettings, getWelcomeAnnouncement } from "@/server/repos";
 import { ModerationClient, type ReportView, type BanView, type QueueTargetView } from "@/components/ModerationClient";
 import { AliasNamesAdmin } from "@/components/AliasNamesAdmin";
+import { CampusIntroEditor } from "@/components/CampusIntroEditor";
+import { getAppConfig } from "@/server/sealed";
 import { tables } from "@/server/appwrite";
 import { Query } from "node-appwrite";
 
@@ -79,6 +81,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
     tables.aliasNames.list({ queries: (q: any) => [Query.orderAsc("name"), Query.limit(500)] }).catch(() => ({ rows: [] as any[] })),
   ]);
   const aliasNames = (aliasRes.rows as any[]).map((r) => ({ name: String(r.name), isActive: !!r.is_active }));
+  const campusIntro = await getAppConfig<{ body?: string; active?: boolean }>("campus_intro").catch(() => ({ body: "", active: true }));
   const [pending, resolved, banned] = await Promise.all([
     toQueue(pendingRes.rows),
     toViews([...resolvedRes.rows, ...dismissedRes.rows]),
@@ -92,6 +95,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
       <h1 className="text-page-title text-tx-strong">Moderation</h1>
       <p className="text-[14.5px] text-tx-body mt-1">Reports only — authors are never shown here.</p>
       <div className="mt-lg">
+        <CampusIntroEditor initialBody={campusIntro.body ?? ""} initialActive={campusIntro.active !== false} />
         <AliasNamesAdmin initial={aliasNames} />
         <ModerationClient pending={pending} resolved={resolved} banned={banned} botsPaused={!!botSettings?.paused} welcome={welcomeRes ? { title: welcomeRes.title ?? "", body: welcomeRes.body ?? "", isActive: !!welcomeRes.is_active } : null} />
       </div>
