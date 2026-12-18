@@ -42,7 +42,7 @@ export async function resolveItems(
   const liveComments = comments.filter((c) => c && !c.is_removed) as NonNullable<typeof comments[number]>[];
 
   const [authors, communities, postVotes, secretVotes, postSaves, secretSaves, postAtts, secretAtts, viewerMembershipsRes] = await Promise.all([
-    getUsersByIds([...livePosts.map((p) => p.author_id), ...liveSecrets.map((s) => s.author_id), ...liveComments.map((c) => c.author_id ?? "")]),
+    getUsersByIds([...livePosts.map((p) => p.author_id ?? ""), ...liveSecrets.map((s) => s.author_id), ...liveComments.map((c) => c.author_id ?? "")]),
     getCommunitiesByIds(livePosts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", livePosts.map((p) => p.$id)),
     getVotesFor(viewer?.$id ?? null, "secret", liveSecrets.map((s) => s.$id)),
@@ -64,7 +64,7 @@ export async function resolveItems(
     .sort((a, b) => (byRowOrder.get(`post:${a.$id}`) ?? 0) - (byRowOrder.get(`post:${b.$id}`) ?? 0))
     .map((p) => ({
       post: p,
-      author: authors.get(p.author_id) ?? null,
+      author: authors.get(p.author_id ?? "") ?? null,
       community: p.community_id ? communities.get(p.community_id) ?? null : null,
       vote: postVotes.get(p.$id) ?? null,
       attachments: postAtts.get(p.$id) ?? [],

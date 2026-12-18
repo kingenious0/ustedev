@@ -13,12 +13,17 @@ import { Ted } from "./Ted";
 import { MentionText } from "./MentionText";
 import { MentionTextarea } from "./MentionTextarea";
 import { timeAgo } from "@/lib/format";
+import { COMMUNITY_PALETTE } from "@/lib/communities";
+import { CommentIdentityChip, IdentityWarning, useAnonymousCaptureGuard } from "./IdentitySwitch";
 
 export interface CommentNode {
   id: string;
   body: string;
   authorUsername: string | null;
   authorAvatarUrl: string | null;
+  /** Public alias snapshot for anonymous comments ("Anonymous Kenkey"); null for named. */
+  aliasName: string | null;
+  aliasColorIndex: number;
   isAnonymous: boolean;
   isOp: boolean;
   isMine: boolean;
@@ -30,11 +35,26 @@ export interface CommentNode {
   flairDept?: string;
   saved: boolean;
   editedAt: string | null;
-  adminAuthor: string | null;
   score: number;
   vote: number | null;
   createdAt: string;
   children: CommentNode[];
+}
+
+/** Coloured circle with the alias initial (design-system palette, no emoji). */
+export function AliasAvatar({ aliasName, colorIndex, size = 32 }: { aliasName: string; colorIndex: number; size?: number }) {
+  const bare = aliasName.replace(/^Anonymous\s+/i, "");
+  const initial = (bare[0] || "A").toUpperCase();
+  const color = COMMUNITY_PALETTE[((colorIndex % 8) + 8) % 8];
+  return (
+    <span
+      aria-hidden="true"
+      className="shrink-0 rounded-full grid place-items-center font-semibold text-on-accent"
+      style={{ width: size, height: size, background: color, fontSize: Math.round(size * 0.42) }}
+    >
+      {initial}
+    </span>
+  );
 }
 
 export function CommentForm({
@@ -46,6 +66,8 @@ export function CommentForm({
   compact = false,
   onDone,
   onCancel,
+  username = "",
+  viewerIsOp = false,
 }: {
   targetId: string;
   targetType: "post" | "secret";
@@ -55,27 +77,45 @@ export function CommentForm({
   compact?: boolean;
   onDone?: () => void;
   onCancel?: () => void;
+  username?: string;
+  viewerIsOp?: boolean;
 }) {
+  useAnonymousCaptureGuard(true);
   const router = useRouter();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [postAsMe, setPostAsMe] = useState(false);
+  const [opConfirmed, setOpConfirmed] = useState(false);
+  const [support, setSupport] = useState<{ message: string; counselling_contact: string; emergency_contact: string } | null>(null);
+
+  const needsOpConfirm = postAsMe && viewerIsOp && !opConfirmed;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!body.trim() || busy) return;
+    if (!body.trim() || busy || needsOpConfirm) return;
     setBusy(true);
     setError("");
     try {
       const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ target_id: targetId, target_type: targetType, body: body.trim(), parent_id: parentId }),
+        body: JSON.stringify({
+          target_id: targetId, target_type: targetType, body: body.trim(), parent_id: parentId,
+          post_as_me: postAsMe, confirm_op_reveal: opConfirmed,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { router.push("/login"); return; }
       if (!res.ok) { setError(data.error || "Could not post that."); return; }
       setBody("");
+      setPostAsMe(false);
+      setOpConfirmed(false);
+      if (data.support) {
+        setSupport(data.support);
+        router.refresh();
+        return;
+      }
       if (onDone) onDone();
       router.refresh();
     } finally {
@@ -83,7 +123,7 @@ export function CommentForm({
     }
   }
 
-  const placeholder = isSecret ? "Reply anonymously..." : parentId ? "Reply..." : "Add to the discussion...";
+  const placeholder = postAsMe ? (parentId ? "Reply..." : "Add to the discussion...") : parentId ? "Reply anonymously..." : "Add to the discussion...";
 
   if (!isLoggedIn) {
     return (
@@ -100,20 +140,47 @@ export function CommentForm({
   return (
     <form onSubmit={submit} className="border border-line-input bg-surface rounded-[10px] px-3.5 py-3">
       <label htmlFor={`comment-${targetId}-${parentId || "root"}`} className="sr-only">
-        {isSecret ? "Reply anonymously" : "Add a comment"}
+        Add a comment
       </label>
       <MentionTextarea
         id={`comment-${targetId}-${parentId || "root"}`}
-        ariaLabel={isSecret ? "Reply anonymously" : "Add a comment"}
+        ariaLabel="Add a comment"
         value={body}
         onChange={setBody}
         rows={compact ? 2 : 3}
         placeholder={placeholder}
         className="w-full bg-transparent border-0 focus:outline-none resize-none min-h-[100px] sm:min-h-[120px] text-[15px] leading-[23px] text-tx-primary placeholder:text-tx-meta"
       />
-      {isSecret && <p className="text-[12.5px] text-tx-meta mt-1">Replies are anonymous. Admins still see them. Be honest, not cruel.</p>}
+      {postAsMe && viewerIsOp && !opConfirmed && (
+        <div className="mt-2 flex flex-col gap-2">
+          <IdentityWarning strong />
+          <button
+            type="button"
+            onClick={() => setOpConfirmed(true)}
+            className="self-start inline-flex items-center justify-center px-3.5 py-2 rounded-btn border border-line-input text-[13px] font-semibold text-tx-body hover:text-tx-primary hover:border-line-emphasis min-h-[40px] transition-colors duration-state"
+          >
+            Post as me anyway
+          </button>
+        </div>
+      )}
+      {postAsMe && !viewerIsOp && (
+        <div className="mt-2"><IdentityWarning /></div>
+      )}
+      {support && (
+        <div className="mt-2 border border-line-emphasis rounded-card px-3.5 py-3 bg-inset" role="status">
+          <p className="text-[13.5px] leading-[20px] text-tx-primary">{support.message}</p>
+          <p className="text-[13px] leading-[19px] text-tx-body mt-1">{support.counselling_contact}</p>
+          <p className="text-[13px] leading-[19px] text-tx-body">{support.emergency_contact}</p>
+        </div>
+      )}
       {error && <p className="text-[13px] mt-2" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
-      <div className="flex justify-end items-center gap-2 mt-2">
+      <div className="flex items-center gap-2 mt-2">
+        <CommentIdentityChip
+          username={username}
+          postAsMe={postAsMe}
+          onToggle={() => { setPostAsMe((v) => !v); setOpConfirmed(false); }}
+        />
+        <span className="flex-1" />
         {onCancel && (
           <button type="button" onClick={onCancel} className="text-[13.5px] text-tx-meta hover:text-tx-primary min-h-[44px] px-3">
             Cancel
@@ -121,12 +188,13 @@ export function CommentForm({
         )}
         <button
           type="submit"
-          disabled={!body.trim() || busy}
+          disabled={!body.trim() || busy || needsOpConfirm}
           className="bg-accent text-on-accent font-semibold text-[14px] px-4 py-2 rounded-btn min-h-[40px] disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state"
         >
-          {busy ? "Posting..." : isSecret ? "Reply anonymously" : "Comment"}
+          {busy ? "Posting..." : postAsMe ? "Comment" : "Post anonymously"}
         </button>
       </div>
+      <p className="text-[12px] leading-[17px] text-tx-meta mt-1.5">Your name is never shown to other students unless you choose to post as you.</p>
     </form>
   );
 }
@@ -402,6 +470,8 @@ export function CommentItem({
   depth,
   fullActions = false,
   viewerIsAdmin = false,
+  username = "",
+  viewerIsOp = false,
 }: {
   node: CommentNode;
   targetId: string;
@@ -411,6 +481,8 @@ export function CommentItem({
   depth: number;
   fullActions?: boolean;
   viewerIsAdmin?: boolean;
+  username?: string;
+  viewerIsOp?: boolean;
 }) {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -452,13 +524,13 @@ export function CommentItem({
         {!anonymous && node.authorAvatarUrl !== undefined && node.authorUsername && (
           <Avatar username={node.authorUsername} url={node.authorAvatarUrl} size={32} />
         )}
-        {anonymous && <Avatar username="anon" size={32} />}
+        {anonymous && <AliasAvatar aliasName={node.aliasName ?? "Anonymous"} colorIndex={node.aliasColorIndex} size={32} />}
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-tx-meta">
             {anonymous ? (
               <>
-                <span className="font-medium text-tx-primary">Anon</span>
-                {node.adminAuthor && <span className="text-tx-meta">· author (visible to you only) · @{node.adminAuthor}</span>}
+                <span className="font-medium text-tx-primary">{node.aliasName ?? "Anonymous"}</span>
+                {node.isOp && <Badge variant="collab">OP</Badge>}
               </>
             ) : (
               <>
@@ -546,6 +618,8 @@ export function CommentItem({
                     isSecret={isSecret}
                     isLoggedIn={isLoggedIn}
                     compact
+                    username={username}
+                    viewerIsOp={viewerIsOp}
                     onDone={() => setReplyOpen(false)}
                   />
                 </div>
@@ -563,7 +637,7 @@ export function CommentItem({
         </button>
       </div>
       {!collapsed && node.children.map((child) => (
-        <CommentItem key={child.id} node={child} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={depth + 1} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} />
+        <CommentItem key={child.id} node={child} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={depth + 1} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} username={username} viewerIsOp={viewerIsOp} />
       ))}
     </div>
     </Hideable>
@@ -585,6 +659,8 @@ export function CommentThread({
   hideHeader = false,
   fullActions = false,
   viewerIsAdmin = false,
+  username = "",
+  viewerIsOp = false,
 }: {
   tree: CommentNode[];
   total: number;
@@ -596,6 +672,8 @@ export function CommentThread({
   hideHeader?: boolean;
   fullActions?: boolean;
   viewerIsAdmin?: boolean;
+  username?: string;
+  viewerIsOp?: boolean;
 }) {
   return (
     <section id="comments" className="mt-6">
@@ -614,12 +692,12 @@ export function CommentThread({
           </div>
         )}
         {tree.map((node) => (
-          <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} />
+          <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} username={username} viewerIsOp={viewerIsOp} />
         ))}
       </div>
       {showForm && (
         <div className="mt-5">
-          <CommentForm targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} />
+          <CommentForm targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} username={username} viewerIsOp={viewerIsOp} />
         </div>
       )}
     </section>

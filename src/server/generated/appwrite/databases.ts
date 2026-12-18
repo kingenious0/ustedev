@@ -54,6 +54,13 @@ tableIdMap["ustedev_db"]["bot_settings"] = "bot_settings";
 tableIdMap["ustedev_db"]["bot_schedule"] = "bot_schedule";
 tableIdMap["ustedev_db"]["collab_tasks"] = "collab_tasks";
 tableIdMap["ustedev_db"]["announcements"] = "announcements";
+tableIdMap["ustedev_db"]["sealed_post_authors"] = "sealed_post_authors";
+tableIdMap["ustedev_db"]["sealed_comment_authors"] = "sealed_comment_authors";
+tableIdMap["ustedev_db"]["sealed_thread_aliases"] = "sealed_thread_aliases";
+tableIdMap["ustedev_db"]["alias_names"] = "alias_names";
+tableIdMap["ustedev_db"]["user_risk"] = "user_risk";
+tableIdMap["ustedev_db"]["unseal_audit_log"] = "unseal_audit_log";
+tableIdMap["ustedev_db"]["app_config"] = "app_config";
 
 const tablesWithRelationships = new Set<string>();
 

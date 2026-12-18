@@ -1,2287 +1,2658 @@
 {
-    "projectId": "6b1c36c6002719c61191",
-    "tablesDB": [
+  "projectId": "6b1c36c6002719c61191",
+  "tablesDB": [
+    {
+      "$id": "ustedev_db",
+      "name": "ustedev_db",
+      "enabled": true
+    }
+  ],
+  "tables": [
+    {
+      "$id": "users",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "users",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
         {
-            "$id": "ustedev_db",
-            "name": "ustedev_db",
-            "enabled": true
+          "key": "username",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "username_lower",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "student_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 32,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "avatar_url",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 512,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "avatar_file_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "bio",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 500,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "skills",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "role",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "default": "user",
+          "format": "enum",
+          "elements": [
+            "user",
+            "admin"
+          ]
+        },
+        {
+          "key": "is_open_to_collab",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "follower_count",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "post_count",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "phone",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "phone_verified",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "shipped_count",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "comments_count",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "upvotes_received",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "is_founder",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "display_name",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "banner_url",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 512,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "banner_file_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "github_username",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "portfolio_url",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 512,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "looking_for",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 128,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "pinned_post_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "notify_secrets",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": true
+        },
+        {
+          "key": "notify_community_posts",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": true
+        },
+        {
+          "key": "is_bot",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "bot_persona",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "is_usted_verified",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "bot_paused",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "flair_level",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "flair_dept",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "linked_github_account_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
         }
-    ],
-    "tables": [
+      ],
+      "indexes": [
         {
-            "$id": "users",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "users",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "username",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "username_lower",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "student_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 32,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "avatar_url",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 512,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "avatar_file_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "bio",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 500,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "skills",
-                    "type": "string",
-                    "required": false,
-                    "array": true,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "role",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "default": "user",
-                    "format": "enum",
-                    "elements": [
-                        "user",
-                        "admin"
-                    ]
-                },
-                {
-                    "key": "is_open_to_collab",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "follower_count",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "post_count",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "phone",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "phone_verified",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "shipped_count",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "comments_count",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "upvotes_received",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "is_founder",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "display_name",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "banner_url",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 512,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "banner_file_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "github_username",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "portfolio_url",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 512,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "looking_for",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 128,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "pinned_post_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "notify_secrets",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": true
-                },
-                {
-                    "key": "notify_community_posts",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": true
-                },
-                {
-                    "key": "is_bot",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "bot_persona",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "is_usted_verified",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "bot_paused",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "flair_level",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "flair_dept",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "linked_github_account_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "username_lower_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "username_lower"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "phone_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "phone"
-                    ],
-                    "orders": []
-                },
-                {
-                    "key": "student_id_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "student_id"
-                    ],
-                    "orders": []
-                }
-            ]
+          "key": "username_lower_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "username_lower"
+          ],
+          "orders": [
+            "ASC"
+          ]
         },
         {
-            "$id": "communities",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "communities",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "name",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 128,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "slug",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "description",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 500,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "member_count",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "color",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "#7cb4ff",
-                    "encrypt": false
-                },
-                {
-                    "key": "created_by",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "slug_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "slug"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                }
-            ]
+          "key": "phone_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "phone"
+          ],
+          "orders": []
         },
         {
-            "$id": "community_members",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "community_members",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "user_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "community_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "notify_new_posts",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "role",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 16,
-                    "default": "member",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "member_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "user_id",
-                        "community_id"
-                    ],
-                    "orders": [
-                        "ASC",
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "community_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "community_id"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "follows",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "follows",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "follower_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "followee_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "follow_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "follower_id",
-                        "followee_id"
-                    ],
-                    "orders": [
-                        "ASC",
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "followee_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "followee_id"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "posts",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "posts",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "author_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "community_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "type",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "format": "enum",
-                    "elements": [
-                        "project",
-                        "discussion"
-                    ]
-                },
-                {
-                    "key": "title",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 256,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "body",
-                    "type": "text",
-                    "required": false,
-                    "array": false,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "tech_stack",
-                    "type": "string",
-                    "required": false,
-                    "array": true,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "repo_url",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 512,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "live_url",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 512,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "looking_for",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 256,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "collab_intent",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "default": "none",
-                    "format": "enum",
-                    "elements": [
-                        "none",
-                        "seeking_teammates",
-                        "seeking_team"
-                    ]
-                },
-                {
-                    "key": "is_open_to_collab",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "upvotes",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "comment_count",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "status",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "default": null,
-                    "format": "enum",
-                    "elements": [
-                        "shipped",
-                        "in_progress",
-                        "abandoned"
-                    ]
-                },
-                {
-                    "key": "is_removed",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "link_url",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 512,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "edited_at",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "attachment_ids",
-                    "type": "string",
-                    "required": false,
-                    "array": true,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "repo_clicks",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "compensation",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 16,
-                    "default": "learning",
-                    "encrypt": false
-                },
-                {
-                    "key": "is_pinned",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "pinned_at",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 40,
-                    "default": "",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "type_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "type"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "community_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "community_id"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "status_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "status"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "collab_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "is_open_to_collab"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "intent_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "collab_intent"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "author_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "author_id"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "score_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "upvotes"
-                    ],
-                    "orders": [
-                        "DESC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "secrets",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "secrets",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "author_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "body",
-                    "type": "text",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "upvotes",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "comment_count",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "is_removed",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "attachment_ids",
-                    "type": "string",
-                    "required": false,
-                    "array": true,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "score_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "upvotes"
-                    ],
-                    "orders": [
-                        "DESC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "comments",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "comments",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "target_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "target_type",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "format": "enum",
-                    "elements": [
-                        "post",
-                        "secret"
-                    ]
-                },
-                {
-                    "key": "author_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "body",
-                    "type": "text",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "is_anonymous",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "parent_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "is_removed",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "score",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "edited_at",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "target_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "target_type",
-                        "target_id"
-                    ],
-                    "orders": [
-                        "ASC",
-                        "ASC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "votes",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "votes",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "voter_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "target_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "target_type",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "default": "post",
-                    "format": "enum",
-                    "elements": [
-                        "post",
-                        "secret",
-                        "comment"
-                    ]
-                },
-                {
-                    "key": "value",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": null,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "vote_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "voter_id",
-                        "target_id",
-                        "target_type"
-                    ],
-                    "orders": [
-                        "ASC",
-                        "ASC",
-                        "ASC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "reports",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "reports",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "reporter_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "target_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "target_type",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "format": "enum",
-                    "elements": [
-                        "post",
-                        "secret",
-                        "comment"
-                    ]
-                },
-                {
-                    "key": "reason",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 128,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "note",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 1000,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "status",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "default": "pending",
-                    "format": "enum",
-                    "elements": [
-                        "pending",
-                        "resolved",
-                        "dismissed"
-                    ]
-                },
-                {
-                    "key": "action",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "moderator_note",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 1000,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "reviewed_by",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "status_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "status"
-                    ],
-                    "orders": [
-                        "ASC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "bans",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "bans",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "user_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "reason",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 1000,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "banned_by",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "is_active",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": true
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "user_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "user_id",
-                        "is_active"
-                    ],
-                    "orders": [
-                        "ASC",
-                        "ASC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "attachments",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "attachments",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "file_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "target_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "target_type",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "default": "post",
-                    "format": "enum",
-                    "elements": [
-                        "post",
-                        "secret"
-                    ]
-                },
-                {
-                    "key": "name",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 256,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "mime",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 128,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "size",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "kind",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "format": "enum",
-                    "elements": [
-                        "image",
-                        "file"
-                    ]
-                },
-                {
-                    "key": "uploader_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "target_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "target_type",
-                        "target_id"
-                    ],
-                    "orders": []
-                },
-                {
-                    "key": "uploader_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "uploader_id"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "notifications",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "notifications",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "recipient_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "actor_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "type",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "default": "reply",
-                    "format": "enum",
-                    "elements": [
-                        "reply",
-                        "mention",
-                        "collab_request",
-                        "milestone",
-                        "secret_reply",
-                        "follow",
-                        "community_post",
-                        "secret_post",
-                        "admin_removed"
-                    ]
-                },
-                {
-                    "key": "target_type",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "target_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "preview",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 500,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "is_read",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "recipient_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "recipient_id"
-                    ],
-                    "orders": []
-                },
-                {
-                    "key": "unread_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "recipient_id",
-                        "is_read"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "otp_codes",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "otp_codes",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "user_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "phone",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 32,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "purpose",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "format": "enum",
-                    "elements": [
-                        "verify_phone",
-                        "reset_password"
-                    ]
-                },
-                {
-                    "key": "code_hash",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 128,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "expires_at",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "attempts",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "consumed",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "user_purpose_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "user_id",
-                        "purpose"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "rate_limits",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "rate_limits",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "rkey",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 256,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "window_start",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "hits",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "rkey_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "rkey"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "saves",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "saves",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "user_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "target_type",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "default": "post",
-                    "format": "enum",
-                    "elements": [
-                        "post",
-                        "secret",
-                        "comment"
-                    ]
-                },
-                {
-                    "key": "target_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "save_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "user_id",
-                        "target_type",
-                        "target_id"
-                    ],
-                    "orders": []
-                },
-                {
-                    "key": "user_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "user_id"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "hidden_items",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "hidden_items",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "user_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "target_type",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "format": "enum",
-                    "elements": [
-                        "post",
-                        "secret",
-                        "comment"
-                    ]
-                },
-                {
-                    "key": "target_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "hidden_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "user_id",
-                        "target_type",
-                        "target_id"
-                    ],
-                    "orders": []
-                },
-                {
-                    "key": "user_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "user_id"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "post_views",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "post_views",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "post_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "viewer_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "view_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "post_id",
-                        "viewer_id"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "post_views_daily",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "post_views_daily",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "post_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "day",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 10,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "count",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "day_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "post_id",
-                        "day"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "profile_views",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "profile_views",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "profile_user_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "viewer_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "day",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 10,
-                    "default": null,
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "viewer_day_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "profile_user_id",
-                        "viewer_id",
-                        "day"
-                    ],
-                    "orders": [
-                        "ASC",
-                        "ASC",
-                        "ASC"
-                    ]
-                },
-                {
-                    "key": "profile_day_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "profile_user_id",
-                        "day"
-                    ],
-                    "orders": [
-                        "ASC",
-                        "ASC"
-                    ]
-                }
-            ]
-        },
-        {
-            "$id": "push_devices",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "push_devices",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "user_id",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 64,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "platform",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "default": null,
-                    "format": "enum",
-                    "elements": [
-                        "android",
-                        "ios"
-                    ]
-                },
-                {
-                    "key": "token",
-                    "type": "string",
-                    "required": true,
-                    "array": false,
-                    "size": 512,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "enabled",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": true
-                },
-                {
-                    "key": "last_seen_at",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 40,
-                    "default": "",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "token_unique",
-                    "type": "unique",
-                    "status": "available",
-                    "columns": [
-                        "token"
-                    ],
-                    "orders": []
-                },
-                {
-                    "key": "user_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "user_id",
-                        "enabled"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "bot_logs",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "bot_logs",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "bot_user_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "bot_username",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "action",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "target_type",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 16,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "target_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "detail",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 512,
-                    "default": "",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "bot_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "bot_user_id"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "bot_settings",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "bot_settings",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "paused",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                }
-            ],
-            "indexes": []
-        },
-        {
-            "$id": "bot_schedule",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "bot_schedule",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "bot_user_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "bot_username",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "action",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "payload",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 4000,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "due_at",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 40,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "status",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 16,
-                    "default": "pending",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "due_status_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "status",
-                        "due_at"
-                    ],
-                    "orders": []
-                },
-                {
-                    "key": "bot_sched_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "bot_user_id"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "collab_tasks",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "collab_tasks",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "post_id",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "title",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 128,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "claimed_by",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "claimed_by_username",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 32,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "status",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 16,
-                    "default": "open",
-                    "encrypt": false
-                }
-            ],
-            "indexes": [
-                {
-                    "key": "post_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "post_id"
-                    ],
-                    "orders": []
-                },
-                {
-                    "key": "claimed_idx",
-                    "type": "key",
-                    "status": "available",
-                    "columns": [
-                        "claimed_by"
-                    ],
-                    "orders": []
-                }
-            ]
-        },
-        {
-            "$id": "announcements",
-            "$permissions": [],
-            "databaseId": "ustedev_db",
-            "name": "announcements",
-            "enabled": true,
-            "rowSecurity": false,
-            "columns": [
-                {
-                    "key": "title",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 128,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "body",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 2000,
-                    "default": "",
-                    "encrypt": false
-                },
-                {
-                    "key": "is_active",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": false
-                },
-                {
-                    "key": "created_by",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 64,
-                    "default": "",
-                    "encrypt": false
-                }
-            ],
-            "indexes": []
+          "key": "student_id_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "student_id"
+          ],
+          "orders": []
         }
-    ],
-    "buckets": [
+      ]
+    },
+    {
+      "$id": "communities",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "communities",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
         {
-            "$id": "avatars",
-            "$permissions": [
-                "read(\"any\")"
-            ],
-            "fileSecurity": false,
-            "name": "avatars",
-            "enabled": true,
-            "maximumFileSize": 2097152,
-            "allowedFileExtensions": [
-                "png",
-                "jpg",
-                "jpeg",
-                "webp"
-            ],
-            "compression": "none",
-            "encryption": true,
-            "antivirus": true
+          "key": "name",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 128,
+          "default": null,
+          "encrypt": false
         },
         {
-            "$id": "attachments",
-            "$permissions": [],
-            "fileSecurity": false,
-            "name": "attachments",
-            "enabled": true,
-            "maximumFileSize": 10485760,
-            "allowedFileExtensions": [
-                "png",
-                "jpg",
-                "jpeg",
-                "webp",
-                "pdf",
-                "zip"
-            ],
-            "compression": "none",
-            "encryption": true,
-            "antivirus": true
+          "key": "slug",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "description",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 500,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "member_count",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "color",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "#7cb4ff",
+          "encrypt": false
+        },
+        {
+          "key": "created_by",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
         }
-    ]
+      ],
+      "indexes": [
+        {
+          "key": "slug_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "slug"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "community_members",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "community_members",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "community_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "notify_new_posts",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "role",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 16,
+          "default": "member",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "member_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "user_id",
+            "community_id"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        },
+        {
+          "key": "community_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "community_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "follows",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "follows",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "follower_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "followee_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "follow_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "follower_id",
+            "followee_id"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        },
+        {
+          "key": "followee_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "followee_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "posts",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "posts",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "author_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "community_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "type",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "default": null,
+          "format": "enum",
+          "elements": [
+            "project",
+            "discussion",
+            "post",
+            "poll",
+            "question"
+          ]
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 256,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "body",
+          "type": "text",
+          "required": false,
+          "array": false,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "tech_stack",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "repo_url",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 512,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "live_url",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 512,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "looking_for",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 256,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "collab_intent",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "default": "none",
+          "format": "enum",
+          "elements": [
+            "none",
+            "seeking_teammates",
+            "seeking_team"
+          ]
+        },
+        {
+          "key": "is_open_to_collab",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "upvotes",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "comment_count",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "default": null,
+          "format": "enum",
+          "elements": [
+            "shipped",
+            "in_progress",
+            "abandoned"
+          ]
+        },
+        {
+          "key": "is_removed",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "link_url",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 512,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "edited_at",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "attachment_ids",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "repo_clicks",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "compensation",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 16,
+          "default": "learning",
+          "encrypt": false
+        },
+        {
+          "key": "is_pinned",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "pinned_at",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 40,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "is_anonymous",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": true
+        },
+        {
+          "key": "poll_options",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "size": 256,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "type_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "type"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "community_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "community_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "status_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "status"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "collab_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "is_open_to_collab"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "intent_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "collab_intent"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "author_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "author_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "score_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "upvotes"
+          ],
+          "orders": [
+            "DESC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "secrets",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "secrets",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "author_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "body",
+          "type": "text",
+          "required": true,
+          "array": false,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "upvotes",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "comment_count",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "is_removed",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "attachment_ids",
+          "type": "string",
+          "required": false,
+          "array": true,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "score_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "upvotes"
+          ],
+          "orders": [
+            "DESC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "comments",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "comments",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "default": null,
+          "format": "enum",
+          "elements": [
+            "post",
+            "secret"
+          ]
+        },
+        {
+          "key": "author_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "body",
+          "type": "text",
+          "required": true,
+          "array": false,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "is_anonymous",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "parent_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "is_removed",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "score",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "edited_at",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "alias_name",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "target_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "target_type",
+            "target_id"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "votes",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "votes",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "voter_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "default": "post",
+          "format": "enum",
+          "elements": [
+            "post",
+            "secret",
+            "comment"
+          ]
+        },
+        {
+          "key": "value",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": null,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "poll_option",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": null,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        }
+      ],
+      "indexes": [
+        {
+          "key": "vote_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "voter_id",
+            "target_id",
+            "target_type"
+          ],
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "reports",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "reports",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "reporter_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "default": null,
+          "format": "enum",
+          "elements": [
+            "post",
+            "secret",
+            "comment"
+          ]
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 128,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "note",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 1000,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "default": "pending",
+          "format": "enum",
+          "elements": [
+            "pending",
+            "resolved",
+            "dismissed"
+          ]
+        },
+        {
+          "key": "action",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "moderator_note",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 1000,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "reviewed_by",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "status_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "status"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "bans",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "bans",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 1000,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "banned_by",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "is_active",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": true
+        }
+      ],
+      "indexes": [
+        {
+          "key": "user_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "user_id",
+            "is_active"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "attachments",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "attachments",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "file_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "default": "post",
+          "format": "enum",
+          "elements": [
+            "post",
+            "secret"
+          ]
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 256,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "mime",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 128,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "size",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "kind",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "default": null,
+          "format": "enum",
+          "elements": [
+            "image",
+            "file"
+          ]
+        },
+        {
+          "key": "uploader_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "target_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "target_type",
+            "target_id"
+          ],
+          "orders": []
+        },
+        {
+          "key": "uploader_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "uploader_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "notifications",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "notifications",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "recipient_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "actor_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "type",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "default": "reply",
+          "format": "enum",
+          "elements": [
+            "reply",
+            "mention",
+            "collab_request",
+            "milestone",
+            "secret_reply",
+            "follow",
+            "community_post",
+            "secret_post",
+            "admin_removed"
+          ]
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "preview",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 500,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "is_read",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "recipient_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "recipient_id"
+          ],
+          "orders": []
+        },
+        {
+          "key": "unread_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "recipient_id",
+            "is_read"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "otp_codes",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "otp_codes",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "phone",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 32,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "purpose",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "default": null,
+          "format": "enum",
+          "elements": [
+            "verify_phone",
+            "reset_password"
+          ]
+        },
+        {
+          "key": "code_hash",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 128,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "expires_at",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "attempts",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "consumed",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "user_purpose_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "user_id",
+            "purpose"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "rate_limits",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "rate_limits",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "rkey",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 256,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "window_start",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "hits",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        }
+      ],
+      "indexes": [
+        {
+          "key": "rkey_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "rkey"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "saves",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "saves",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "default": "post",
+          "format": "enum",
+          "elements": [
+            "post",
+            "secret",
+            "comment"
+          ]
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "save_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "user_id",
+            "target_type",
+            "target_id"
+          ],
+          "orders": []
+        },
+        {
+          "key": "user_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "user_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "hidden_items",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "hidden_items",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "default": null,
+          "format": "enum",
+          "elements": [
+            "post",
+            "secret",
+            "comment"
+          ]
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "hidden_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "user_id",
+            "target_type",
+            "target_id"
+          ],
+          "orders": []
+        },
+        {
+          "key": "user_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "user_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "post_views",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "post_views",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "post_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "viewer_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "view_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "post_id",
+            "viewer_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "post_views_daily",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "post_views_daily",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "post_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "day",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 10,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "count",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        }
+      ],
+      "indexes": [
+        {
+          "key": "day_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "post_id",
+            "day"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "profile_views",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "profile_views",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "profile_user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "viewer_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "day",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 10,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "viewer_day_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "profile_user_id",
+            "viewer_id",
+            "day"
+          ],
+          "orders": [
+            "ASC",
+            "ASC",
+            "ASC"
+          ]
+        },
+        {
+          "key": "profile_day_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "profile_user_id",
+            "day"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "push_devices",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "push_devices",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "platform",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "default": null,
+          "format": "enum",
+          "elements": [
+            "android",
+            "ios"
+          ]
+        },
+        {
+          "key": "token",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 512,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": true
+        },
+        {
+          "key": "last_seen_at",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 40,
+          "default": "",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "token_unique",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "token"
+          ],
+          "orders": []
+        },
+        {
+          "key": "user_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "user_id",
+            "enabled"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "bot_logs",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "bot_logs",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "bot_user_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "bot_username",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "action",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 16,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "detail",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 512,
+          "default": "",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "bot_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "bot_user_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "bot_settings",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "bot_settings",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "paused",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "$id": "bot_schedule",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "bot_schedule",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "bot_user_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "bot_username",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "action",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "payload",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 4000,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "due_at",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 40,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 16,
+          "default": "pending",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "due_status_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "status",
+            "due_at"
+          ],
+          "orders": []
+        },
+        {
+          "key": "bot_sched_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "bot_user_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "collab_tasks",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "collab_tasks",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "post_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 128,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "claimed_by",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "claimed_by_username",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 32,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 16,
+          "default": "open",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "post_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "post_id"
+          ],
+          "orders": []
+        },
+        {
+          "key": "claimed_idx",
+          "type": "key",
+          "status": "available",
+          "columns": [
+            "claimed_by"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "announcements",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "announcements",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "title",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 128,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "body",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 2000,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "is_active",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "created_by",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "$id": "sealed_post_authors",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "sealed_post_authors",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "post_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "author_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "alias_name",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_post",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "post_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "sealed_comment_authors",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "sealed_comment_authors",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "comment_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "author_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "alias_name",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "thread_post_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_comment",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "comment_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "sealed_thread_aliases",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "sealed_thread_aliases",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "thread_post_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "alias_name",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_thread_user",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "thread_post_id",
+            "user_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "alias_names",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "alias_names",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "name",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "is_active",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": true
+        },
+        {
+          "key": "created_by",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_name",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "name"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "user_risk",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "user_risk",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "user_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "strikes",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0,
+          "min": -9223372036854776000,
+          "max": 9223372036854776000
+        },
+        {
+          "key": "banned_until",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 40,
+          "default": "",
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_user",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "user_id"
+          ],
+          "orders": []
+        }
+      ]
+    },
+    {
+      "$id": "unseal_audit_log",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "unseal_audit_log",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "admin_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_type",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 16,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 1000,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "$id": "app_config",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "app_config",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "key",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "value_json",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 16000,
+          "default": null,
+          "encrypt": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "uq_key",
+          "type": "unique",
+          "status": "available",
+          "columns": [
+            "key"
+          ],
+          "orders": []
+        }
+      ]
+    }
+  ],
+  "buckets": [
+    {
+      "$id": "avatars",
+      "$permissions": [
+        "read(\"any\")"
+      ],
+      "fileSecurity": false,
+      "name": "avatars",
+      "enabled": true,
+      "maximumFileSize": 2097152,
+      "allowedFileExtensions": [
+        "png",
+        "jpg",
+        "jpeg",
+        "webp"
+      ],
+      "compression": "none",
+      "encryption": true,
+      "antivirus": true
+    },
+    {
+      "$id": "attachments",
+      "$permissions": [],
+      "fileSecurity": false,
+      "name": "attachments",
+      "enabled": true,
+      "maximumFileSize": 10485760,
+      "allowedFileExtensions": [
+        "png",
+        "jpg",
+        "jpeg",
+        "webp",
+        "pdf",
+        "zip"
+      ],
+      "compression": "none",
+      "encryption": true,
+      "antivirus": true
+    }
+  ]
 }

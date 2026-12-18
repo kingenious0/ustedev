@@ -145,7 +145,7 @@ export function RowMenu({
         hideItem(`${targetType}:${targetId}`);
         close();
         router.refresh();
-        if (window.location.pathname === targetHref) router.push(targetType === "secret" ? "/secrets" : "/");
+        if (window.location.pathname === targetHref) router.push("/");
       }
     } finally {
       setBusy(false);

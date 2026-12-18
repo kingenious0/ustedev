@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import {
   getUserByUsername, listPosts, getCommunitiesByIds, listMemberships,
-  findFollow, getVotesFor, listCommentsByAuthorPaged, getPost, listAttachmentsFor, getSavesFor, listUserHidden, getPostViewsDailyForPosts,
-  getProfileViewsCount, listActivitySince, countCollabRequests, listUserProjects, listUserSaves, getCommunityById,
+  findFollow, getVotesFor, listCommentsByAuthorPaged, getPost, getPostsByIds, getCommentById, listAttachmentsFor, getSavesFor, listUserHidden, getPostViewsDailyForPosts,
+  getProfileViewsCount, countCollabRequests, listUserProjects, listUserSaves, getCommunityById,
 } from "@/server/repos";
+import { sealedPostIdsFor, sealedCommentIdsFor } from "@/server/sealed";
 import { tables } from "@/server/appwrite";
 import { VotePill } from "@/components/VotePill";
 import { ShareButton } from "@/components/ShareButton";
@@ -23,7 +24,6 @@ import { ProfilePicture, ViewableImage } from "@/components/ImageViewer";
 import { FollowButton } from "@/components/ToggleButtons";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ProfileEditor, ProfileEditTrigger } from "@/components/ProfileEditor";
-import { ActivityHeatmap } from "@/components/ActivityHeatmap";
 import { ProfileViewTracker } from "@/components/ViewTracker";
 import { EmptyState, Card, Tag, Badge } from "@/components/ui";
 import { RailSlot } from "@/components/RailSlot";
@@ -31,7 +31,7 @@ import { timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-type TabKey = "posts" | "projects" | "comments" | "saved" | "insights" | "hidden";
+type TabKey = "projects" | "yourposts" | "saved" | "insights" | "hidden";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
@@ -44,10 +44,8 @@ function Achievements({ user, hasLiveDemo = false, doneTasks = 0 }: { user: { sh
   else if ((user.shipped_count ?? 0) > 0) earned.push({ title: "First ship", caption: "Shipped a project" });
   if (hasLiveDemo) earned.push({ title: "Live demo", caption: "A project with a working live URL" });
   if (doneTasks >= 1) earned.push({ title: "Helper", caption: "Finished a collab task" });
-  else if ((user.comments_count ?? 0) >= 10) earned.push({ title: "Helper", caption: "10+ comments helping out" });
   if ((user.follower_count ?? 0) >= 10) earned.push({ title: "Good company", caption: "10+ followers" });
-  if ((user.post_count ?? 0) >= 10) earned.push({ title: "Prolific", caption: "10+ posts" });
-  if ((user.upvotes_received ?? 0) >= 25) earned.push({ title: "Well received", caption: "25+ upvotes earned" });
+  // No post/comment/upvote-count badges: anonymous authorship must not leak through counters.
   const shown = earned.slice(0, 4);
   return (
     <Card className="p-4">
@@ -86,8 +84,10 @@ export default async function ProfilePage({
   const viewer = await getCurrentUser();
   const isSelf = viewer?.$id === user.$id;
 
-  let tab: TabKey = "posts";
-  if (sp.tab === "projects" || sp.tab === "comments") tab = sp.tab;
+  // Public profile is Projects-only. Posts/Comments tabs are gone (anonymous authorship
+  // must not be reconstructable from a profile); legacy ?tab=posts/comments land here.
+  let tab: TabKey = "projects";
+  if (sp.tab === "yourposts" && isSelf) tab = "yourposts";
   else if (sp.tab === "saved" && isSelf) tab = "saved";
   else if (sp.tab === "insights" && isSelf) tab = "insights";
   else if (sp.tab === "hidden" && isSelf) tab = "hidden";
@@ -96,26 +96,23 @@ export default async function ProfilePage({
   const range = sp.range === "7" ? 7 : 28;
   const following = viewer && !isSelf ? await findFollow(viewer.$id, user.$id) : null;
 
-  const [allPostsRes, projectsRes, membershipsRes, commentsRes, seekingRes, pinProjectsRes] = await Promise.all([
-    listPosts({ authorId: user.$id, limit: 30 }),
+  const [projectsRes, membershipsRes, seekingRes, pinProjectsRes] = await Promise.all([
     listPosts({ authorId: user.$id, type: "project", limit: 30 }),
     listMemberships(user.$id),
-    tab === "comments" ? listCommentsByAuthorPaged(user.$id, 20, coff) : Promise.resolve({ rows: [] as Awaited<ReturnType<typeof listCommentsByAuthorPaged>>["rows"], total: 0 }),
     listPosts({ authorId: user.$id, collabIntent: "seeking_team", limit: 1 }),
     isSelf ? listUserProjects(user.$id) : Promise.resolve({ rows: [] as Awaited<ReturnType<typeof listUserProjects>>["rows"], total: 0 }),
   ]);
   const communities = await getCommunitiesByIds(membershipsRes.rows.map((m) => m.community_id));
 
-  // Pinned project + activity heatmap live on the Posts tab; saved items on the self-only Saved tab.
-  const [pinnedPost, activity, savedResolved] = await Promise.all([
-    tab === "posts" && user.pinned_post_id ? getPost(user.pinned_post_id) : Promise.resolve(null),
-    tab === "posts" ? listActivitySince(user.$id, new Date(Date.now() - 18 * 7 * 86400000).toISOString()) : Promise.resolve([] as string[]),
+  // Pinned project lives on the public Projects tab; saved items on the self-only Saved tab.
+  const [pinnedPost, savedResolved] = await Promise.all([
+    tab === "projects" && user.pinned_post_id ? getPost(user.pinned_post_id) : Promise.resolve(null),
     tab === "saved" && isSelf ? listUserSaves(user.$id).then((r) => resolveItems(r.rows, viewer)) : Promise.resolve(null),
   ]);
   const pinned = pinnedPost && !pinnedPost.is_removed ? pinnedPost : null;
   const pinnedCommunity = pinned?.community_id ? await getCommunityById(pinned.community_id) : null;
 
-  const visiblePosts = tab === "projects" ? projectsRes.rows : tab === "posts" ? allPostsRes.rows : [];
+  const visiblePosts = projectsRes.rows;
   const enrichPosts = pinned ? [pinned, ...visiblePosts] : visiblePosts;
   const [votes, attachments, saves] = await Promise.all([
     getVotesFor(viewer?.$id ?? null, "post", enrichPosts.map((p) => p.$id)),
@@ -123,27 +120,49 @@ export default async function ProfilePage({
     getSavesFor(viewer?.$id ?? null, "post", enrichPosts.map((p) => p.$id)),
   ]);
 
-  // Resolve Comments tab items (post comments only — secrets never appear on profiles)
-  const resolvedComments = tab === "comments" ? await (async () => {
-    const posts = await Promise.all(commentsRes.rows.map((c) => getPost(c.target_id).catch(() => null)));
-    const livePosts = posts.filter((p) => p && !p.is_removed) as NonNullable<typeof posts[number]>[];
-    const postById = new Map(livePosts.map((p) => [p.$id, p]));
-    const [postCommunities, commentVotes, commentSaves, postSaves] = await Promise.all([
-      getCommunitiesByIds(livePosts.map((p) => p.community_id ?? "")),
-      getVotesFor(viewer?.$id ?? null, "comment", commentsRes.rows.map((c) => c.$id)),
-      getSavesFor(viewer?.$id ?? null, "comment", commentsRes.rows.map((c) => c.$id)),
-      getSavesFor(viewer?.$id ?? null, "post", livePosts.map((p) => p.$id)),
+  // "Your posts" (owner-only): named content by author_id + anonymous content via the sealed link, server-side only.
+  const yourResolved = tab === "yourposts" && isSelf ? await (async () => {
+    const [namedPostsRes, sealedIds, namedCommentsRes, sealedCommentIds] = await Promise.all([
+      listPosts({ authorId: user.$id, limit: 100 }),
+      sealedPostIdsFor(user.$id),
+      listCommentsByAuthorPaged(user.$id, 100, 0),
+      sealedCommentIdsFor(user.$id),
     ]);
-    return commentsRes.rows
-      .map((c) => ({ comment: c, post: postById.get(c.target_id) ?? null, community: postById.get(c.target_id)?.community_id ? postCommunities.get(postById.get(c.target_id)!.community_id!) ?? null : null, vote: commentVotes.get(c.$id) ?? null, saved: commentSaves.get(c.$id) ?? false, postSaved: postSaves.get(c.target_id) ?? false }))
-      .filter((i) => i.post !== null);
-  })() : [];
+    const sealedPosts = await getPostsByIds(sealedIds);
+    const postByIdAll = new Map<string, (typeof namedPostsRes.rows)[number]>();
+    for (const p of [...namedPostsRes.rows, ...sealedPosts]) postByIdAll.set(p.$id, p);
+    const ownPosts = [...postByIdAll.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
+    const sealedComments = (await Promise.all(sealedCommentIds.map((id) => getCommentById(id)))).filter((c) => !!c && !c.is_removed) as NonNullable<Awaited<ReturnType<typeof getCommentById>>>[];
+    const commentByIdAll = new Map<string, (typeof namedCommentsRes.rows)[number]>();
+    for (const c of [...namedCommentsRes.rows, ...sealedComments]) commentByIdAll.set(c.$id, c);
+    const ownComments = [...commentByIdAll.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
+    const targetPosts = await Promise.all(ownComments.map((c) => getPost(c.target_id).catch(() => null)));
+    const targetById = new Map(targetPosts.filter(Boolean).map((p) => [p!.$id, p!]));
+    const [ownCommunities, ownPostVotes, ownPostAttachments, ownPostSaves] = await Promise.all([
+      getCommunitiesByIds(ownPosts.map((p) => p.community_id ?? "")),
+      getVotesFor(viewer?.$id ?? null, "post", ownPosts.map((p) => p.$id)),
+      listAttachmentsFor("post", ownPosts.map((p) => p.$id)),
+      getSavesFor(viewer?.$id ?? null, "post", ownPosts.map((p) => p.$id)),
+    ]);
+    return {
+      posts: ownPosts,
+      comments: ownComments.map((c) => ({ comment: c, post: targetById.get(c.target_id) ?? null })),
+      communities: ownCommunities,
+      postVotes: ownPostVotes,
+      postAttachments: ownPostAttachments,
+      postSaves: ownPostSaves,
+    };
+  })() : null;
 
   const hiddenResolved = tab === "hidden" && isSelf ? await resolveItems((await listUserHidden(user.$id)).rows, viewer) : null;
 
   // Insights (owner only): post views from post_views_daily, profile views, repo clicks, collab asks.
   const insights = tab === "insights" && isSelf ? await (async () => {
-    const ownPosts = (await listPosts({ authorId: user.$id, limit: 100 })).rows;
+    const namedOwn = (await listPosts({ authorId: user.$id, limit: 100 })).rows;
+    const sealedOwn = await getPostsByIds(await sealedPostIdsFor(user.$id));
+    const ownById = new Map<string, (typeof namedOwn)[number]>();
+    for (const p of [...namedOwn, ...sealedOwn]) ownById.set(p.$id, p);
+    const ownPosts = [...ownById.values()];
     const ownIds = new Set(ownPosts.map((p) => p.$id));
     const startDay = new Date(Date.now() - (range - 1) * 86400000).toISOString().slice(0, 10);
     const startIso = new Date(Date.now() - range * 86400000).toISOString();
@@ -196,11 +215,9 @@ export default async function ProfilePage({
   const seeking = seekingRes.rows[0];
   const lookingFor = user.looking_for || seeking?.looking_for || "";
   const displayName = user.display_name || user.username;
+  // Public stats carry no post/comment/upvote counts — they could fingerprint anonymous authorship.
   const stats = [
     { label: "Projects shipped", value: user.shipped_count ?? 0 },
-    { label: "Posts", value: user.post_count ?? 0 },
-    { label: "Comments", value: user.comments_count ?? 0 },
-    { label: "Upvotes received", value: user.upvotes_received ?? 0 },
     { label: "Followers", value: user.follower_count ?? 0 },
   ];
 
@@ -306,7 +323,7 @@ export default async function ProfilePage({
           </div>
 
           {/* Stats */}
-          <div className="mt-5 pt-4 border-t border-line grid grid-cols-2 sm:grid-cols-5 gap-y-3 gap-x-3 tabular-nums">
+          <div className="mt-5 pt-4 border-t border-line grid grid-cols-2 gap-y-3 gap-x-3 tabular-nums max-w-[320px]">
             {stats.map((s) => (
               <div key={s.label}>
                 <div className="text-[17px] sm:text-[18px] font-semibold text-tx-strong leading-[22px]">{s.value.toLocaleString("en-US")}</div>
@@ -319,9 +336,8 @@ export default async function ProfilePage({
 
       {/* Tabs */}
       <div className="mt-4 border-b border-line flex items-center gap-5 sm:gap-6 text-[13px] px-1 overflow-x-auto whitespace-nowrap" role="tablist" aria-label="Profile sections">
-        {tabLink("posts", "Posts")}
         {tabLink("projects", "Projects")}
-        {tabLink("comments", "Comments")}
+        {isSelf && tabLink("yourposts", "Your posts", "lock")}
         {isSelf && tabLink("saved", "Saved")}
         {isSelf && tabLink("insights", "Insights", "lock")}
       </div>
@@ -333,31 +349,23 @@ export default async function ProfilePage({
           </Link>
         )}
 
-        {tab === "posts" && (
-          <>
-            {pinned && (
-              <Card className="overflow-hidden">
-                <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-line bg-inset">
-                  <span className="font-mono text-[11px] uppercase tracking-wide text-accent">★ Pinned project</span>
-                  {isSelf && <ProfileEditTrigger className="text-[12.5px] text-tx-meta hover:text-tx-primary min-h-[28px] px-1 transition-colors duration-state">Change</ProfileEditTrigger>}
-                </div>
-                <ProjectRow
-                  post={pinned}
-                  author={user}
-                  community={pinnedCommunity}
-                  vote={votes.get(pinned.$id) ?? null}
-                  attachments={attachments.get(pinned.$id) ?? []}
-                  saved={saves.get(pinned.$id) ?? false}
-                  isLoggedIn={!!viewer}
-                  viewerId={viewer?.$id ?? null}
-                />
-              </Card>
-            )}
-
-            <Card className="p-4">
-              <ActivityHeatmap timestamps={activity} />
-            </Card>
-          </>
+        {tab === "projects" && pinned && (
+          <Card className="overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-line bg-inset">
+              <span className="font-mono text-[11px] uppercase tracking-wide text-accent">★ Pinned project</span>
+              {isSelf && <ProfileEditTrigger className="text-[12.5px] text-tx-meta hover:text-tx-primary min-h-[28px] px-1 transition-colors duration-state">Change</ProfileEditTrigger>}
+            </div>
+            <ProjectRow
+              post={pinned}
+              author={user}
+              community={pinnedCommunity}
+              vote={votes.get(pinned.$id) ?? null}
+              attachments={attachments.get(pinned.$id) ?? []}
+              saved={saves.get(pinned.$id) ?? false}
+              isLoggedIn={!!viewer}
+              viewerId={viewer?.$id ?? null}
+            />
+          </Card>
         )}
 
         {tab === "insights" && insights ? (
@@ -432,7 +440,7 @@ export default async function ProfilePage({
                     {insights.perPost.map((row) => (
                       <div key={row.post.$id} className="px-4 py-3.5 hover:bg-row-hover transition-colors duration-state">
                         <Link href={`/post/${row.post.$id}`} className="block font-medium text-tx-primary text-[15px] leading-[21px] hover:text-accent transition-colors duration-state line-clamp-2">
-                          {row.post.title}
+                          {row.post.title?.trim() ? row.post.title : (row.post.body ?? "").slice(0, 80)}
                         </Link>
                         <div className="grid grid-cols-4 gap-3 mt-2.5 max-w-[460px]">
                           {[
@@ -544,55 +552,51 @@ export default async function ProfilePage({
               )}
             </div>
           )
-        ) : tab === "comments" ? (
-          <div>
-            <Card className="overflow-hidden divide-y divide-line">
-              {resolvedComments.length === 0 ? (
-                <EmptyState mascot="idle" title="No comments yet" body={isSelf ? "Join a discussion and your comments will show up here." : undefined} />
-              ) : (
-                resolvedComments.map((item) => {
-                  const c = item.comment;
-                  const p = item.post!;
-                  const cHref = `/post/${p.$id}/comment/${c.$id}`;
-                  return (
-                    <div key={c.$id} className="px-4 py-3.5 hover:bg-row-hover transition-colors duration-state">
-                      <div className="flex items-center gap-2 min-w-0 text-[13px] text-tx-meta">
-                        {item.community && (
-                          <>
-                            <span aria-hidden="true" className="w-5 h-5 rounded-[5px] inline-block shrink-0" style={{ background: item.community.color || "#7cb4ff" }} />
-                            <Link href={`/c/${item.community.slug}`} className="font-medium text-tx-primary hover:text-accent transition-colors duration-state shrink-0">c/{item.community.slug}</Link>
-                            <span aria-hidden="true" className="shrink-0">·</span>
-                          </>
-                        )}
-                        <Link href={`/post/${p.$id}`} className="truncate hover:text-accent transition-colors duration-state">{p.title}</Link>
-                        <span className="ml-auto shrink-0 -mr-1">
-                          <RowMenu targetType="post" targetId={p.$id} targetHref={`/post/${p.$id}`} isAuthor={!!viewer && viewer.$id === p.author_id} isLoggedIn={!!viewer} initialSaved={item.postSaved} canEdit={!!viewer && viewer.$id === p.author_id} />
-                        </span>
-                      </div>
-                      <p className="mt-2 text-[13px] text-tx-meta">
-                        <span className="font-semibold text-tx-primary">{user.username}</span> commented {timeAgo(c.$createdAt)} ago
-                      </p>
-                      <Link href={cHref} className="block mt-1">
-                        <span className="block text-[14.5px] leading-[22px] text-tx-reading whitespace-pre-wrap line-clamp-4"><MentionText text={c.body} /></span>
-                      </Link>
-                      {c.body.length > 180 && (
-                        <Link href={cHref} className="inline-flex items-center min-h-[32px] text-[13px] text-accent hover:brightness-110 transition duration-state">Read more</Link>
-                      )}
-                      <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                        <VotePill targetType="comment" targetId={c.$id} score={c.score ?? 0} vote={item.vote} layout="horizontal" />
-                        <Link href={`${cHref}?reply=1`} className="inline-flex items-center h-8 px-2.5 rounded-btn text-[13px] text-tx-meta hover:text-tx-primary hover:bg-raised transition-colors duration-state">Reply</Link>
-                        <ShareButton href={cHref} />
-                        <CommentSaveButton commentId={c.$id} initialSaved={item.saved} isLoggedIn={!!viewer} withLabel />
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </Card>
-            {commentsRes.total > coff + 20 && (
-              <div className="py-4 text-center">
-                <Link href={`/u/${user.username}?tab=comments&coff=${coff + 20}`} className="inline-flex items-center min-h-[44px] px-3 text-accent text-[14px] font-medium hover:brightness-110">Load more</Link>
-              </div>
+        ) : tab === "yourposts" && yourResolved ? (
+          <div className="flex flex-col gap-5">
+            <div>
+              <h2 className="font-semibold text-tx-strong text-[15px]">Your posts</h2>
+              <p className="font-mono text-[11px] text-tx-meta mt-0.5">Only you can see this · anonymous posts show here with the name you appeared under</p>
+            </div>
+            {yourResolved.posts.length === 0 && yourResolved.comments.length === 0 ? (
+              <EmptyState mascot="idle" title="Nothing here yet" body="Posts and comments you make — anonymous or as you — will wait for you here." />
+            ) : (
+              <>
+                {yourResolved.posts.length > 0 && (
+                  <Card className="overflow-hidden">
+                    {yourResolved.posts.map((p) => (
+                      <PostRow
+                        key={p.$id}
+                        post={p}
+                        author={p.is_anonymous ? null : user}
+                        community={p.community_id ? yourResolved.communities.get(p.community_id) ?? null : null}
+                        vote={yourResolved.postVotes.get(p.$id) ?? null}
+                        attachments={yourResolved.postAttachments.get(p.$id) ?? []}
+                        saved={yourResolved.postSaves.get(p.$id) ?? false}
+                        isLoggedIn={!!viewer}
+                        viewerId={viewer?.$id ?? null}
+                        isOwnPost
+                      />
+                    ))}
+                  </Card>
+                )}
+                {yourResolved.comments.length > 0 && (
+                  <section>
+                    <h3 className="font-semibold text-tx-strong text-[15px] mb-3">Your comments</h3>
+                    <Card className="overflow-hidden divide-y divide-line">
+                      {yourResolved.comments.map(({ comment: c, post: p }) => (
+                        <div key={c.$id} className="px-4 py-3.5 hover:bg-row-hover transition-colors duration-state">
+                          <p className="font-mono text-[12px] text-tx-meta">
+                            {c.is_anonymous ? `as ${c.alias_name || "Anonymous"}` : "as you"} · {timeAgo(c.$createdAt)}
+                            {p && <> · on <Link href={`/post/${p.$id}`} className="hover:text-accent transition-colors duration-state">{p.title?.trim() ? p.title : "a post"}</Link></>}
+                          </p>
+                          <Link href={`/post/${c.target_id}/comment/${c.$id}`} className="block text-[14.5px] leading-[22px] text-tx-reading whitespace-pre-wrap line-clamp-3 mt-1 hover:text-tx-primary transition-colors duration-state">{c.body}</Link>
+                        </div>
+                      ))}
+                    </Card>
+                  </section>
+                )}
+              </>
             )}
           </div>
         ) : (

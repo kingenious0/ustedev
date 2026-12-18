@@ -8,14 +8,18 @@ import { Field, inputCls, textareaCls } from "./ui";
 import { Icon } from "./icons";
 import { LogoMarkSmall } from "./Logo";
 import { MentionTextarea } from "./MentionTextarea";
+import { PostAsMeSwitch, useAnonymousCaptureGuard } from "./IdentitySwitch";
 
-type Tab = "text" | "link" | "project" | "secret";
+type Tab = "post" | "poll" | "question" | "project";
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: "text", label: "Text" },
-  { key: "link", label: "Link" },
+  { key: "post", label: "Post" },
+  { key: "poll", label: "Poll" },
+  { key: "question", label: "Question" },
   { key: "project", label: "Project" },
 ];
+
+export interface SupportNotice { message: string; counselling_contact: string; emergency_contact: string }
 
 export interface SubmitInitial {
   title: string;
@@ -38,16 +42,23 @@ export function SubmitForm({
   initialTitle = "",
   editingId,
   initial,
+  username = "",
 }: {
   communities: { slug: string; name: string }[];
   initialTab: Tab;
   initialTitle?: string;
   editingId?: string;
   initial?: SubmitInitial;
+  username?: string;
 }) {
+  useAnonymousCaptureGuard(true);
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [community, setCommunity] = useState(initial?.community_slug ?? communities[0]?.slug ?? "");
+  const [community, setCommunity] = useState(initial?.community_slug ?? "");
+  const [postAsMe, setPostAsMe] = useState(false);
+  const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
+  const [support, setSupport] = useState<SupportNotice | null>(null);
+  const [postedId, setPostedId] = useState<string | null>(null);
   const [title, setTitle] = useState(initial?.title ?? initialTitle);
   const [body, setBody] = useState(initial?.body ?? "");
   const [linkUrl, setLinkUrl] = useState(initial?.link_url ?? "");
@@ -65,13 +76,15 @@ export function SubmitForm({
   const [uploadPct, setUploadPct] = useState<number | null>(null);
 
   const valid = useMemo(() => {
-    if (tab === "secret") return body.trim().length > 0;
-    if (!title.trim()) return false;
-    if (tab === "text" && !body.trim()) return false;
-    if (tab === "link" && (!/^https?:\/\//i.test(linkUrl.trim()) || !body.trim())) return false;
-    if (tab === "project" && !repoUrl.trim()) return false;
+    if (tab === "poll") {
+      const opts = pollOptions.map((o) => o.trim()).filter(Boolean);
+      return title.trim().length > 0 && opts.length >= 2 && new Set(opts.map((o) => o.toLowerCase())).size === opts.length;
+    }
+    if (tab === "question") return title.trim().length > 0 || body.trim().length > 0;
+    if (tab === "post") return body.trim().length > 0 && (!linkUrl.trim() || /^https?:\/\//i.test(linkUrl.trim()));
+    if (tab === "project") return title.trim().length > 0 && repoUrl.trim().length > 0;
     return true;
-  }, [tab, title, body, linkUrl, repoUrl]);
+  }, [tab, title, body, linkUrl, repoUrl, pollOptions]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,29 +92,18 @@ export function SubmitForm({
     setBusy(true);
     setError("");
     try {
-      if (tab === "secret") {
-        const attachment_ids = await uploadAttachments(files, true, files.length ? setUploadPct : undefined);
-        const res = await fetch("/api/secrets", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ body: body.trim(), attachment_ids }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 401) { router.push("/login"); return; }
-        if (!res.ok) { setError(data.error || "Could not post that."); return; }
-        router.push(data.id ? `/secrets/${data.id}` : "/secrets");
-        router.refresh();
-        return;
-      }
+      const anonymous = tab !== "project" && !postAsMe;
       const payload = {
-        type: tab === "project" ? "project" : "discussion",
+        type: tab,
+        is_anonymous: anonymous,
+        poll_options: tab === "poll" ? pollOptions.map((o) => o.trim()).filter(Boolean) : [],
         title: title.trim(),
         body: body.trim(),
         community_slug: community,
         tech_stack: parseTags(tags),
         repo_url: tab === "project" ? repoUrl.trim() : "",
         live_url: tab === "project" ? liveUrl.trim() : "",
-        link_url: tab === "link" ? linkUrl.trim() : "",
+        link_url: tab === "post" ? linkUrl.trim() : "",
         looking_for: lookingFor.trim(),
         collab_intent: intent,
         compensation: tab === "project" ? compensation : "learning",
@@ -113,11 +115,18 @@ export function SubmitForm({
         : await fetch("/api/posts", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ ...payload, attachment_ids: await uploadAttachments(files, false, files.length ? setUploadPct : undefined) }),
+            body: JSON.stringify({ ...payload, attachment_ids: await uploadAttachments(files, anonymous, files.length ? setUploadPct : undefined) }),
           });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { router.push("/login"); return; }
       if (!res.ok) { setError(data.error || "Could not post that."); return; }
+      if (data.support && !editingId) {
+        // Supportive notice stays on screen with the post link instead of redirecting away.
+        setSupport(data.support as SupportNotice);
+        setPostedId(data.id as string);
+        router.refresh();
+        return;
+      }
       router.push(data.id ? `/post/${data.id}` : "/");
       router.refresh();
     } catch (err) {
@@ -145,45 +154,85 @@ export function SubmitForm({
         ))}
       </div>
 
-      {tab === "secret" && (
-        <div className="border border-line-emphasis rounded-card px-4 py-3.5 bg-inset">
-          <p className="text-tx-primary text-[14px] leading-[21px]">
-            Posting anonymously. Admins can still see this. Location data is removed from images. You can&apos;t edit it after posting.
-          </p>
-        </div>
-      )}
-
-      {tab !== "secret" && (
-        <>
-          <Field label="Community" htmlFor="f-community">
-            <select id="f-community" value={community} onChange={(e) => setCommunity(e.target.value)} className={inputCls} aria-label="Community">
-              <option value="">No community</option>
-              {communities.map((c) => (
-                <option key={c.slug} value={c.slug}>c/{c.slug}</option>
-              ))}
-            </select>
-          </Field>
-
-          <Field label="Title" htmlFor="f-title">
-            <input id="f-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What are you working on?" maxLength={256} className={`${inputCls} !text-[17px] font-medium`} />
-          </Field>
-
-          {tab === "link" && (
-            <Field label="Link URL" htmlFor="f-link" helper="Where this post points. The body says why it matters.">
-              <input id="f-link" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." inputMode="url" className={inputCls} />
-            </Field>
-          )}
-
-          <Field label="Body" htmlFor="f-body" helper="Plain text. Code blocks work best pasted as-is.">
-            <MentionTextarea id="f-body" ariaLabel="Body" value={body} onChange={setBody} rows={7} placeholder="Write something. Say what it does, what's working, and exactly what you need." className={`${textareaCls} min-h-[200px]`} />
-          </Field>
-        </>
-      )}
-
-      {tab === "secret" && (
-        <Field label="Secret" htmlFor="f-secret" helper="Anonymous to everyone but admins. Be honest, not cruel.">
-          <MentionTextarea id="f-secret" ariaLabel="Secret" value={body} onChange={setBody} rows={6} placeholder="Say it. Nobody will know it was you." maxLength={4000} className={`${textareaCls} min-h-[200px]`} />
+      <>
+        <Field label="Community (optional)" htmlFor="f-community" helper="Posts without a community go to the Campus feed.">
+          <select id="f-community" value={community} onChange={(e) => setCommunity(e.target.value)} className={inputCls} aria-label="Community">
+            <option value="">Campus feed (no community)</option>
+            {communities.map((c) => (
+              <option key={c.slug} value={c.slug}>c/{c.slug}</option>
+            ))}
+          </select>
         </Field>
+
+        <Field label={tab === "poll" || tab === "question" ? "Question" : "Title (optional)"} htmlFor="f-title">
+          <input id="f-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tab === "poll" ? "Ask the campus…" : tab === "question" ? "What do you want to ask?" : "What are you working on?"} maxLength={256} className={`${inputCls} !text-[17px] font-medium`} />
+        </Field>
+
+        {tab === "poll" && (
+          <div className="flex flex-col gap-2">
+            <span className="block text-[13px] font-medium text-tx-primary">Options</span>
+            {pollOptions.map((opt, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <input
+                  aria-label={`Poll option ${i + 1}`}
+                  value={opt}
+                  onChange={(e) => setPollOptions(pollOptions.map((o, j) => (j === i ? e.target.value : o)))}
+                  placeholder={`Option ${i + 1}`}
+                  maxLength={80}
+                  className={inputCls}
+                />
+                {pollOptions.length > 2 && (
+                  <button type="button" aria-label={`Remove option ${i + 1}`} onClick={() => setPollOptions(pollOptions.filter((_, j) => j !== i))} className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] text-tx-meta hover:text-tx-primary transition-colors duration-state">
+                    <Icon name="x" size={15} />
+                  </button>
+                )}
+              </div>
+            ))}
+            {pollOptions.length < 4 && (
+              <button type="button" onClick={() => setPollOptions([...pollOptions, ""])} className="self-start text-[13.5px] text-accent hover:brightness-110 inline-flex items-center gap-1 min-h-[36px] transition duration-state">
+                <Icon name="plus" size={14} /> Add option
+              </button>
+            )}
+          </div>
+        )}
+
+        {tab === "post" && (
+          <Field label="Link URL (optional)" htmlFor="f-link" helper="Where this post points. The body says why it matters.">
+            <input id="f-link" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." inputMode="url" className={inputCls} />
+          </Field>
+        )}
+
+        <Field label="Body" htmlFor="f-body" helper="Plain text. Code blocks work best pasted as-is.">
+          <MentionTextarea id="f-body" ariaLabel="Body" value={body} onChange={setBody} rows={7} maxLength={4000} placeholder={tab === "question" ? "Add context for your question…" : "Say what you can't say in the group chat."} className={`${textareaCls} min-h-[200px]`} />
+        </Field>
+
+        {tab === "project" ? (
+          <p className="flex items-center gap-2 text-[13px] leading-[18px] text-tx-body">
+            <Icon name="user" size={15} className="text-tx-meta shrink-0" />
+            Projects are posted under your name.
+          </p>
+        ) : editingId ? (
+          <p className="text-[13px] text-tx-meta">Your name showing on this post won&apos;t change.</p>
+        ) : (
+          <PostAsMeSwitch username={username} checked={postAsMe} onChange={setPostAsMe} />
+        )}
+
+        <p className="text-[12px] leading-[17px] text-tx-meta">
+          Keep it about things, not people. No naming individuals, no private information, no threats. <a href="/rules" target="_blank" rel="noreferrer" className="text-accent hover:brightness-110 transition duration-state">Community rules</a>
+        </p>
+      </>
+
+      {support && (
+        <div className="border border-line-emphasis rounded-card px-4 py-3.5 bg-inset flex flex-col gap-2" role="status">
+          <p className="text-tx-primary text-[14px] leading-[21px]">{support.message}</p>
+          <p className="text-[13px] leading-[19px] text-tx-body">{support.counselling_contact}</p>
+          <p className="text-[13px] leading-[19px] text-tx-body">{support.emergency_contact}</p>
+          {postedId && (
+            <a href={`/post/${postedId}`} className="self-start text-[13.5px] font-semibold text-accent hover:brightness-110 inline-flex items-center min-h-[36px] transition duration-state">
+              View your post
+            </a>
+          )}
+        </div>
       )}
 
       {!editingId && (
@@ -192,7 +241,7 @@ export function SubmitForm({
             Attachments
           </span>
           <div aria-labelledby="attachments-label">
-            <AttachmentPicker secret={tab === "secret"} onChange={setFiles} />
+            <AttachmentPicker secret={tab !== "project" && !postAsMe} onChange={setFiles} />
           </div>
         </div>
       )}
@@ -200,7 +249,7 @@ export function SubmitForm({
         <p className="text-[13px] text-tx-meta">Existing attachments stay as they are. To change them, delete this post and publish a new one.</p>
       )}
 
-      {tab !== "secret" && tab !== "project" && (
+      {tab !== "project" && (
         <Field label="Tags" htmlFor="f-tags" helper="Separate with commas.">
           <input id="f-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="nextjs, supabase" className={inputCls} />
         </Field>
@@ -245,7 +294,7 @@ export function SubmitForm({
         </>
       )}
 
-      {tab === "text" && (
+      {tab === "post" && (
         <div className="max-w-[320px]">
           <Field label="Collab intent" htmlFor="f-intent2">
             <select id="f-intent2" value={intent} onChange={(e) => setIntent(e.target.value)} className={inputCls}>
@@ -260,7 +309,7 @@ export function SubmitForm({
         </div>
       )}
 
-      {tab !== "secret" && (
+      {tab !== "poll" && (
         <div className="flex items-center gap-3 flex-wrap">
           <button
             type="button"
@@ -291,7 +340,7 @@ export function SubmitForm({
           aria-label={editingId ? "Save changes" : "Post"}
           className="pointer-events-auto inline-flex items-center gap-2 bg-accent text-on-accent font-semibold text-[15px] px-6 rounded-full min-h-[52px] border border-line disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state"
         >
-          {busy ? (uploadPct !== null ? `Uploading… ${uploadPct}%` : "Posting…") : editingId ? "Save changes" : tab === "secret" ? "Post secret" : "Post"}
+          {busy ? (uploadPct !== null ? `Uploading… ${uploadPct}%` : "Posting…") : editingId ? "Save changes" : "Post"}
         </button>
       </div>
     </form>

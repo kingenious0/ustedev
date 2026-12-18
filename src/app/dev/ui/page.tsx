@@ -119,7 +119,8 @@ const comments: CommentNode[] = [
     flairDept: "CS",
     saved: false,
     editedAt: null,
-    adminAuthor: null,
+    aliasName: null,
+    aliasColorIndex: 0,
     score: 8,
     vote: 1,
     createdAt: now,
@@ -139,7 +140,8 @@ const comments: CommentNode[] = [
         flairDept: "IT",
         saved: false,
         editedAt: null,
-        adminAuthor: null,
+        aliasName: null,
+    aliasColorIndex: 0,
         score: 3,
         vote: null,
         createdAt: now,
@@ -197,7 +199,7 @@ export default function DevUiPage() {
       <Section title="Secret rows (anonymous · author-visible variant)">
         <Card className="overflow-hidden">
           <SecretRow secret={secret} vote={1} isLoggedIn viewerId="someone-else" />
-          <SecretRow secret={secret} vote={null} isLoggedIn viewerId={author.$id} authorUsername={author.username} />
+          <SecretRow secret={secret} vote={null} isLoggedIn isOwnSecret />
         </Card>
       </Section>
 

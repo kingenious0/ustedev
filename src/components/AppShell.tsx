@@ -16,7 +16,7 @@ const NAV = [
   { href: "/", label: "Feed", icon: "home" as const },
   { href: "/projects", label: "Projects", icon: "folder" as const },
   { href: "/communities", label: "Communities", icon: "users" as const },
-  { href: "/secrets", label: "Secrets", icon: "lock" as const },
+  { href: "/?filter=polls", label: "Polls", icon: "barChart" as const },
   { href: "/collab", label: "Collab board", icon: "link" as const },
 ];
 
@@ -256,6 +256,11 @@ export function AppShell({
               <GetAppButton />
             </div>
             <p className="text-[13px] leading-[19px] text-tx-meta px-3 mt-6">What you can&apos;t say in the group chat. Be honest, not cruel.</p>
+            <p className="text-[12px] text-tx-meta px-3 mt-1.5">
+              <Link href="/rules" className="hover:text-tx-primary transition-colors duration-state">Rules</Link>
+              <span aria-hidden="true"> · </span>
+              <Link href="/privacy" className="hover:text-tx-primary transition-colors duration-state">Privacy</Link>
+            </p>
             <p className="text-[11px] leading-[16px] text-tx-meta px-3 mt-1.5">
               UsteDev is an independent community built by students at USTED. Founded by Kingenious with fellow student developers. Not affiliated with USTED/AAMUSTED.
             </p>
@@ -353,13 +358,11 @@ export function AppShell({
             </button>
 
             <Link
-              href="/secrets"
-              aria-current={active("/secrets") ? "page" : undefined}
-              className={`relative flex-1 min-h-[44px] flex flex-col items-center justify-center gap-[3px] text-[12px] leading-[16px] transition-colors duration-state ${active("/secrets") ? "text-accent" : "text-tx-body hover:text-tx-primary"}`}
+              href="/?filter=polls"
+              className="relative flex-1 min-h-[44px] flex flex-col items-center justify-center gap-[3px] text-[12px] leading-[16px] transition-colors duration-state text-tx-body hover:text-tx-primary"
             >
-              {active("/secrets") && <span aria-hidden="true" className="absolute inset-x-1 inset-y-1.5 rounded-[18px]" style={{ background: "var(--badge-collab-bg)" }} />}
-              <span className="relative inline-flex"><Icon name="lock" size={21} /></span>
-              <span className="relative">Secrets</span>
+              <span className="relative inline-flex"><Icon name="barChart" size={21} /></span>
+              <span className="relative">Polls</span>
             </Link>
             <Link
               href={user ? `/u/${user.username}` : "/login"}
@@ -434,7 +437,7 @@ export function AppShell({
               {[
                 { href: "/", label: "All" },
                 { href: "/projects", label: "Projects" },
-                { href: "/secrets", label: "Secrets" },
+                { href: "/?filter=polls", label: "Polls" },
               ].map((l) => (
                 <Link
                   key={l.label}

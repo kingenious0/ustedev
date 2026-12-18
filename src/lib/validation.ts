@@ -43,8 +43,10 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 export const postSchema = z.object({
-  type: z.enum(["project", "discussion"]),
-  title: z.string().trim().min(1).max(256),
+  type: z.enum(["project", "discussion", "post", "poll", "question"]),
+  is_anonymous: z.boolean().default(true),
+  poll_options: z.array(z.string().trim().min(1).max(80)).max(4).default([]),
+  title: z.string().trim().max(256).default(""),
   body: z.string().trim().max(10000).default(""),
   community_slug: z.string().trim().max(64).default(""),
   tech_stack: z.array(z.string().trim().min(1).max(64)).max(12).default([]),
@@ -67,12 +69,15 @@ export const commentSchema = z.object({
   target_type: z.enum(["post", "secret"]),
   body: z.string().trim().min(1).max(4000),
   parent_id: z.string().default(""),
+  post_as_me: z.boolean().default(false),
+  confirm_op_reveal: z.boolean().default(false),
 });
 export const voteSchema = z.object({
   target_id: z.string().min(1),
   target_type: z.enum(["post", "secret", "comment"]),
   value: z.union([z.literal(1), z.literal(-1)]),
   allow_downvote: z.boolean().default(true),
+  poll_option: z.number().int().min(0).max(3).nullable().optional(),
 });
 export const REPORT_REASONS = ["Cruelty", "Targeted harassment", "Doxxing", "Spam", "Off-topic", "Other"] as const;
 export const reportSchema = z.object({

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 const POINTS = [
   "Post projects and get real feedback from people who use them.",
   "Find collaborators for the thing you can't build alone.",
-  "Say the honest thing in Secrets, anonymously.",
+  "Say the honest thing anonymously.",
 ];
 
 export function AuthShell({ children }: { children: ReactNode }) {
@@ -16,7 +16,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <img src="/brand/logo-wordmark-dark.svg" alt="UsteDev" style={{ height: 46, width: "auto" }} />
         <div>
           <p className="text-[34px] leading-[41px] font-semibold tracking-[-0.025em] text-tx-strong max-w-[420px]">
-            The place campus devs show their work.
+            The USTED campus feed for building and saying it.
           </p>
           <ul className="mt-7 flex flex-col gap-3.5 text-[15.5px] leading-[24px] text-tx-body max-w-[420px]">
             {POINTS.map((p) => (
@@ -27,7 +27,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </div>
-        <p className="text-[13px] text-tx-meta">for campus devs, by campus devs</p>
+        <p className="text-[13px] text-tx-meta">built by USTED students, for USTED students</p>
       </section>
 
       <section className="flex flex-col justify-center px-6 py-10 sm:px-12">

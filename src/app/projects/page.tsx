@@ -48,7 +48,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
   const posts = res.rows;
   const [authors, communities, votes, attachments, saves] = await Promise.all([
-    getUsersByIds(posts.map((p) => p.author_id)),
+    getUsersByIds(posts.map((p) => p.author_id ?? "")),
     getCommunitiesByIds(posts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
     listAttachmentsFor("post", posts.map((p) => p.$id)),
@@ -110,7 +110,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             <ProjectRow
               key={p.$id}
               post={p}
-              author={authors.get(p.author_id) ?? null}
+              author={authors.get(p.author_id ?? "") ?? null}
               community={p.community_id ? communities.get(p.community_id) ?? null : null}
               vote={votes.get(p.$id) ?? null}
               attachments={attachments.get(p.$id) ?? []}

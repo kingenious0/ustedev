@@ -23,7 +23,7 @@ export default async function CommunityDetailPage({ params }: { params: Promise<
   ]);
   const posts = postsRes.rows;
   const [authors, votes, attachments, saves] = await Promise.all([
-    getUsersByIds(posts.map((p) => p.author_id)),
+    getUsersByIds(posts.map((p) => p.author_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
     listAttachmentsFor("post", posts.map((p) => p.$id)),
     getSavesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
@@ -84,7 +84,7 @@ export default async function CommunityDetailPage({ params }: { params: Promise<
           <EmptyState title="Nothing here yet. Be the first." body="Post the first thing in this community." />
         ) : (
           posts.map((p) => (
-            <PostRow key={p.$id} post={p} author={authors.get(p.author_id) ?? null} community={community} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} saved={saves.get(p.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} viewerIsAdmin={viewer?.role === "admin" || !!viewer?.is_founder} canModerateCommunity={viewerCanModerate} canPin={viewerCanModerate} />
+            <PostRow key={p.$id} post={p} author={authors.get(p.author_id ?? "") ?? null} community={community} vote={votes.get(p.$id) ?? null} attachments={attachments.get(p.$id) ?? []} saved={saves.get(p.$id) ?? false} isLoggedIn={!!viewer} viewerId={viewer?.$id ?? null} viewerIsAdmin={viewer?.role === "admin" || !!viewer?.is_founder} canModerateCommunity={viewerCanModerate} canPin={viewerCanModerate} />
           ))
         )}
       </Card>

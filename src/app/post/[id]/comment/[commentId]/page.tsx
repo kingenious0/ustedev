@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/server/auth";
 import { tables } from "@/server/appwrite";
 import { getPost, getComment, getCommunityById, getUsersByIds, getVotesFor, getSavesFor, findMembership } from "@/server/repos";
 import { buildCommentTree } from "@/server/comments";
+import { getSealedPostAuthor, getSealedCommentAuthorsFor } from "@/server/sealed";
 import { CommentItem, CommentThread } from "@/components/Comments";
 import { CommentReplyBox } from "@/components/CommentReplyBox";
 import { Card } from "@/components/ui";
@@ -20,12 +21,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id: postId, commentId } = await params;
   const [post, comment] = await Promise.all([getPost(postId).catch(() => null), getComment(commentId).catch(() => null)]);
   if (!post || !comment) return { title: "Comment" };
-  const authorId = comment.author_id;
-  const authors = authorId ? await getUsersByIds([authorId]) : new Map();
-  const username = authorId ? authors.get(authorId)?.username : null;
+  // Metadata never carries an author identity — anonymous or not.
   const description = comment.is_removed ? "This comment was deleted." : comment.body.length > 150 ? comment.body.slice(0, 150) + "…" : comment.body;
+  const postLabel = post.title?.trim() ? `'${post.title}'` : "a post";
   return {
-    title: `Comment by ${username ? `@${username}` : "someone"} on '${post.title}'`,
+    title: `Comment on ${postLabel}`,
     description,
   };
 }
@@ -91,20 +91,25 @@ export default async function CommentPage({
   const shownCommentRows = [...shownAncestors, comment, ...pageReplies, ...subtreeRows];
   const [community, authors, votesMap, savesMap] = await Promise.all([
     post.community_id ? getCommunityById(post.community_id) : Promise.resolve(null),
-    getUsersByIds([...new Set([...shownCommentRows.map((c) => c.author_id ?? ""), post.author_id])]),
+    getUsersByIds([...new Set([...shownCommentRows.map((c) => c.author_id ?? ""), post.author_id ?? ""])]),
     getVotesFor(viewer?.$id ?? null, "comment", shownCommentRows.map((c) => c.$id)),
     getSavesFor(viewer?.$id ?? null, "comment", shownCommentRows.map((c) => c.$id)),
   ]);
   const membership = viewer && community ? await findMembership(viewer.$id, community.$id) : null;
 
+  const postIsAnonymous = !!post.is_anonymous && post.type !== "project";
+  const sealedOp = postIsAnonymous ? await getSealedPostAuthor(post.$id).catch(() => null) : null;
+  const viewerIsOp = !!viewer && !!sealedOp && sealedOp.author_id === viewer.$id;
+  const sealedCommentAuthors = await getSealedCommentAuthorsFor(shownCommentRows.filter((c) => c.is_anonymous).map((c) => c.$id)).catch(() => new Map());
   const treeOpts = {
-    isSecret: false,
-    postAuthorId: post.author_id,
-    viewerIsAdmin: viewer?.role === "admin",
+    postIsAnonymous,
+    sealedOpUserId: sealedOp?.author_id ?? null,
+    namedOpUserId: post.author_id ?? null,
     viewerId: viewer?.$id ?? null,
     votes: votesMap,
     saves: savesMap,
     includeDeleted: true,
+    sealedCommentAuthors,
   };
   const ancestorTree = buildCommentTree(shownAncestors, authors, treeOpts);
   const linkedTree = buildCommentTree([comment], authors, treeOpts);
@@ -148,7 +153,7 @@ export default async function CommentPage({
                 <span aria-hidden="true">·</span>
               </>
             )}
-            <span>@{authors.get(post.author_id)?.username ?? linkedAuthor?.username ?? "someone"}</span>
+            <span>{postIsAnonymous ? "Anonymous" : `@${authors.get(post.author_id ?? "")?.username ?? linkedAuthor?.username ?? "someone"}`}</span>
             <span aria-hidden="true">·</span>
             <span>{timeAgo(post.$createdAt)}</span>
           </div>
@@ -190,14 +195,14 @@ export default async function CommentPage({
               <Icon name="chevronUp" size={15} /> Continue thread
             </Link>
           )}
-          <CommentThread tree={ancestorTree} total={0} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewer?.role === "admin"} />
+          <CommentThread tree={ancestorTree} total={0} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewer?.role === "admin"} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
         </div>
       )}
 
       {/* Linked comment */}
       {linkedNode && (
         <div className="mt-2 bg-row-hover border border-line rounded-card px-3.5">
-          <CommentItem node={linkedNode} targetId={postId} targetType="post" isSecret={false} isLoggedIn={!!viewer} depth={0} fullActions />
+          <CommentItem node={linkedNode} targetId={postId} targetType="post" isSecret={false} isLoggedIn={!!viewer} depth={0} fullActions username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
         </div>
       )}
 
@@ -207,16 +212,18 @@ export default async function CommentPage({
           <CommentReplyBox
             postId={postId}
             commentId={commentId}
-            authorUsername={linkedAuthor?.username ?? null}
+            authorUsername={linkedNode?.authorUsername ?? null}
             initialOpen={sp.reply === "1"}
             isLoggedIn={!!viewer}
+            username={viewer?.username ?? ""}
+            viewerIsOp={viewerIsOp}
           />
         </div>
       )}
 
       {/* Replies */}
       <div className="mt-5">
-        <CommentThread tree={repliesTree} total={directReplies.length} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader fullActions viewerIsAdmin={viewer?.role === "admin"} />
+        <CommentThread tree={repliesTree} total={directReplies.length} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader fullActions viewerIsAdmin={viewer?.role === "admin"} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
         {directReplies.length > roff + REPLIES_PER_PAGE && (
           <div className="py-4">
             <Link href={pageLink({ roff: String(roff + REPLIES_PER_PAGE) })} className="inline-flex items-center min-h-[44px] px-3 text-accent text-[14px] font-medium hover:brightness-110">

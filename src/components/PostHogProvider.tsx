@@ -18,11 +18,9 @@ let initialized = false;
  */
 export function PostHogProvider({
   userId,
-  username,
   role,
 }: {
   userId?: string | null;
-  username?: string | null;
   role?: string | null;
 }) {
   const prevUserId = useRef<string | null>(null);
@@ -56,14 +54,15 @@ export function PostHogProvider({
   useEffect(() => {
     if (!POSTHOG_KEY || !initialized) return;
     if (userId) {
-      posthog.identify(userId, { username: username ?? undefined, role: role ?? undefined });
+      // Only ids/roles: usernames never enter analytics properties (anonymous-content privacy).
+      posthog.identify(userId, { role: role ?? undefined });
       prevUserId.current = userId;
     } else if (prevUserId.current) {
       // Signed out since last render: detach events from the previous person.
       posthog.reset();
       prevUserId.current = null;
     }
-  }, [userId, username, role]);
+  }, [userId, role]);
 
   return null;
 }

@@ -77,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable}`}>
       <body className="bg-canvas font-sans antialiased">
         <ServiceWorker />
-        <PostHogProvider userId={user?.$id ?? null} username={user?.username ?? null} role={user?.role ?? null} />
+        <PostHogProvider userId={user?.$id ?? null} role={user?.role ?? null} />
         <NativePush authenticated={!!user} />
         <AppShell
           user={user ? { username: user.username, avatar_url: user.avatar_url, role: user.role, is_founder: user.is_founder } : null}

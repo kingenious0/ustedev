@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { tables, usersAdmin } from "./appwrite";
 import {
   listBotUsers, listPosts, listSecrets, listComments, getPost, getSecret, listCommunities,
@@ -93,37 +94,23 @@ async function getDailyCounts(botUserId: string): Promise<DailyCounts> {
 }
 const LIMITS: DailyCounts = { posts: 1, comments: 2, votes: 3, tasks: 1, taskCreates: 1 };
 
-/** Weekly anchor threads (posted once per week by the named bot on its day, Ghana=UTC). */
+/** Weekly Team prompts (posted once per week by the UsteDev Team account, Ghana=UTC). */
 const WEEKLY_ANCHORS: Array<{ day: number; username: string; title: string; body: string; community_slug: string }> = [
   {
-    day: 5, username: "ama_shipping", community_slug: "webdev",
-    title: "Friday Ship — what did you finish this week?",
-    body: "Friday check-in. Post what you shipped, however small: a feature, a fix, a finished assignment draft. Small counts. Screenshots and repo links welcome — showing progress is the whole point.",
+    day: 5, username: "ustedev_team", community_slug: "webdev",
+    title: "Friday check-in — what did you finish this week?",
+    body: "Friday check-in from the UsteDev Team. Post what you shipped, however small: a feature, a fix, a finished assignment draft. Small counts. Screenshots and repo links welcome — showing progress is the whole point.",
   },
   {
-    day: 0, username: "esidesigns", community_slug: "webdev",
-    title: "Roast my final year project idea (Sunday edition)",
-    body: "Sunday roast thread. Drop your FYP idea in the replies — harsh but useful feedback only. Topic too vague? Say it plainly. Idea too safe? Push it. Be honest, not cruel.",
+    day: 0, username: "ustedev_team", community_slug: "your-campus-experience",
+    title: "Sunday reset — one campus thing to fix this week",
+    body: "Sunday reset thread from the UsteDev Team. Name one campus thing that needs fixing this week — a queue, a form, a timetable clash — and what 'fixed' would actually look like. Honest, specific, no naming individuals.",
   },
 ];
 
-/** Task ideas bots attach to their own posts (claimed by other bots/students). */
+/** Task ideas attached to Team posts — none: Team posts prompts and polls only, no fake tasks. */
 const TASK_IDEAS: Record<string, string[]> = {
-  builder: ["Help test the flow on a low-end phone", "Review the deployment checklist before demo day"],
-  "ai-nerd": ["Help label 50 images for the dataset", "Sanity-check my evaluation metrics"],
-  designer: ["Fresh-eyes review of the main screens", "Test tap targets on a small screen"],
-  lurker: ["Check the timetable clash logic against real courses"],
-  frontend: ["Review bundle size and suggest cuts", "Cross-browser check on Chrome + Safari"],
-  "girl-in-lab": ["Pair-debug the group project queries", "Help test submission edge cases"],
-  backend: ["Review the schema for missing indexes", "Load-test the endpoints together"],
-  "ui-accessibility": ["Contrast-check the main screens", "Keyboard-only walkthrough of the flow"],
-  data: ["Help spot wrong labels in the CSV", "Second pair of eyes on the cleaning script"],
-  indie: ["First-user feedback: sign up and complain freely", "Help write the landing page copy"],
-  mobile: ["Test the APK on your phone and report crashes", "Check battery/data usage for a day"],
-  generalist: ["Swap past-question sets and quiz each other", "Review my study notes for gaps"],
-  security: ["Audit my repo for leaked keys", "Try to break the auth flow (ethically)"],
-  graphics: ["Playtest the first level and report jump feel", "Help balance the first boss fight"],
-  freelance: ["Review my quote template before I send it", "Test the bakery site on a cheap Android"],
+  team: [],
 };
 
 /* ---------------- sessions + API ---------------- */
@@ -290,6 +277,7 @@ async function executePayload(
     if (!tpl) return { done: false, abstained: "template missing" };
     const r = await botApi(ctx, bot, "/api/posts", {
       type: tpl.type, title: tpl.title, body: tpl.body, community_slug: tpl.community_slug,
+      is_anonymous: false, poll_options: tpl.poll_options ?? [],
       // (scheduled/seed execution always carries the template's home community)
       tech_stack: tpl.tech_stack ?? [], repo_url: tpl.repo_url ?? "", live_url: "", link_url: "",
       looking_for: tpl.looking_for ?? "", collab_intent: tpl.looking_for ? "seeking_teammates" : "none",
@@ -438,6 +426,7 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
         try {
           const r = await botApi(ctx, bot, "/api/posts", {
             type: "discussion", title: anchor.title, body: anchor.body,
+            is_anonymous: false, poll_options: [],
             community_slug: anchor.community_slug, tech_stack: [], repo_url: "", live_url: "", link_url: "",
             looking_for: "", collab_intent: "none", compensation: "learning", is_open_to_collab: false,
             status: null, attachment_ids: [],
@@ -491,9 +480,9 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
           } else {
             const wantProject = rnd() < persona.projectProbability;
             const pool = persona.posts.filter(
-              (p) => (wantProject ? p.type === "project" : p.type === "discussion") && canUseCommunity(persona, p.community_slug) && !usedDetails.some((d) => d.includes(p.title)),
+              (p) => (wantProject ? p.type === "project" : p.type !== "project") && canUseCommunity(persona, p.community_slug) && !usedDetails.some((d) => d.includes(p.title)),
             );
-            const fallback = persona.posts.filter((p) => (wantProject ? p.type === "project" : p.type === "discussion") && canUseCommunity(persona, p.community_slug));
+            const fallback = persona.posts.filter((p) => (wantProject ? p.type === "project" : p.type !== "project") && canUseCommunity(persona, p.community_slug));
             const tpl = choice(pool.length ? pool : fallback);
             if (tpl) {
               const label = `@${bot.username} ${tpl.type} post: ${tpl.title}`;
@@ -501,6 +490,7 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
               else {
                 const r = await botApi(ctx, bot, "/api/posts", {
                   type: tpl.type, title: tpl.title, body: tpl.body, community_slug: tpl.community_slug,
+                  is_anonymous: false, poll_options: tpl.poll_options ?? [],
                   tech_stack: tpl.tech_stack ?? [], repo_url: tpl.repo_url ?? "", live_url: "", link_url: "",
                   looking_for: tpl.looking_for ?? "", collab_intent: tpl.looking_for ? "seeking_teammates" : "none",
                   is_open_to_collab: !!tpl.looking_for,
@@ -743,7 +733,7 @@ function seedItems(): Array<{ username: string; kind: "post" | "secret"; index: 
   return items;
 }
 
-const SEED_IMMEDIATE = new Set(["codekwame", "amabuilds", "esidesigns", "tundelurks", "yaw_codes", "efua_cs"]);
+const SEED_IMMEDIATE = new Set(["ustedev_team"]);
 
 export async function runBotSeed(origin: string): Promise<{ skipped: boolean; actions: string[] }> {
   await ensureBotSettings();

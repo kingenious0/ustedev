@@ -32,6 +32,7 @@ const PATHS: Record<string, string[]> = {
   dots: [],
   shield: ["M8 2l5 2v4c0 3.2-2.2 5.4-5 6.5C5.2 13.4 3 11.2 3 8V4z", "M5.9 8.1l1.5 1.5 2.8-3"],
   eye: ["M2 8c1.8-2.6 3.8-4 6-4s4.2 1.4 6 4c-1.8 2.6-3.8 4-6 4S3.8 10.6 2 8Z", "M8 10a2 2 0 1 0 .001 0Z"],
+  barChart: ["M2.5 13.5h11", "M5 13.5V8.5", "M8 13.5V3.5", "M11 13.5v-6"],
 };
 
 export function Icon({ name, size = 16, className }: { name: keyof typeof PATHS; size?: number; className?: string }) {

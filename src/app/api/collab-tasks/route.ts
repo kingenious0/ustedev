@@ -4,6 +4,7 @@ import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { tables } from "@/server/appwrite";
 import { getPost, getCollabTask, listCollabTasks } from "@/server/repos";
 import { notify } from "@/server/services";
+import { isPostAuthor, resolvePostAuthorId } from "@/server/sealed";
 
 const MAX_TASKS_PER_POST = 3;
 
@@ -33,13 +34,13 @@ export async function POST(req: Request) {
       if (task.status !== "open") throw new HttpError(409, "That task is already claimed or done.");
       const post = await getPost(task.post_id ?? "");
       if (!post || post.is_removed) throw new HttpError(404, "That post doesn't exist.");
-      if (post.author_id === user.$id) throw new HttpError(400, "That's your own task — someone else gets to claim it.");
+      if (await isPostAuthor(user.$id, post)) throw new HttpError(400, "That's your own task — someone else gets to claim it.");
       const updated = await tables.collabTasks.update(task.$id, {
         status: "claimed",
         claimed_by: user.$id,
         claimed_by_username: user.username,
       } as never);
-      await notify(post.author_id, user.$id, "collab_request", "post", post.$id, task.title ?? "a task");
+      await notify(await resolvePostAuthorId(post), user.$id, "collab_request", "post", post.$id, task.title ?? "a task");
       return NextResponse.json({ task: updated });
     }
 
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
     if (titles.length === 0) throw new HttpError(400, "Give the task a title.");
     const post = await getPost(body.post_id);
     if (!post || post.is_removed) throw new HttpError(404, "That post doesn't exist.");
-    if (post.author_id !== user.$id) throw new HttpError(403, "Only the post author can add tasks.");
+    if (!(await isPostAuthor(user.$id, post))) throw new HttpError(403, "Only the post author can add tasks.");
     const existing = (await listCollabTasks(post.$id)).rows;
     if (existing.length + titles.length > MAX_TASKS_PER_POST) {
       throw new HttpError(400, `Up to ${MAX_TASKS_PER_POST} tasks per post.`);
@@ -75,7 +76,7 @@ export async function PATCH(req: Request) {
     if (!task) throw new HttpError(404, "That task doesn't exist.");
     const post = await getPost(task.post_id ?? "");
     if (!post) throw new HttpError(404, "That post doesn't exist.");
-    const isOwner = post.author_id === user.$id;
+    const isOwner = await isPostAuthor(user.$id, post);
     const isClaimant = task.claimed_by === user.$id;
 
     let data: Record<string, unknown> | null = null;
@@ -102,7 +103,7 @@ export async function DELETE(req: Request) {
     const task = await getCollabTask(task_id);
     if (!task) throw new HttpError(404, "That task doesn't exist.");
     const post = await getPost(task.post_id ?? "");
-    if (!post || post.author_id !== user.$id) throw new HttpError(403, "Only the post author can delete tasks.");
+    if (!post || !(await isPostAuthor(user.$id, post))) throw new HttpError(403, "Only the post author can delete tasks.");
     if (task.status !== "open") throw new HttpError(409, "Only open tasks can be deleted.");
     await tables.collabTasks.delete(task.$id);
     return NextResponse.json({ ok: true });

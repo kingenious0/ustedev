@@ -3,14 +3,35 @@ import { postSchema } from "@/lib/validation";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { tables } from "@/server/appwrite";
 import { after } from "next/server";
-import { resolveCommunityId, bumpPostCount, linkAttachments, adjustUserCounter, notifyMentions, notifyCommunityPost } from "@/server/services";
+import { resolveCommunityId, bumpPostCount, linkAttachments, adjustUserCounter, notifyMentions, notifyCommunityPost, notifyAnonPost, assertAccountRateLimit } from "@/server/services";
+import { aliasFor } from "@/server/aliases";
+import { selfHarmSupportFor } from "@/server/sealed";
 
 export async function POST(req: Request) {
   try {
     const user = await requireActiveUser();
     const body = postSchema.parse(await req.json());
-    if (body.type === "project" && !body.repo_url.trim()) {
+    await assertAccountRateLimit(user, "posts");
+
+    const rawType = body.type === "discussion" ? "post" : body.type;
+    const isProject = rawType === "project";
+    // Anonymous by default; projects are always named.
+    const isAnonymous = isProject ? false : body.is_anonymous !== false;
+
+    if (isProject && !body.repo_url.trim()) {
       throw new HttpError(400, "Repo URL is required for a project.");
+    }
+    if (rawType === "project" || rawType === "poll") {
+      if (!body.title.trim()) throw new HttpError(400, rawType === "poll" ? "A poll needs a question." : "A project needs a title.");
+    }
+    if ((rawType === "post" || rawType === "question") && !body.title.trim() && !body.body.trim()) {
+      throw new HttpError(400, "Write something first.");
+    }
+    if (rawType === "poll") {
+      const opts = body.poll_options.map((o) => o.trim()).filter(Boolean);
+      if (opts.length < 2 || opts.length > 4) throw new HttpError(400, "A poll needs 2 to 4 options.");
+      if (new Set(opts.map((o) => o.toLowerCase())).size !== opts.length) throw new HttpError(400, "Poll options must be different.");
+      body.poll_options = opts;
     }
     if (body.type === "project" && body.repo_url && !/^https?:\/\//i.test(body.repo_url)) {
       throw new HttpError(400, "Repo URL must start with http:// or https://");
@@ -23,9 +44,11 @@ export async function POST(req: Request) {
     }
     const communityId = await resolveCommunityId(body.community_slug);
     const post = await tables.posts.create({
-      author_id: user.$id,
-      community_id: communityId,
-      type: body.type as never,
+      ...(isAnonymous ? {} : { author_id: user.$id }),
+      community_id: communityId || undefined,
+      type: rawType as never,
+      is_anonymous: isAnonymous,
+      poll_options: rawType === "poll" ? body.poll_options : [],
       title: body.title,
       body: body.body,
       tech_stack: body.tech_stack,
@@ -38,18 +61,43 @@ export async function POST(req: Request) {
       is_open_to_collab: body.is_open_to_collab || body.collab_intent === "seeking_teammates",
       upvotes: 0,
       comment_count: 0,
-      status: body.type === "project" ? (body.status as never) : (null as never),
+      status: rawType === "project" ? (body.status as never) : (null as never),
       is_removed: false,
     } as never);
-    await linkAttachments(user, "post", post.$id, body.attachment_ids);
-    await bumpPostCount(user.$id);
-    if (body.type === "project" && body.status === "shipped") await adjustUserCounter(user.$id, "shipped_count", 1);
-    await notifyMentions(user, [body.title, body.body], "post", post.$id, body.body || body.title);
-    if (communityId) {
-      after(() => notifyCommunityPost(user, post.$id, communityId, body.title));
+
+    let alias = "";
+    if (isAnonymous) {
+      alias = await aliasFor(post.$id, user.$id);
+      await tables.sealedPostAuthors.create({
+        post_id: post.$id, author_id: user.$id, alias_name: alias,
+      } as never).catch(() => undefined);
     }
-    return NextResponse.json({ id: post.$id });
+
+    await linkAttachments(user, "post", post.$id, body.attachment_ids);
+    if (!isAnonymous) await bumpPostCount(user.$id);
+    if (rawType === "project" && body.status === "shipped") await adjustUserCounter(user.$id, "shipped_count", 1);
+    await notifyMentions(user, [body.title, body.body], "post", post.$id, body.body || body.title, { anonymous: isAnonymous });
+    if (communityId) {
+      after(() => notifyCommunityPost(user, post.$id, communityId, body.title || body.body.slice(0, 80), isAnonymous));
+    }
+    if (isAnonymous) {
+      const preview = `Anonymous ${alias} posted: ${(body.title || body.body).slice(0, 120)}`;
+      after(() => notifyAnonPost(user, post.$id, preview));
+    }
+
+    // Self-harm keyword support hook: supportive copy back to the author only + flagged for review (author never exposed).
+    const support = await selfHarmSupportFor(`${body.title}\n${body.body}`).catch(() => null);
+    if (support) {
+      await tables.reports.create({
+        reporter_id: user.$id, target_id: post.$id, target_type: "post" as never,
+        reason: "Other", note: "self-harm-review", status: "pending" as never, action: "", moderator_note: "", reviewed_by: "",
+      } as never).catch(() => undefined);
+    }
+
+    return NextResponse.json({ id: post.$id, ...(support ? { support } : {}) });
   } catch (e) {
+    const err = e as { type?: string; code?: number; message?: string; stack?: string };
+    console.error("[posts-create-debug]", err.type ?? "", err.code ?? "", String(err.message ?? e).slice(0, 300), err.stack ? String(err.stack).split("\n").slice(1, 4).join(" | ") : "");
     return errorResponse(e);
   }
 }

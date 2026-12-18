@@ -51,6 +51,7 @@ export async function getCommunitiesByIds(ids: string[]): Promise<Map<string, Co
 
 export interface PostListOptions {
   type?: string;
+  types?: string[];
   communityId?: string;
   status?: string;
   tech?: string;
@@ -68,6 +69,7 @@ export async function listPosts(opts: PostListOptions = {}) {
   return tables.posts.list({
     queries: (q: any) => {
       if (opts.type) queries.push(q.equal("type", opts.type));
+      if (opts.types?.length) queries.push(q.equal("type", opts.types));
       if (opts.communityId) queries.push(q.equal("community_id", opts.communityId));
       if (opts.status) queries.push(q.equal("status", opts.status));
       if (opts.tech) queries.push(q.contains("tech_stack", opts.tech));
@@ -133,6 +135,30 @@ export async function getVotesFor(voterId: string | null, targetType: string, ta
   });
   for (const v of res.rows) if (targetIds.includes(v.target_id)) map.set(v.target_id, v.value ?? 0);
   return map;
+}
+
+/** Poll option vote counts for one post (counts only — voter ids never leave the server). */
+export async function getPollCounts(postId: string): Promise<number[]> {
+  const res = await tables.votes.list({
+    queries: (q: any) => [q.equal("target_type", "post"), q.equal("target_id", postId), q.limit(5000)],
+  }).catch(() => ({ rows: [] as any[] }));
+  const counts: number[] = [];
+  for (const v of res.rows as any[]) {
+    const idx = Number(v.poll_option ?? -1);
+    if (Number.isInteger(idx) && idx >= 0) counts[idx] = (counts[idx] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Fetch posts by id (for sealed "Your posts" lists). Missing ids are skipped. */
+export async function getPostsByIds(ids: string[]): Promise<Posts[]> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const rows = await Promise.all(unique.map((id) => getPost(id)));
+  return rows.filter((r): r is Posts => !!r && !r.is_removed);
+}
+
+export async function getCommentById(id: string): Promise<Comments | null> {
+  return safeGet(() => tables.comments.get(id));
 }
 
 export async function findMembership(userId: string, communityId: string) {

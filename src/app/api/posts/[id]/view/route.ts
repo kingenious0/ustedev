@@ -28,7 +28,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         });
       }
     }
-    const counted = await countPostView(post.$id, viewerKey, post.author_id);
+    const counted = await countPostView(post.$id, viewerKey, post.author_id ?? "");
     return NextResponse.json({ counted });
   } catch (e) {
     return errorResponse(e);

@@ -14,14 +14,14 @@ const FILTERS: Record<string, { label: string; types: string[] }> = {
   mentions: { label: "Mentions", types: ["mention"] },
   replies: { label: "Replies", types: ["reply", "secret_reply"] },
   community: { label: "Community posts", types: ["community_post"] },
-  secrets: { label: "Secrets", types: ["secret_post"] },
+  secrets: { label: "Anonymous posts", types: ["secret_post"] },
 };
 
 const GROUPS: Array<{ key: string; label: string; types: string[] }> = [
   { key: "mentions", label: "Mentions", types: ["mention"] },
   { key: "replies", label: "Replies", types: ["reply", "secret_reply"] },
   { key: "community", label: "Community posts", types: ["community_post"] },
-  { key: "secrets", label: "Secrets", types: ["secret_post"] },
+  { key: "secrets", label: "Anonymous posts", types: ["secret_post"] },
   { key: "other", label: "Other", types: ["collab_request", "milestone", "follow", "admin_removed"] },
 ];
 
@@ -54,17 +54,19 @@ export default async function NotificationsPage({ searchParams }: { searchParams
 
   const textFor = (n: (typeof rows)[number]): { lead: string; rest: string; href: string } => {
     const actor = n.actor_id ? actors.get(n.actor_id) : null;
-    const who = actor ? `@${actor.username}` : "Someone";
+    // Anonymous-origin notifications carry the alias inside the preview ("Anonymous Kenkey replied: …").
+    const aliasMatch = !actor && n.preview?.startsWith("Anonymous ") ? n.preview.match(/^(Anonymous [^:]+): ([\s\S]*)$/) : null;
+    const who = actor ? `@${actor.username}` : aliasMatch?.[1] ?? "Someone";
     switch (n.type) {
-      case "reply": return { lead: who, rest: ` replied: “${n.preview}”`, href: hrefFor(n, `/post/${n.target_id}`) };
-      case "secret_reply": return { lead: "Someone", rest: " replied to your secret", href: hrefFor(n, `/secrets/${n.target_id}`) };
-      case "mention": return { lead: who, rest: ` mentioned you: “${n.preview}”`, href: hrefFor(n, n.target_type === "secret" ? `/secrets/${n.target_id}` : n.target_type === "comment" ? `/post/${n.target_id}` : `/post/${n.target_id}`) };
+      case "reply": return { lead: who, rest: aliasMatch ? `: “${aliasMatch[2]}”` : ` replied: “${n.preview}”`, href: hrefFor(n, `/post/${n.target_id}`) };
+      case "secret_reply": return { lead: who, rest: aliasMatch ? `: “${aliasMatch[2]}”` : " replied to your post", href: hrefFor(n, `/post/${n.target_id}`) };
+      case "mention": return { lead: who, rest: aliasMatch ? `: “${aliasMatch[2]}”` : ` mentioned you: “${n.preview}”`, href: hrefFor(n, `/post/${n.target_id}`) };
       case "collab_request": return { lead: who, rest: ` wants to help with “${n.preview}”`, href: `/post/${n.target_id}` };
       case "follow": return { lead: who, rest: " followed you", href: actor ? `/u/${actor.username}` : "/" };
       case "milestone": return { lead: "Milestone", rest: `: ${n.preview}`, href: `/post/${n.target_id}` };
       case "community_post": return { lead: "New post", rest: ` in ${n.preview || "a community"}`, href: n.target_id ? `/post/${n.target_id}` : "/" };
-      case "secret_post": return { lead: "New secret", rest: ": someone posted a new secret", href: "/secrets" };
-      case "admin_removed": return { lead: "Moderation", rest: `: ${n.preview}`, href: hrefFor(n, n.target_type === "secret" ? `/secrets/${n.target_id}` : `/post/${n.target_id}`) };
+      case "secret_post": return { lead: aliasMatch?.[1] ?? "Anonymous", rest: aliasMatch ? `: “${aliasMatch[2]}”` : ": someone posted anonymously", href: n.target_id ? `/post/${n.target_id}` : "/?filter=posts" };
+      case "admin_removed": return { lead: "Moderation", rest: `: ${n.preview}`, href: hrefFor(n, `/post/${n.target_id}`) };
       default: return { lead: who, rest: "", href: "/" };
     }
   };
@@ -78,7 +80,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <div className="flex items-end justify-between gap-4 flex-wrap mb-[18px]">
         <div>
           <h1 className="text-page-title text-tx-strong">Notifications</h1>
-          <p className="text-[14.5px] text-tx-body mt-1">Mentions, replies, community posts and secrets.</p>
+          <p className="text-[14.5px] text-tx-body mt-1">Mentions, replies, community posts and anonymous posts.</p>
         </div>
         <MarkAllReadButton />
       </div>
@@ -91,7 +93,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
 
       {rows.length === 0 ? (
         <Card className="overflow-hidden">
-          <EmptyState title="Nothing here yet." body="Replies, mentions, community posts and secret alerts will land here." />
+          <EmptyState title="Nothing here yet." body="Replies, mentions, community posts and anonymous-post alerts will land here." />
         </Card>
       ) : (
         <div className="flex flex-col gap-4">

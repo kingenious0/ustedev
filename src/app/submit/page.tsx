@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import { listCommunities, getPost, getCommunityById } from "@/server/repos";
 import { SubmitForm, type SubmitInitial } from "@/components/SubmitForm";
+import { isPostAuthor } from "@/server/sealed";
 import { Card } from "@/components/ui";
 import { RailSlot } from "@/components/RailSlot";
 
@@ -18,16 +19,16 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
 
   let editingId: string | undefined;
   let initial: SubmitInitial | undefined;
-  let initialTab: "text" | "link" | "project" | "secret" =
-    sp.type === "secret" ? "secret" : sp.type === "project" ? "project" : sp.type === "link" ? "link" : "text";
+  let initialTab: "post" | "poll" | "question" | "project" =
+    sp.type === "project" ? "project" : sp.type === "poll" ? "poll" : sp.type === "question" ? "question" : "post";
 
   if (sp.edit) {
     const post = await getPost(sp.edit);
     if (!post || post.is_removed) redirect("/");
-    if (post.author_id !== viewer.$id) redirect(`/post/${post.$id}`);
+    if (!(await isPostAuthor(viewer.$id, post))) redirect(`/post/${post.$id}`);
     const community = post.community_id ? await getCommunityById(post.community_id) : null;
     editingId = post.$id;
-    initialTab = post.type === "project" ? "project" : post.link_url ? "link" : "text";
+    initialTab = post.type === "project" ? "project" : post.type === "poll" ? "poll" : post.type === "question" ? "question" : "post";
     initial = {
       title: post.title,
       body: post.body ?? "",
@@ -54,6 +55,7 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
         initialTitle={sp.title ?? ""}
         editingId={editingId}
         initial={initial}
+        username={viewer.username}
       />
       <RailSlot>
         <Card className="p-4">
@@ -65,7 +67,7 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Before you post</h2>
           <p className="text-[14px] leading-[21px] text-tx-body">
-            Search first. Keep it kind. Secrets go in the <Link href="/secrets" className="text-accent hover:brightness-110">Secrets tab</Link>, not here.
+            Search first. Keep it kind. Your name is never shown to other students unless you choose “Post as me”. Read the <Link href="/rules" className="text-accent hover:brightness-110">community rules</Link>.
           </p>
         </Card>
       </RailSlot>

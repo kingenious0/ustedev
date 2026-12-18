@@ -2,6 +2,7 @@ import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { ENDPOINT, PROJECT_ID } from "./appwrite";
 import { getUserById, findActiveBan, getUserByUsername, getUserByStudentId } from "./repos";
+import { getUserRisk, isRiskBanned } from "./sealed";
 import type { Users } from "./generated/appwrite/types";
 
 export const SESSION_COOKIE = "ustedev_session";
@@ -127,6 +128,8 @@ export async function requireActiveUser(): Promise<Users> {
   const user = await requireUser();
   const ban = await findActiveBan(user.$id);
   if (ban) throw new HttpError(403, "This account is banned.");
+  const risk = await getUserRisk(user.$id).catch(() => ({ strikes: 0, banned_until: "" }));
+  if (isRiskBanned(risk)) throw new HttpError(403, "This account is temporarily banned for repeated rule breaks.");
   return user;
 }
 export async function requireAdmin(): Promise<Users> {

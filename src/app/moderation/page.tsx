@@ -1,40 +1,37 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { listReportsByStatus, listActiveBans, getPost, getSecret, getComment, getUserById, getUsersByIds, getBotSettings, getWelcomeAnnouncement } from "@/server/repos";
-import { ModerationClient, type ReportView, type BanView } from "@/components/ModerationClient";
+import { listReportsByStatus, listActiveBans, getPost, getSecret, getComment, getBotSettings, getWelcomeAnnouncement } from "@/server/repos";
+import { ModerationClient, type ReportView, type BanView, type QueueTargetView } from "@/components/ModerationClient";
+import { AliasNamesAdmin } from "@/components/AliasNamesAdmin";
+import { tables } from "@/server/appwrite";
+import { Query } from "node-appwrite";
 
 export const dynamic = "force-dynamic";
 
+async function targetContent(targetType: string, targetId: string): Promise<{ title: string; body: string }> {
+  if (targetType === "comment") {
+    const c = await getComment(targetId).catch(() => null);
+    return { title: "", body: c?.body ?? "" };
+  }
+  const p = await getPost(targetId).catch(() => null);
+  if (p) return { title: p.title?.trim() ? p.title : (p.body ?? "").slice(0, 80), body: p.body ?? "" };
+  const s = await getSecret(targetId).catch(() => null);
+  return { title: "", body: s?.body ?? "" };
+}
+
+/** Resolved-log rows: content + reason + outcome only. Authors/reporters are never included. */
 async function toViews(reports: Awaited<ReturnType<typeof listReportsByStatus>>["rows"]): Promise<ReportView[]> {
   const out: ReportView[] = [];
   for (const r of reports) {
-    let targetBody = "";
-    let targetTitle = "";
-    let authorId = "";
-    if (r.target_type === "post") {
-      const p = await getPost(r.target_id);
-      targetBody = p?.body ?? "";
-      targetTitle = p?.title ?? "";
-      authorId = p?.author_id ?? "";
-    } else if (r.target_type === "secret") {
-      const s = await getSecret(r.target_id);
-      targetBody = s?.body ?? "";
-      authorId = s?.author_id ?? "";
-    } else {
-      const c = await getComment(r.target_id);
-      targetBody = c?.body ?? "";
-      authorId = c?.author_id ?? "";
-    }
-    const [author, reporter] = await Promise.all([getUserById(authorId), getUserById(r.reporter_id)]);
+    const { title, body } = await targetContent(r.target_type, r.target_id);
     out.push({
       id: r.$id,
       reason: r.reason,
       note: r.note ?? "",
       targetType: r.target_type,
-      targetBody,
-      targetTitle,
-      authorUsername: author?.username ?? "unknown",
-      reporterUsername: reporter?.username ?? "unknown",
+      targetBody: body,
+      targetTitle: title,
       createdAt: r.$createdAt,
       status: String(r.status ?? "pending"),
       action: r.action ?? "",
@@ -44,6 +41,27 @@ async function toViews(reports: Awaited<ReturnType<typeof listReportsByStatus>>[
   return out;
 }
 
+/** Pending queue grouped by target: content, reasons, distinct-reporter count. No author, ever. */
+async function toQueue(reports: Awaited<ReturnType<typeof listReportsByStatus>>["rows"]): Promise<QueueTargetView[]> {
+  const groups = new Map<string, QueueTargetView & { reasonsSet: Set<string> }>();
+  for (const r of reports) {
+    const key = `${r.target_type}:${r.target_id}`;
+    let g = groups.get(key);
+    if (!g) {
+      const { title, body } = await targetContent(r.target_type, r.target_id);
+      g = {
+        targetType: r.target_type, targetId: r.target_id, targetTitle: title, targetBody: body,
+        reportCount: 0, reasons: [], createdAt: r.$createdAt, reasonsSet: new Set<string>(),
+      };
+      groups.set(key, g);
+    }
+    g.reportCount += 1;
+    g.reasonsSet.add(r.reason);
+    if (r.$createdAt < g.createdAt) g.createdAt = r.$createdAt;
+  }
+  return [...groups.values()].map(({ reasonsSet, ...g }) => ({ ...g, reasons: [...reasonsSet] }));
+}
+
 export const metadata = { title: "Moderation" };
 
 export default async function ModerationPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -51,39 +69,31 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
   const viewer = await getCurrentUser();
   if (!viewer || viewer.role !== "admin") notFound();
 
-  const [pendingRes, resolvedRes, dismissedRes, bansRes, botSettings, welcomeRes] = await Promise.all([
+  const [pendingRes, resolvedRes, dismissedRes, bansRes, botSettings, welcomeRes, aliasRes] = await Promise.all([
     listReportsByStatus("pending"),
     listReportsByStatus("resolved"),
     listReportsByStatus("dismissed"),
     listActiveBans(),
     getBotSettings(),
     getWelcomeAnnouncement().catch(() => null),
+    tables.aliasNames.list({ queries: (q: any) => [Query.orderAsc("name"), Query.limit(500)] }).catch(() => ({ rows: [] as any[] })),
   ]);
-  const [pending, resolved, dismissed, banned] = await Promise.all([
-    toViews(pendingRes.rows),
-    toViews(resolvedRes.rows),
-    toViews(dismissedRes.rows),
-    (async (): Promise<BanView[]> => {
-      const users = await getUsersByIds([
-        ...bansRes.rows.map((b) => b.user_id),
-        ...bansRes.rows.map((b) => b.banned_by),
-      ]);
-      return bansRes.rows.map((b) => ({
-        id: b.$id,
-        username: users.get(b.user_id)?.username ?? "unknown",
-        reason: b.reason ?? "",
-        bannedBy: users.get(b.banned_by)?.username ?? "unknown",
-        createdAt: b.$createdAt,
-      }));
-    })(),
+  const aliasNames = (aliasRes.rows as any[]).map((r) => ({ name: String(r.name), isActive: !!r.is_active }));
+  const [pending, resolved, banned] = await Promise.all([
+    toQueue(pendingRes.rows),
+    toViews([...resolvedRes.rows, ...dismissedRes.rows]),
+    Promise.resolve<BanView[]>(
+      bansRes.rows.map((b) => ({ id: b.$id, reason: b.reason ?? "", createdAt: b.$createdAt })),
+    ),
   ]);
 
   return (
     <div>
       <h1 className="text-page-title text-tx-strong">Moderation</h1>
-      <p className="text-[14.5px] text-tx-body mt-1">Authors on secrets are visible here, and only here.</p>
+      <p className="text-[14.5px] text-tx-body mt-1">Reports only — authors are never shown here.</p>
       <div className="mt-lg">
-        <ModerationClient pending={pending} resolved={[...resolved, ...dismissed]} banned={banned} botsPaused={!!botSettings?.paused} welcome={welcomeRes ? { title: welcomeRes.title ?? "", body: welcomeRes.body ?? "", isActive: !!welcomeRes.is_active } : null} />
+        <AliasNamesAdmin initial={aliasNames} />
+        <ModerationClient pending={pending} resolved={resolved} banned={banned} botsPaused={!!botSettings?.paused} welcome={welcomeRes ? { title: welcomeRes.title ?? "", body: welcomeRes.body ?? "", isActive: !!welcomeRes.is_active } : null} />
       </div>
     </div>
   );

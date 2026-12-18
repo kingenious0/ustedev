@@ -10,6 +10,7 @@ import { ViewableImage } from "./ImageViewer";
 import { RowMenu } from "./RowActions";
 import { Hideable } from "./Hideable";
 import { MentionText } from "./MentionText";
+import { PollVote } from "./PollVote";
 import { ReadMoreBody } from "./ReadMoreBody";
 import { TrackedRepoLink } from "./TrackedRepoLink";
 
@@ -40,6 +41,7 @@ function ActionRow({
   commentsLabel,
   attachmentsCount,
   allowDownvote = true,
+  hideVote = false,
 }: {
   targetType: "post" | "secret";
   targetId: string;
@@ -50,10 +52,11 @@ function ActionRow({
   commentsLabel: string;
   attachmentsCount: number;
   allowDownvote?: boolean;
+  hideVote?: boolean;
 }) {
   return (
     <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-      <VotePill targetType={targetType} targetId={targetId} score={score} vote={vote} layout="horizontal" allowDownvote={allowDownvote} />
+      {!hideVote && <VotePill targetType={targetType} targetId={targetId} score={score} vote={vote} layout="horizontal" allowDownvote={allowDownvote} />}
       <Link
         href={targetHref}
         className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-btn text-[13px] text-tx-meta hover:text-tx-primary hover:bg-raised transition-colors duration-state"
@@ -98,6 +101,12 @@ export interface RowProps {
   canModerateCommunity?: boolean;
   /** Viewer may pin/unpin this post. */
   canPin?: boolean;
+  /** Poll vote counts per option (counts only). */
+  pollCounts?: number[] | null;
+  /** Viewer's own poll choice, server-resolved. */
+  myPollOption?: number | null;
+  /** Server-resolved ownership (sealed-aware for anonymous posts). */
+  isOwnPost?: boolean;
 }
 
 function needsLine(post: Posts) {
@@ -113,7 +122,7 @@ function BadgeRow({ post }: { post: Posts }) {
   return (
     <div className="feed-compact-hide flex items-center gap-1.5 mt-2.5 flex-wrap">
       {post.is_pinned && <Badge variant="collab">Pinned</Badge>}
-      {post.type === "project" ? statusBadge(post) : <Badge variant="info">discussion</Badge>}
+      {post.type === "project" ? statusBadge(post) : post.type === "poll" ? <Badge variant="info">poll</Badge> : post.type === "question" ? <Badge variant="info">question</Badge> : <Badge variant="info">post</Badge>}
       {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
       {post.compensation === "paid" && <Badge variant="shipped">Paid gig</Badge>}
       {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}
@@ -129,21 +138,32 @@ function BadgeRow({ post }: { post: Posts }) {
   );
 }
 
-function PostMeta({ post, author, community, isLoggedIn, viewerId, saved, viewerIsAdmin, canModerateCommunity, canPin }: RowProps) {
-  const isAuthor = !!viewerId && viewerId === post.author_id;
+function PostMeta({ post, author, community, isLoggedIn, saved, viewerIsAdmin, canModerateCommunity, canPin, isOwnPost }: RowProps) {
+  // Ownership for anonymous rows is only ever the server-resolved sealed flag; named rows use author_id equality.
+  const isAuthor = !!isOwnPost;
+  const anonymous = !!post.is_anonymous && post.type !== "project";
   return (
     <div className="flex items-center gap-2 flex-wrap text-[13px] text-tx-meta min-w-0">
       {community && <CommunityMark community={community} />}
       {community && (
         <Link href={`/c/${community.slug}`} className="font-medium text-tx-primary hover:text-accent transition-colors duration-state shrink-0">c/{community.slug}</Link>
       )}
-      {community && author && <span aria-hidden="true" className="shrink-0">·</span>}
-      {author && (
-        <Link href={`/u/${author.username}`} className="hover:text-accent transition-colors duration-state truncate">@{author.username}</Link>
-      )}
-      {author && <RoleBadge isFounder={author.is_founder} isAdmin={author.role === "admin"} />}
-      {author?.is_usted_verified && <VerifiedBadge />}
-      {author && <FlairLabel level={author.flair_level} dept={author.flair_dept} />}
+      {community && (author || anonymous) && <span aria-hidden="true" className="shrink-0">·</span>}
+      {anonymous ? (
+        <>
+          <span aria-hidden="true" className="w-5 h-5 rounded-full grid place-items-center border shrink-0" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>
+            <Icon name="ghost" size={12} />
+          </span>
+          <span className="font-medium text-tx-primary shrink-0">Anonymous</span>
+        </>
+      ) : author ? (
+        <>
+          <Link href={`/u/${author.username}`} className="hover:text-accent transition-colors duration-state truncate">@{author.username}</Link>
+          <RoleBadge isFounder={author.is_founder} isAdmin={author.role === "admin"} />
+          {author.is_usted_verified && <VerifiedBadge />}
+          <FlairLabel level={author.flair_level} dept={author.flair_dept} />
+        </>
+      ) : null}
       <span aria-hidden="true" className="shrink-0">·</span>
       <span className="shrink-0">{timeAgo(post.$createdAt)}</span>
       <span className="ml-auto shrink-0 -mr-1">
@@ -168,19 +188,31 @@ function PostMeta({ post, author, community, isLoggedIn, viewerId, saved, viewer
 export function PostRow(props: RowProps) {
   const { post, attachments = [] } = props;
   const isProject = post.type === "project";
+  const isPoll = post.type === "poll";
   return (
     <Hideable hideKey={`post:${post.$id}`}>
       <article className="px-[18px] pt-4 pb-2.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">
         <PostMeta {...props} />
         <div className="flex gap-3 mt-1.5">
           <div className="flex-1 min-w-0">
-            <Link href={`/post/${post.$id}`} className="block text-post-title text-tx-strong hover:text-accent transition-colors duration-state line-clamp-2">
-              {post.title}
-            </Link>
+            {!isBlankValue(post.title) && (
+              <Link href={`/post/${post.$id}`} className="block text-post-title text-tx-strong hover:text-accent transition-colors duration-state line-clamp-2">
+                {post.title}
+              </Link>
+            )}
             {post.body && !isBlankValue(post.body) && (
               <ReadMoreBody href={`/post/${post.$id}`} wrapperClassName="feed-compact-hide" className="line-clamp-3 text-[14.5px] leading-[21px] text-tx-body mt-1">
                 <MentionText text={post.body} />
               </ReadMoreBody>
+            )}
+            {isPoll && (post.poll_options?.length ?? 0) > 0 && (
+              <PollVote
+                postId={post.$id}
+                options={post.poll_options ?? []}
+                initialCounts={props.pollCounts ?? []}
+                initialMine={props.myPollOption ?? null}
+                isLoggedIn={!!props.isLoggedIn}
+              />
             )}
           </div>
           {isProject && (
@@ -200,6 +232,7 @@ export function PostRow(props: RowProps) {
           commentsCount={post.comment_count ?? 0}
           commentsLabel="comments"
           attachmentsCount={attachments.length}
+          hideVote={isPoll}
         />
       </article>
     </Hideable>
@@ -219,11 +252,11 @@ export interface SecretRowProps {
   saved?: boolean;
   isLoggedIn?: boolean;
   viewerId?: string | null;
-  /** Only set server-side when the viewer is the secret's author (or an admin) — everyone else sees "anonymous". */
-  authorUsername?: string | null;
   viewerIsAdmin?: boolean;
   /** Detail pages: render the body in full (no clamp, no Read more). */
   full?: boolean;
+  /** Server-resolved: viewer authored this anonymous post (sealed link). Enables the author menu. */
+  isOwnSecret?: boolean;
 }
 
 export function SecretRow({
@@ -233,12 +266,12 @@ export function SecretRow({
   showRepliesLink = true,
   saved = false,
   isLoggedIn = false,
-  viewerId = null,
-  authorUsername = null,
   viewerIsAdmin = false,
   full = false,
+  isOwnSecret = false,
 }: SecretRowProps) {
-  const isAuthor = !!viewerId && viewerId === secret.author_id;
+  // Anonymous rows carry no author_id at all; ownership comes from the sealed link (server-resolved flag).
+  const isAuthor = isOwnSecret;
   return (
     <Hideable hideKey={`secret:${secret.$id}`}>
       <article className="px-[18px] pt-4 pb-2.5 border-b border-line last:border-0 hover:bg-row-hover transition-colors duration-state">
@@ -247,13 +280,7 @@ export function SecretRow({
             <Icon name="ghost" size={12} />
           </span>
           <span>anonymous</span>
-          {authorUsername && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-tx-primary font-medium">@{authorUsername}</span>
-              {isAuthor && <span>· you</span>}
-            </>
-          )}
+          {isAuthor && <span>· you</span>}
           <span aria-hidden="true">·</span>
           <span>{timeAgo(secret.$createdAt)}</span>
           <span className="ml-auto shrink-0 -mr-1">
@@ -265,6 +292,7 @@ export function SecretRow({
               isLoggedIn={!!isLoggedIn}
               initialSaved={!!saved}
               isAdminViewer={!!viewerIsAdmin}
+              canEdit={isAuthor}
               initialBody={secret.body}
             />
           </span>

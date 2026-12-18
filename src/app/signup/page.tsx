@@ -123,7 +123,9 @@ export default function SignupPage() {
         Already have an account?{" "}
         <Link href="/login" className="text-accent font-medium hover:brightness-110">Sign in</Link>
       </p>
-      <p className={authHelperCls + " mt-4"}>By signing up you agree to the moderation policy. Secrets are anonymous to other users, not to admins.</p>
+      <p className={authHelperCls + " mt-4"}>
+        By signing up you agree to the <Link href="/rules" className="text-accent hover:brightness-110">community rules</Link>. Your name is never shown to other students unless you choose it — see <Link href="/privacy" className="text-accent hover:brightness-110">how privacy works</Link>.
+      </p>
       <p className={authHelperCls + " mt-1.5"}>
         Independent community by USTED students. Founded by Kingenious with fellow devs. Not affiliated with USTED.
       </p>

@@ -206,38 +206,41 @@ export default async function FounderAnalyticsPage() {
   const projectRows = projectsAll.rows as Posts[];
   const sums = new Map<string, { upvotes: number; shipped: number }>();
   for (const p of projectRows) {
-    const cur = sums.get(p.author_id) ?? { upvotes: 0, shipped: 0 };
+    const cur = sums.get(p.author_id ?? "") ?? { upvotes: 0, shipped: 0 };
     cur.upvotes += p.upvotes ?? 0;
     if (p.status === "shipped") cur.shipped += 1;
-    sums.set(p.author_id, cur);
+    sums.set(p.author_id ?? "", cur);
   }
   const topBuilderIds = [...sums.entries()].sort((a, b) => b[1].upvotes - a[1].upvotes).slice(0, 5);
   const builderUsers = await getUsersByIds(topBuilderIds.map(([id]) => id));
 
-  // Recent activity: merge latest posts, secrets, comments
+  // Recent activity: anonymous content is shown by ALIAS ONLY (never an author), named projects by username.
   type Activity =
     | { kind: "post"; at: string; post: Posts }
-    | { kind: "secret"; at: string; secret: Secrets }
     | { kind: "comment"; at: string; comment: Comments };
   const activity: Activity[] = [
     ...(posts30.rows as Posts[]).map((p): Activity => ({ kind: "post", at: p.$createdAt, post: p })),
-    ...(secrets30.rows as Secrets[]).map((s): Activity => ({ kind: "secret", at: s.$createdAt, secret: s })),
     ...(comments14.rows as Comments[]).map((c): Activity => ({ kind: "comment", at: c.$createdAt, comment: c })),
   ]
-    .filter((a) => (a.kind === "post" ? !a.post.is_removed : a.kind === "secret" ? !a.secret.is_removed : !a.comment.is_removed))
+    .filter((a) => (a.kind === "post" ? !a.post.is_removed : !a.comment.is_removed))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 5);
-  const activityAuthors = await getUsersByIds(activity.map((a) => (a.kind === "post" ? a.post.author_id : a.kind === "secret" ? a.secret.author_id : a.comment.author_id ?? "")));
+  const activityAuthors = await getUsersByIds(
+    activity.flatMap((a) => (a.kind === "post" ? (a.post.is_anonymous ? [] : [a.post.author_id ?? ""]) : a.comment.is_anonymous ? [] : [a.comment.author_id ?? ""])),
+  );
 
   const activityText = (a: Activity): { lead: string; rest: string; href: string } => {
-    if (a.kind === "secret") return { lead: "Someone", rest: "posted a secret", href: `/secrets/${a.secret.$id}` };
-    const authorId = a.kind === "post" ? a.post.author_id : a.comment.author_id ?? "";
-    const name = activityAuthors.get(authorId)?.username ?? "someone";
     if (a.kind === "post") {
-      const what = a.post.type === "project" ? "posted a project" : "started a discussion";
+      if (a.post.is_anonymous) return { lead: "Anonymous post", rest: `: “${(a.post.title?.trim() ? a.post.title : a.post.body ?? "").slice(0, 70)}”`, href: `/post/${a.post.$id}` };
+      const name = activityAuthors.get(a.post.author_id ?? "")?.username ?? "someone";
+      const what = a.post.type === "project" ? "posted a project" : "posted";
       return { lead: `@${name}`, rest: ` ${what}: “${a.post.title}”`, href: `/post/${a.post.$id}` };
     }
-    return { lead: `@${name}`, rest: ` commented: “${a.comment.body.slice(0, 70)}${a.comment.body.length > 70 ? "…" : ""}”`, href: a.comment.target_type === "secret" ? `/secrets/${a.comment.target_id}` : `/post/${a.comment.target_id}#comments` };
+    if (a.comment.is_anonymous) {
+      return { lead: a.comment.alias_name || "Anonymous", rest: ` commented: “${a.comment.body.slice(0, 70)}${a.comment.body.length > 70 ? "…" : ""}”`, href: `/post/${a.comment.target_id}#comments` };
+    }
+    const name = activityAuthors.get(a.comment.author_id ?? "")?.username ?? "someone";
+    return { lead: `@${name}`, rest: ` commented: “${a.comment.body.slice(0, 70)}${a.comment.body.length > 70 ? "…" : ""}”`, href: `/post/${a.comment.target_id}#comments` };
   };
 
   return (
@@ -298,10 +301,10 @@ export default async function FounderAnalyticsPage() {
             {activity.length === 0 && <p className="px-5 py-6 text-[13.5px] text-tx-meta">Nothing yet.</p>}
             {activity.map((a, i) => {
               const t = activityText(a);
-              const author = a.kind === "comment" && a.comment.author_id ? activityAuthors.get(a.comment.author_id) : a.kind === "post" ? activityAuthors.get(a.post.author_id) : undefined;
+              const author = a.kind === "comment" && !a.comment.is_anonymous && a.comment.author_id ? activityAuthors.get(a.comment.author_id) : a.kind === "post" && !a.post.is_anonymous ? activityAuthors.get(a.post.author_id ?? "") : undefined;
               return (
                 <Link key={i} href={t.href} className="flex items-start gap-3 px-5 py-3 hover:bg-row-hover transition-colors duration-state min-h-[56px]">
-                  {a.kind === "secret" ? (
+                  {((a.kind === "post" && a.post.is_anonymous) || (a.kind === "comment" && a.comment.is_anonymous)) ? (
                     <span aria-hidden="true" className="w-8 h-8 rounded-full grid place-items-center border shrink-0 mt-0.5" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>
                       <Icon name="ghost" size={15} />
                     </span>

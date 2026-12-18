@@ -4,10 +4,11 @@ import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { getPost, getCommunityBySlug } from "@/server/repos";
 import { tables } from "@/server/appwrite";
 import { adjustUserCounter, notifyMentions } from "@/server/services";
+import { isPostAuthor } from "@/server/sealed";
 import { findMentions } from "@/lib/mentions";
 
 const patchSchema = z.object({
-  title: z.string().trim().min(1).max(256),
+  title: z.string().trim().max(256).default(""),
   body: z.string().trim().max(10000).default(""),
   community_slug: z.string().trim().max(64).default(""),
   tech_stack: z.array(z.string().trim().min(1).max(64)).max(12).default([]),
@@ -24,7 +25,8 @@ const patchSchema = z.object({
 async function loadOwnedPost(reqUserId: string, isAdmin: boolean, id: string) {
   const post = await getPost(id);
   if (!post || post.is_removed) throw new HttpError(404, "That post doesn't exist.");
-  if (post.author_id !== reqUserId && !isAdmin) throw new HttpError(403, "That's not your post.");
+  // Anonymous posts have no author_id on the row — ownership lives in the sealed link.
+  if (!isAdmin && !(await isPostAuthor(reqUserId, post))) throw new HttpError(403, "That's not your post.");
   return post;
 }
 
@@ -34,7 +36,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const post = await loadOwnedPost(user.$id, user.role === "admin", id);
     await tables.posts.update(post.$id, { is_removed: true } as never);
-    if (post.type === "project" && post.status === "shipped") await adjustUserCounter(post.author_id, "shipped_count", -1);
+    if (post.type === "project" && post.status === "shipped" && post.author_id) await adjustUserCounter(post.author_id, "shipped_count", -1);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);
@@ -48,6 +50,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const post = await loadOwnedPost(user.$id, false, id);
     const body = patchSchema.parse(await req.json());
     if (post.type === "project" && !body.repo_url.trim()) throw new HttpError(400, "Repo URL is required for a project.");
+    if (post.type === "project" && !body.title.trim()) throw new HttpError(400, "A project needs a title.");
     let communityId = post.community_id ?? "";
     const slug = body.community_slug.trim().replace(/^c\//, "").toLowerCase();
     if (slug) {
@@ -76,12 +79,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (post.type === "project") {
       const wasShipped = post.status === "shipped" ? 1 : 0;
       const isShipped = body.status === "shipped" ? 1 : 0;
-      if (isShipped !== wasShipped) await adjustUserCounter(post.author_id, "shipped_count", isShipped - wasShipped);
+      if (isShipped !== wasShipped && post.author_id) await adjustUserCounter(post.author_id, "shipped_count", isShipped - wasShipped);
     }
     const oldMentions = new Set(findMentions(`${post.title} ${post.body ?? ""}`));
     const addedMentions = findMentions(`${body.title} ${body.body}`).filter((n) => !oldMentions.has(n));
     if (addedMentions.length > 0) {
-      await notifyMentions(user, [body.title, body.body], "post", post.$id, body.body || body.title, { onlyUsernames: addedMentions });
+      await notifyMentions(user, [body.title, body.body], "post", post.$id, body.body || body.title, { onlyUsernames: addedMentions, anonymous: !!post.is_anonymous });
     }
     return NextResponse.json({ ok: true, id: post.$id });
   } catch (e) {

@@ -41,6 +41,14 @@ export const tables = {
   botSchedule: db.use("bot_schedule"),
   collabTasks: db.use("collab_tasks"),
   announcements: db.use("announcements"),
+  // Anonymity upgrade (server-only: never query from client components/pages props)
+  sealedPostAuthors: db.use("sealed_post_authors"),
+  sealedCommentAuthors: db.use("sealed_comment_authors"),
+  sealedThreadAliases: db.use("sealed_thread_aliases"),
+  aliasNames: db.use("alias_names"),
+  userRisk: db.use("user_risk"),
+  unsealAuditLog: db.use("unseal_audit_log"),
+  appConfig: db.use("app_config"),
 };
 export const ATTACHMENTS_BUCKET = "attachments";
 export { ENDPOINT, PROJECT_ID };

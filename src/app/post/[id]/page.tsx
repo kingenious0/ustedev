@@ -1,14 +1,18 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor, getSavesFor, listCollabTasks, findMembership } from "@/server/repos";
+import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor, getSavesFor, listCollabTasks, findMembership, getPollCounts, findVote } from "@/server/repos";
+import { getSealedPostAuthor, getSealedCommentAuthorsFor, isPostAuthor } from "@/server/sealed";
+import { aliasColorIndex } from "@/server/aliases";
 import { CollabTasks } from "@/components/CollabTasks";
 import { timeAgo, isBlankValue } from "@/lib/format";
 import { Avatar } from "@/components/Avatar";
 import { VotePill } from "@/components/VotePill";
 import { RowMenu } from "@/components/RowActions";
 import { ShareButton } from "@/components/ShareButton";
-import { CommentThread, CommentForm } from "@/components/Comments";
+import { CommentThread, CommentForm, AliasAvatar } from "@/components/Comments";
+import { PollVote } from "@/components/PollVote";
 import { buildCommentTree } from "@/server/comments";
 import { Badge, Card, Tag, VerifiedBadge, FlairLabel } from "@/components/ui";
 import { AttachmentList } from "@/components/AttachmentList";
@@ -26,7 +30,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const post = await getPost(id).catch(() => null);
-  return { title: post?.title ?? "Post" };
+  // Anonymous posts share no body text and no author in OG tags; named posts keep a title/snippet.
+  if (post?.is_anonymous && post.type !== "project") {
+    return { title: "Anonymous post", description: "Posted anonymously in the USTED campus feed.", openGraph: { title: "Anonymous post", description: "Posted anonymously in the USTED campus feed." } };
+  }
+  const title = post?.title?.trim() ? post.title : post?.body?.trim() ? `${post.body.trim().slice(0, 60)}…` : "Post";
+  return { title };
 }
 
 function ago(iso: string): string {
@@ -47,21 +56,26 @@ export default async function PostDetailPage({
   const post = await getPost(id);
   if (!post || post.is_removed) notFound();
 
+  const isAnonymousPost = !!post.is_anonymous && post.type !== "project";
   const [authorMap, community, commentsRes, votes, attachmentsMap, shippedRes, saves, tasksRes, membership] = await Promise.all([
-    getUsersByIds([post.author_id]),
+    post.author_id ? getUsersByIds([post.author_id]) : Promise.resolve(new Map()),
     post.community_id ? getCommunityById(post.community_id) : Promise.resolve(null),
     listComments("post", post.$id),
     getVotesFor(viewer?.$id ?? null, "post", [post.$id]),
     listAttachmentsFor("post", [post.$id]),
-    listPosts({ authorId: post.author_id, type: "project", status: "shipped", limit: 1 }),
+    post.author_id ? listPosts({ authorId: post.author_id, type: "project", status: "shipped", limit: 1 }) : Promise.resolve({ rows: [], total: 0 } as Awaited<ReturnType<typeof listPosts>>),
     getSavesFor(viewer?.$id ?? null, "post", [post.$id]),
     listCollabTasks(post.$id),
     viewer && post.community_id ? findMembership(viewer.$id, post.community_id) : Promise.resolve(null),
   ]);
   const viewerCanModeratePost = !!viewer && (viewer.role === "admin" || !!viewer.is_founder || community?.created_by === viewer.$id || membership?.role === "admin");
-  const author = authorMap.get(post.author_id) ?? null;
+  const author = isAnonymousPost ? null : authorMap.get(post.author_id ?? "") ?? null;
   const attachments = attachmentsMap.get(post.$id) ?? [];
-  const isAuthor = !!viewer && viewer.$id === post.author_id;
+  const sealedOp = isAnonymousPost ? await getSealedPostAuthor(post.$id).catch(() => null) : null;
+  const isAuthor = !!viewer && (await isPostAuthor(viewer.$id, post));
+  const viewerIsOp = isAuthor && isAnonymousPost;
+  const pollCounts = post.type === "poll" ? await getPollCounts(post.$id).catch(() => []) : [];
+  const myPollOption = post.type === "poll" && viewer ? ((await findVote(viewer.$id, "post", post.$id).catch(() => null) as any)?.poll_option ?? null) : null;
 
   // Author-only post insights (views from the daily rollup, last 90 days retained).
   const insights = isAuthor ? await (async () => {
@@ -90,13 +104,15 @@ export default async function PostDetailPage({
   const commentAuthors = await getUsersByIds(commentRows.map((c) => c.author_id ?? ""));
   const commentVotes = await getVotesFor(viewer?.$id ?? null, "comment", commentRows.map((c) => c.$id));
   const commentSaves = await getSavesFor(viewer?.$id ?? null, "comment", commentRows.map((c) => c.$id));
+  const sealedCommentAuthors = await getSealedCommentAuthorsFor(commentRows.filter((c) => c.is_anonymous).map((c) => c.$id)).catch(() => new Map());
   const tree = buildCommentTree(commentRows, commentAuthors, {
-    isSecret: false,
-    postAuthorId: post.author_id,
-    viewerIsAdmin: viewer?.role === "admin",
+    postIsAnonymous: isAnonymousPost,
+    sealedOpUserId: sealedOp?.author_id ?? null,
+    namedOpUserId: post.author_id ?? null,
     viewerId: viewer?.$id ?? null,
     votes: commentVotes,
     saves: commentSaves,
+    sealedCommentAuthors,
   });
 
   const repoHost = post.repo_url ? (() => { try { return new URL(post.repo_url).hostname.replace(/^www\./, ""); } catch { return "repo"; } })() : "";
@@ -122,7 +138,13 @@ export default async function PostDetailPage({
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-tx-meta mt-2">
-        {author && (
+        {isAnonymousPost ? (
+          <>
+            <AliasAvatar aliasName={sealedOp?.alias_name ?? "Anonymous"} colorIndex={aliasColorIndex(sealedOp?.alias_name ?? "Anonymous")} size={28} />
+            <span className="font-medium text-tx-primary">{sealedOp?.alias_name ?? "Anonymous"}</span>
+            {isAuthor && <span>· you</span>}
+          </>
+        ) : author && (
           <>
             <Avatar username={author.username} url={author.avatar_url} size={28} />
             <Link href={`/u/${author.username}`} className="font-medium text-tx-primary hover:text-accent transition-colors duration-state">@{author.username}</Link>
@@ -135,15 +157,23 @@ export default async function PostDetailPage({
         {isAuthor && insights && insights.totalViews > 0 && (
           <span className="inline-flex items-center gap-1.5"><Icon name="eye" size={14} /> {insights.totalViews.toLocaleString("en-US")} views</span>
         )}
-        {post.type === "project" ? statusBadge(post) : <Badge variant="info">discussion</Badge>}
+        {post.type === "project" ? statusBadge(post) : post.type === "poll" ? <Badge variant="info">poll</Badge> : post.type === "question" ? <Badge variant="info">question</Badge> : <Badge variant="info">post</Badge>}
         {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
         {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}
       </div>
 
-      <h1 className="text-[28px] leading-[35px] font-semibold tracking-[-0.02em] text-tx-strong mt-3">{post.title}</h1>
+      {!isBlankValue(post.title) && (
+        <h1 className="text-[28px] leading-[35px] font-semibold tracking-[-0.02em] text-tx-strong mt-3">{post.title}</h1>
+      )}
 
       {post.body && (
         <div className="mt-4 max-w-[680px] text-reading text-[16.5px] leading-[28px] whitespace-pre-wrap"><MentionText text={post.body} /></div>
+      )}
+
+      {post.type === "poll" && (post.poll_options?.length ?? 0) > 0 && (
+        <div className="mt-4 max-w-[680px]">
+          <PollVote postId={post.$id} options={post.poll_options ?? []} initialCounts={pollCounts} initialMine={myPollOption} isLoggedIn={!!viewer} />
+        </div>
       )}
 
       <AttachmentList attachments={attachments} />
@@ -177,7 +207,7 @@ export default async function PostDetailPage({
       )}
 
       <div className="flex items-center gap-3 mt-6 py-3 border-y border-line flex-wrap">
-        <VotePill targetType="post" targetId={post.$id} score={post.upvotes ?? 0} vote={votes.get(post.$id) ?? null} layout="horizontal" />
+        {post.type !== "poll" && <VotePill targetType="post" targetId={post.$id} score={post.upvotes ?? 0} vote={votes.get(post.$id) ?? null} layout="horizontal" />}
         <a href="#comments" className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-btn text-[13px] text-tx-meta hover:text-tx-primary hover:bg-raised transition-colors duration-state">
           <Icon name="comment" size={15} /> {post.comment_count ?? 0} comments
         </a>
@@ -187,10 +217,10 @@ export default async function PostDetailPage({
             targetType="post"
             targetId={post.$id}
             targetHref={`/post/${post.$id}`}
-            isAuthor={!!viewer && viewer.$id === post.author_id}
+            isAuthor={isAuthor}
             isLoggedIn={!!viewer}
             initialSaved={saves.get(post.$id) ?? false}
-            canEdit={!!viewer && viewer.$id === post.author_id}
+            canEdit={isAuthor}
             isAdminViewer={viewer?.role === "admin" || !!viewer?.is_founder}
             canModerate={viewerCanModeratePost}
             canPin={viewerCanModeratePost}
@@ -214,7 +244,7 @@ export default async function PostDetailPage({
       <div className="mt-5 flex gap-3.5 items-start">
         {viewer && <Avatar username={viewer.username} url={viewer.avatar_url} size={36} />}
         <div className="flex-1 min-w-0">
-          <CommentForm targetId={post.$id} targetType="post" isLoggedIn={!!viewer} />
+          <CommentForm targetId={post.$id} targetType="post" isLoggedIn={!!viewer} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
         </div>
       </div>
 
@@ -229,7 +259,7 @@ export default async function PostDetailPage({
         </div>
       </div>
 
-      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewerCanModeratePost} />
+      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewerCanModeratePost} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
 
       <RailSlot>
         {(!isBlankValue(post.looking_for) || post.is_open_to_collab || post.collab_intent !== "none") && (
@@ -238,7 +268,7 @@ export default async function PostDetailPage({
             <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">
               {!isBlankValue(post.looking_for) ? post.looking_for : "Collaborators for this project."}
             </p>
-            {viewer && viewer.$id === post.author_id ? (
+            {isAuthor ? (
               <Link href={`/submit?edit=${post.$id}`} className="w-full inline-flex items-center justify-center border border-line-input text-tx-primary font-medium text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:border-line-emphasis transition-colors duration-state">
                 Edit post
               </Link>

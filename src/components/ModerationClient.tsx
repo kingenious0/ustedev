@@ -12,39 +12,42 @@ export interface ReportView {
   targetType: string;
   targetBody: string;
   targetTitle: string;
-  authorUsername: string;
-  reporterUsername: string;
   createdAt: string;
   status: string;
   action: string;
   moderatorNote: string;
 }
+/** Pending queue entry grouped by target — content + reasons + count, never an author. */
+export interface QueueTargetView {
+  targetType: string;
+  targetId: string;
+  targetTitle: string;
+  targetBody: string;
+  reportCount: number;
+  reasons: string[];
+  createdAt: string;
+}
 export interface BanView {
   id: string;
-  username: string;
   reason: string;
-  bannedBy: string;
   createdAt: string;
 }
 
-function ReportCard({ report }: { report: ReportView }) {
+function QueueCard({ item }: { item: QueueTargetView }) {
   const router = useRouter();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const key = `${item.targetType}:${item.targetId}`;
 
-  async function act(action: "dismiss" | "remove" | "ban") {
-    if ((action === "remove" || action === "ban") && !note.trim()) {
-      setError("A note is required for remove and ban.");
-      return;
-    }
+  async function act(action: "restore" | "remove" | "remove_strike" | "dismiss") {
     setBusy(action);
     setError("");
     try {
-      const res = await fetch("/api/moderation", {
+      const res = await fetch("/api/moderation/target", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ report_id: report.id, action, note: note.trim() }),
+        body: JSON.stringify({ target_type: item.targetType, target_id: item.targetId, action, note: note.trim() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.error || "Could not do that."); return; }
@@ -57,40 +60,37 @@ function ReportCard({ report }: { report: ReportView }) {
   return (
     <article className="bg-surface border border-line rounded-card p-4">
       <div className="flex items-center gap-2 flex-wrap">
-        <Badge variant="error">{report.reason}</Badge>
-        <span className="font-mono text-[12px] text-tx-meta">{report.targetType} · {timeAgo(report.createdAt)}</span>
+        {item.reasons.map((r) => <Badge key={r} variant="error">{r}</Badge>)}
+        <span className="font-mono text-[12px] text-tx-meta">{item.targetType} · {item.reportCount} {item.reportCount === 1 ? "report" : "reports"} · {timeAgo(item.createdAt)}</span>
       </div>
       <div className="border border-line-input bg-inset rounded-btn px-3.5 py-3 mt-3">
-        {report.targetTitle && <p className="text-tx-strong text-[15px] font-medium leading-[21px]">{report.targetTitle}</p>}
-        <p className="text-tx-reading text-[14px] leading-[21px] whitespace-pre-wrap mt-1">{report.targetBody || "(removed or unavailable)"}</p>
+        {item.targetTitle && <p className="text-tx-strong text-[15px] font-medium leading-[21px]">{item.targetTitle}</p>}
+        <p className="text-tx-reading text-[14px] leading-[21px] whitespace-pre-wrap mt-1">{item.targetBody || "(removed or unavailable)"}</p>
       </div>
-      <p className="font-mono text-[12px] text-tx-meta mt-3">
-        author (visible to you only) · @{report.authorUsername} · reported by @{report.reporterUsername}
-      </p>
-      {report.note && <p className="text-[13.5px] text-tx-body mt-1.5">Reporter note: {report.note}</p>}
       <div className="mt-3.5">
-        <label htmlFor={`mod-note-${report.id}`} className="sr-only">Moderator note</label>
+        <label htmlFor={`mod-note-${key}`} className="sr-only">Moderator note (optional)</label>
         <input
-          id={`mod-note-${report.id}`}
+          id={`mod-note-${key}`}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Add a note (required for remove and ban)..."
+          placeholder="Optional note for the log…"
           className="w-full min-h-[44px] box-border bg-transparent border-0 border-b border-line-input focus:border-accent focus:outline-none py-2 px-0 text-[14px] text-tx-primary placeholder:text-tx-meta transition-colors duration-state"
         />
         <div className="flex items-center gap-5 mt-2.5 flex-wrap">
-          <button type="button" disabled={!!busy} onClick={() => act("dismiss")} className="text-tx-body hover:text-tx-primary transition-colors duration-state text-[13.5px] min-h-[44px] px-1 disabled:opacity-50">Dismiss</button>
+          <button type="button" disabled={!!busy} onClick={() => act("restore")} className="text-tx-body hover:text-tx-primary transition-colors duration-state text-[13.5px] min-h-[44px] px-1 disabled:opacity-50">Restore</button>
+          <button type="button" disabled={!!busy} onClick={() => act("dismiss")} className="text-tx-body hover:text-tx-primary transition-colors duration-state text-[13.5px] min-h-[44px] px-1 disabled:opacity-50">Dismiss reports</button>
           <button type="button" disabled={!!busy} onClick={() => act("remove")} className="text-tx-primary hover:text-accent transition-colors duration-state text-[13.5px] font-medium min-h-[44px] px-1 disabled:opacity-50">Remove</button>
-          <button type="button" disabled={!!busy} onClick={() => act("ban")} className="transition-colors duration-state text-[13.5px] font-medium min-h-[44px] px-1 disabled:opacity-50" style={{ color: "var(--badge-error-text)" }}>Ban user</button>
+          <button type="button" disabled={!!busy} onClick={() => act("remove_strike")} className="transition-colors duration-state text-[13.5px] font-medium min-h-[44px] px-1 disabled:opacity-50" style={{ color: "var(--badge-error-text)" }}>Remove + strike</button>
           {busy && <span className="font-mono text-[12px] text-tx-meta">working...</span>}
         </div>
         {error && <p className="text-[13px] mt-2" style={{ color: "var(--badge-error-text)" }}>{error}</p>}
-        <p className="font-mono text-[12px] text-tx-meta mt-1.5">Notes are visible in the resolved log. Users don&apos;t see them.</p>
+        <p className="font-mono text-[12px] text-tx-meta mt-1.5">Strikes are applied server-side to the sealed author. Authors are never shown here.</p>
       </div>
     </article>
   );
 }
 
-export function ModerationClient({ pending, resolved, banned, botsPaused = false, welcome = null }: { pending: ReportView[]; resolved: ReportView[]; banned: BanView[]; botsPaused?: boolean; welcome?: { title: string; body: string; isActive: boolean } | null }) {
+export function ModerationClient({ pending, resolved, banned, botsPaused = false, welcome = null }: { pending: QueueTargetView[]; resolved: ReportView[]; banned: BanView[]; botsPaused?: boolean; welcome?: { title: string; body: string; isActive: boolean } | null }) {
   const [tab, setTab] = useState<"pending" | "resolved" | "banned">("pending");
   const [paused, setPaused] = useState(botsPaused);
   const [botsBusy, setBotsBusy] = useState(false);
@@ -222,7 +222,7 @@ export function ModerationClient({ pending, resolved, banned, botsPaused = false
       {tab === "pending" && (
         <div className="flex flex-col gap-3.5 mt-4">
           {pending.length === 0 && <p className="py-10 font-mono text-[12px] text-tx-meta text-center">Queue is clear. Nothing pending.</p>}
-          {pending.map((r) => <ReportCard key={r.id} report={r} />)}
+          {pending.map((r) => <QueueCard key={`${r.targetType}:${r.targetId}`} item={r} />)}
         </div>
       )}
       {tab === "resolved" && (
@@ -244,8 +244,8 @@ export function ModerationClient({ pending, resolved, banned, botsPaused = false
           {banned.length === 0 && <p className="py-10 font-mono text-[12px] text-tx-meta text-center">No banned users.</p>}
           {banned.map((b) => (
             <div key={b.id} className="px-4 py-3.5 flex items-baseline justify-between gap-3 flex-wrap">
-              <span className="font-mono text-[12px] text-tx-primary">@{b.username}</span>
-              <span className="font-mono text-[12px] text-tx-meta">{timeAgo(b.createdAt)} · by @{b.bannedBy}</span>
+              <span className="font-mono text-[12px] text-tx-primary">Account banned</span>
+              <span className="font-mono text-[12px] text-tx-meta">{timeAgo(b.createdAt)}</span>
               <span className="text-tx-body text-[13.5px] w-full">{b.reason}</span>
             </div>
           ))}
