@@ -6,6 +6,7 @@ import { tables } from "@/server/appwrite";
 import { getUsersByIds } from "@/server/repos";
 import { personaForUsername } from "@/lib/bot-personas";
 import { BotRosterToggle } from "@/components/BotRosterToggle";
+import { AliasNamesAdmin } from "@/components/AliasNamesAdmin";
 import { Badge, Card, RoleBadge } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
 import { Ted } from "@/components/Ted";
@@ -136,6 +137,9 @@ export default async function FounderAnalyticsPage() {
   const recent = (table: any, since: string, limit = 1000) =>
     table.list({ queries: (q: any) => [q.greaterThan("$createdAt", since), q.orderAsc("$createdAt"), q.limit(limit)] });
 
+  const aliasRes = await tables.aliasNames.list({ queries: (q: any) => [q.orderAsc("name"), q.limit(500)] }).catch(() => ({ rows: [] as any[] }));
+  const aliasNames = (aliasRes.rows as any[]).map((r) => ({ name: String(r.name), isActive: !!r.is_active }));
+
   const [usersTotalRes, postsTotalRes, secretsTotalRes, users30, posts30, secrets30, comments14, votes14, projectsAll] = await Promise.all([
     tables.users.list({ queries: (q: any) => [q.limit(1)] }),
     tables.posts.list({ queries: (q: any) => [q.equal("is_removed", false), q.limit(1)] }),
@@ -251,6 +255,11 @@ export default async function FounderAnalyticsPage() {
           <h1 className="text-page-title text-tx-strong">Founder Analytics</h1>
           <p className="text-[14.5px] text-tx-body mt-0.5">Live from the database — refreshed on every load. Visible only to the founder.</p>
         </div>
+      </div>
+
+      {/* Anonymous alias names: add/deactivate without a redeploy. Existing threads keep their stored names. */}
+      <div className="mt-4">
+        <AliasNamesAdmin initial={aliasNames} />
       </div>
 
       {/* Vital signs */}
