@@ -32,44 +32,53 @@ export function IdentityWarning({ strong = false }: { strong?: boolean }) {
   );
 }
 
-function SwitchToggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+function SwitchToggle({ checked, onChange, label, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative w-10 h-5 rounded-full shrink-0 transition-colors duration-state ${checked ? "bg-accent" : "bg-raised border border-line-input"}`}
+      className={`relative w-10 h-5 rounded-full shrink-0 transition-colors duration-state ${checked ? "bg-accent" : "bg-raised border border-line-input"} ${disabled ? "cursor-not-allowed" : ""}`}
     >
       <span className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full transition-transform duration-state ${checked ? "translate-x-[22px] bg-on-accent" : "translate-x-0.5 bg-tx-meta"}`} />
     </button>
   );
 }
 
-/** Composer identity row: anonymous explanation + "Post as @username" switch + warning. */
+/**
+ * Composer identity row: anonymous explanation + "Post as @username" switch + warning.
+ * `locked` is for projects, which are always posted under the author's name: the switch shows ON and disabled.
+ */
 export function PostAsMeSwitch({
   username,
   checked,
   onChange,
+  locked = false,
 }: {
   username: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  locked?: boolean;
 }) {
+  const isChecked = locked || checked;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="flex items-center gap-2 text-[13px] leading-[18px] text-tx-body min-w-0">
-          <Icon name="eyeOff" size={15} className="text-tx-meta shrink-0" />
-          <span className="min-w-0">Posting anonymously. You&apos;ll appear as a random Anonymous name.</span>
+          <Icon name={locked ? "user" : "eyeOff"} size={15} className="text-tx-meta shrink-0" />
+          <span className="min-w-0">
+            {locked ? "Projects are posted under your name." : "Posting anonymously. You\u2019ll appear as a random Anonymous name."}
+          </span>
         </p>
-        <span className="inline-flex items-center gap-2 shrink-0">
-          <span className="text-[13px] font-medium text-tx-primary">Post as @{username}</span>
-          <SwitchToggle checked={checked} onChange={onChange} label={`Post as @${username}`} />
+        <span className="inline-flex items-center gap-2 min-w-0 max-w-full">
+          <span className="text-[13px] font-medium text-tx-primary min-w-0 break-words">Post as @{username}</span>
+          <SwitchToggle checked={isChecked} onChange={locked ? () => {} : onChange} label={`Post as @${username}`} disabled={locked} />
         </span>
       </div>
-      {checked && <IdentityWarning />}
+      {!locked && checked && <IdentityWarning />}
     </div>
   );
 }

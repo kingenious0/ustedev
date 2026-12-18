@@ -12,10 +12,11 @@ import { PostAsMeSwitch, useAnonymousCaptureGuard } from "./IdentitySwitch";
 
 type Tab = "post" | "poll" | "question" | "project";
 
+/** Campus-first order: general posts first, developer mode (Project) last. */
 const TABS: { key: Tab; label: string }[] = [
-  { key: "post", label: "Post" },
-  { key: "poll", label: "Poll" },
+  { key: "post", label: "Gist" },
   { key: "question", label: "Question" },
+  { key: "poll", label: "Poll" },
   { key: "project", label: "Project" },
 ];
 
@@ -35,6 +36,9 @@ export interface SubmitInitial {
   is_open_to_collab: boolean;
   status: string | null;
 }
+
+/** Body text that hints at a security topic (keeps "hackathon" out of the match). */
+const RISKY_BODY = /\b(hack(?!athon)|backdoor|exploit|password)/i;
 
 export function SubmitForm({
   communities,
@@ -62,6 +66,7 @@ export function SubmitForm({
   const [title, setTitle] = useState(initial?.title ?? initialTitle);
   const [body, setBody] = useState(initial?.body ?? "");
   const [linkUrl, setLinkUrl] = useState(initial?.link_url ?? "");
+  const [showLink, setShowLink] = useState(!!(initial?.link_url));
   const [tags, setTags] = useState((initial?.tech_stack ?? []).join(", "));
   const [repoUrl, setRepoUrl] = useState(initial?.repo_url ?? "");
   const [liveUrl, setLiveUrl] = useState(initial?.live_url ?? "");
@@ -74,6 +79,9 @@ export function SubmitForm({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
+
+  const isProject = tab === "project";
+  const riskyBody = useMemo(() => RISKY_BODY.test(body), [body]);
 
   const valid = useMemo(() => {
     if (tab === "poll") {
@@ -100,10 +108,11 @@ export function SubmitForm({
         title: title.trim(),
         body: body.trim(),
         community_slug: community,
+        // Hidden fields still round-trip on edit: state keeps the saved values.
         tech_stack: parseTags(tags),
         repo_url: tab === "project" ? repoUrl.trim() : "",
         live_url: tab === "project" ? liveUrl.trim() : "",
-        link_url: tab === "post" ? linkUrl.trim() : "",
+        link_url: editingId ? linkUrl.trim() : tab === "post" ? linkUrl.trim() : "",
         looking_for: lookingFor.trim(),
         collab_intent: intent,
         compensation: tab === "project" ? compensation : "learning",
@@ -144,6 +153,12 @@ export function SubmitForm({
   const chipStyle = (active: boolean) =>
     active ? { background: "var(--segment-active)", borderColor: "var(--border-emphasis)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" };
 
+  const bodyPlaceholder =
+    tab === "question" ? "What do you want to ask?"
+    : tab === "post" ? "Say it. Nobody will know it was you."
+    : tab === "project" ? "What did you build, what works, and what do you need?"
+    : "Add context for your poll (optional).";
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Post type">
@@ -164,8 +179,15 @@ export function SubmitForm({
           </select>
         </Field>
 
-        <Field label={tab === "poll" || tab === "question" ? "Question" : "Title (optional)"} htmlFor="f-title">
-          <input id="f-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tab === "poll" ? "Ask the campus…" : tab === "question" ? "What do you want to ask?" : "What are you working on?"} maxLength={256} className={`${inputCls} !text-[17px] font-medium`} />
+        <Field label={tab === "poll" ? "Question" : tab === "project" ? "Title" : "Title (optional)"} htmlFor="f-title">
+          <input
+            id="f-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={tab === "poll" ? "Ask the campus…" : "Give it a short title (optional)"}
+            maxLength={256}
+            className={`${inputCls} !text-[17px] font-medium`}
+          />
         </Field>
 
         {tab === "poll" && (
@@ -197,20 +219,36 @@ export function SubmitForm({
         )}
 
         {tab === "post" && (
-          <Field label="Link URL (optional)" htmlFor="f-link" helper="Where this post points. The body says why it matters.">
-            <input id="f-link" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." inputMode="url" className={inputCls} />
-          </Field>
+          <div>
+            {!showLink ? (
+              <button
+                type="button"
+                onClick={() => setShowLink(true)}
+                className="inline-flex items-center gap-1.5 text-[13.5px] text-tx-meta hover:text-tx-primary min-h-[36px] transition-colors duration-state"
+              >
+                <Icon name="link" size={14} /> Add a link (optional)
+              </button>
+            ) : (
+              <Field label="Link (optional)" htmlFor="f-link">
+                <div className="flex items-center gap-2">
+                  <input id="f-link" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." inputMode="url" className={inputCls} />
+                  {!linkUrl && (
+                    <button type="button" aria-label="Remove link" onClick={() => setShowLink(false)} className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-meta hover:text-tx-primary transition-colors duration-state shrink-0">
+                      <Icon name="x" size={15} />
+                    </button>
+                  )}
+                </div>
+              </Field>
+            )}
+          </div>
         )}
 
-        <Field label="Body" htmlFor="f-body" helper="Plain text. Code blocks work best pasted as-is.">
-          <MentionTextarea id="f-body" ariaLabel="Body" value={body} onChange={setBody} rows={7} maxLength={4000} placeholder={tab === "question" ? "Add context for your question…" : "Say what you can't say in the group chat."} className={`${textareaCls} min-h-[200px]`} />
+        <Field label="Body" htmlFor="f-body" helper={tab === "project" ? "Plain text. Code blocks work best pasted as-is." : undefined}>
+          <MentionTextarea id="f-body" ariaLabel="Body" value={body} onChange={setBody} rows={7} maxLength={4000} placeholder={bodyPlaceholder} className={`${textareaCls} min-h-[200px]`} />
         </Field>
 
-        {tab === "project" ? (
-          <p className="flex items-center gap-2 text-[13px] leading-[18px] text-tx-body">
-            <Icon name="user" size={15} className="text-tx-meta shrink-0" />
-            Projects are posted under your name.
-          </p>
+        {isProject ? (
+          <PostAsMeSwitch username={username} checked={true} onChange={() => {}} locked />
         ) : editingId ? (
           <p className="text-[13px] text-tx-meta">Your name showing on this post won&apos;t change.</p>
         ) : (
@@ -249,13 +287,8 @@ export function SubmitForm({
         <p className="text-[13px] text-tx-meta">Existing attachments stay as they are. To change them, delete this post and publish a new one.</p>
       )}
 
-      {tab !== "project" && (
-        <Field label="Tags" htmlFor="f-tags" helper="Separate with commas.">
-          <input id="f-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="nextjs, supabase" className={inputCls} />
-        </Field>
-      )}
-
-      {tab === "project" && (
+      {/* Developer fields stay behind Project; hidden values still round-trip on edit. */}
+      {isProject && (
         <>
           <Field label="Tech stack" htmlFor="f-tech" helper="Separate with commas.">
             <input id="f-tech" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="next.js, tailwind, appwrite" className={inputCls} />
@@ -266,9 +299,6 @@ export function SubmitForm({
           <Field label="Live URL (optional)" htmlFor="f-live">
             <input id="f-live" value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://..." inputMode="url" className={inputCls} />
           </Field>
-          <Field label="Looking for" htmlFor="f-looking" helper="Shown on the collab board.">
-            <input id="f-looking" value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} placeholder="React Native, iOS" className={inputCls} />
-          </Field>
           <div className="flex items-end gap-5 flex-wrap">
             <Field label="Status" htmlFor="f-status">
               <select id="f-status" value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputCls} w-[180px]`}>
@@ -276,6 +306,9 @@ export function SubmitForm({
                 <option value="in_progress">In progress</option>
                 <option value="abandoned">Abandoned</option>
               </select>
+            </Field>
+            <Field label="Looking for" htmlFor="f-looking" helper="Shown on the collab board.">
+              <input id="f-looking" value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} placeholder="React Native, iOS" className={`${inputCls} w-[220px]`} />
             </Field>
             <Field label="Collab intent" htmlFor="f-intent">
               <select id="f-intent" value={intent} onChange={(e) => setIntent(e.target.value)} className={`${inputCls} w-[220px]`}>
@@ -291,37 +324,20 @@ export function SubmitForm({
               </select>
             </Field>
           </div>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setOpenCollab((o) => !o)}
+              aria-pressed={openCollab}
+              className={`inline-flex items-center gap-1.5 px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${openCollab ? "text-accent" : "text-tx-body hover:text-tx-primary"}`}
+              style={openCollab ? { background: "var(--badge-collab-bg)", borderColor: "var(--badge-collab-border)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" }}
+            >
+              {openCollab && <Icon name="check" size={14} />} Open to collab
+            </button>
+            <span className="text-[13.5px] text-tx-meta">Shows a badge on your project.</span>
+          </div>
         </>
-      )}
-
-      {tab === "post" && (
-        <div className="max-w-[320px]">
-          <Field label="Collab intent" htmlFor="f-intent2">
-            <select id="f-intent2" value={intent} onChange={(e) => setIntent(e.target.value)} className={inputCls}>
-              <option value="none">None</option>
-              <option value="seeking_teammates">Looking for teammates</option>
-              <option value="seeking_team">Looking to join</option>
-            </select>
-          </Field>
-          {intent !== "none" && (
-            <input value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} placeholder="Looking for (optional) — e.g. a designer" className={`${inputCls} mt-3`} aria-label="Looking for" />
-          )}
-        </div>
-      )}
-
-      {tab !== "poll" && (
-        <div className="flex items-center gap-3 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setOpenCollab((o) => !o)}
-            aria-pressed={openCollab}
-            className={`inline-flex items-center gap-1.5 px-3 py-[5px] rounded-btn border text-[13.5px] leading-[20px] min-h-[36px] transition-colors duration-state ${openCollab ? "text-accent" : "text-tx-body hover:text-tx-primary"}`}
-            style={openCollab ? { background: "var(--badge-collab-bg)", borderColor: "var(--badge-collab-border)" } : { borderColor: "var(--border-input)", background: "var(--canvas)" }}
-          >
-            {openCollab && <Icon name="check" size={14} />} Open to collab
-          </button>
-          <span className="text-[13.5px] text-tx-meta">Shows a badge so builders can find you.</span>
-        </div>
       )}
 
       {busy && uploadPct !== null && <UploadProgress pct={uploadPct} />}
@@ -333,15 +349,27 @@ export function SubmitForm({
       )}
 
       {/* Floating submit bar: sticks above the tab bar while scrolling the long form, so Post is always one tap away. */}
-      <div className="sticky z-30 flex justify-end pointer-events-none bottom-[calc(var(--tab-bar-height,68px)+24px+env(safe-area-inset-bottom,0px))] md:bottom-4">
-        <button
-          type="submit"
-          disabled={!valid || busy}
-          aria-label={editingId ? "Save changes" : "Post"}
-          className="pointer-events-auto inline-flex items-center gap-2 bg-accent text-on-accent font-semibold text-[15px] px-6 rounded-full min-h-[52px] border border-line disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state"
-        >
-          {busy ? (uploadPct !== null ? `Uploading… ${uploadPct}%` : "Posting…") : editingId ? "Save changes" : "Post"}
-        </button>
+      <div className="sticky z-30 flex flex-col gap-2 pointer-events-none bottom-[calc(var(--tab-bar-height,68px)+24px+env(safe-area-inset-bottom,0px))] md:bottom-4">
+        {riskyBody && (
+          <p
+            className="pointer-events-auto flex items-start gap-2 text-[13px] leading-[18px] px-3 py-2 rounded-btn border"
+            style={{ background: "#2a2110", borderColor: "#4a3a14", color: "var(--badge-collab-text)" }}
+            role="status"
+          >
+            <Icon name="shield" size={15} className="shrink-0 mt-[1px]" />
+            <span>Avoid posting security exploits or naming specific systems/people. Take it to admin first if it&apos;s a vulnerability.</span>
+          </p>
+        )}
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={!valid || busy}
+            aria-label={editingId ? "Save changes" : "Post"}
+            className="pointer-events-auto inline-flex items-center gap-2 bg-accent text-on-accent font-semibold text-[15px] px-6 rounded-full min-h-[52px] border border-line disabled:opacity-50 disabled:pointer-events-none hover:brightness-110 transition duration-state"
+          >
+            {busy ? (uploadPct !== null ? `Uploading… ${uploadPct}%` : "Posting…") : editingId ? "Save changes" : "Post"}
+          </button>
+        </div>
       </div>
     </form>
   );

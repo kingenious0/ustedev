@@ -48,7 +48,7 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <h1 className="text-page-title text-tx-strong">{editingId ? "Edit post" : "New post"}</h1>
-      <p className="text-[14.5px] text-tx-body mt-1 mb-[18px]">Share what you&apos;re building or ask the campus.</p>
+      <p className="text-[14.5px] text-tx-body mt-1 mb-[18px]">What&apos;s on your mind? Ask, gist, or share.</p>
       <SubmitForm
         communities={res.rows.map((c) => ({ slug: c.slug, name: c.name }))}
         initialTab={initialTab}
@@ -61,13 +61,13 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Good posts</h2>
           <p className="text-[14px] leading-[21px] text-tx-body">
-            Say what it does, what&apos;s working, and exactly what you need. Specific asks get replies.
+            Be specific. Real campus gist, honest questions, or real projects. Vague posts get ignored.
           </p>
         </Card>
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-3">Before you post</h2>
           <p className="text-[14px] leading-[21px] text-tx-body">
-            Search first. Keep it kind. Your name is never shown to other students unless you choose “Post as me”. Read the <Link href="/rules" className="text-accent hover:brightness-110">community rules</Link>.
+            Search first. Keep it kind. Your name is never shown to other students unless you choose “Post as me” — projects are always posted under your name. Read the <Link href="/rules" className="text-accent hover:brightness-110">community rules</Link>.
           </p>
         </Card>
       </RailSlot>
