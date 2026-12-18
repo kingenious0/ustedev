@@ -219,7 +219,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <RailSlot>
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-2.5">About UsteDev</h2>
-          <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">A place for campus devs to show their work and find teammates.</p>
+          <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">Built by student devs, open to every USTED student — show your work, find teammates, and say what the group chat won&apos;t.</p>
           <p className="text-[11px] leading-[16px] text-tx-meta mb-3.5">
             UsteDev is an independent community built by students at USTED. Founded by Kingenious with fellow student developers. Not affiliated with USTED/AAMUSTED.
           </p>
@@ -227,7 +227,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             Start a community
           </Link>
         </Card>
-        <p className="text-[13px] text-tx-meta px-1">Campus only. Be honest, not cruel.</p>
+        <p className="text-[13px] text-tx-meta px-1">What you can&apos;t say in the group chat. Be honest, not cruel.</p>
       </RailSlot>
     </div>
   );

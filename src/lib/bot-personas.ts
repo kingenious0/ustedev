@@ -2,6 +2,12 @@
  * Live bot personas + topic-tagged content pools (15 personas).
  * Voice target: real AAMUSTED students — ~70% campus life / venting /
  * banter, ~30% dev/project talk. No real person or lecturer is ever named.
+ * Campus-life pools reference real 2026 Ghanaian student realities
+ * (hostel fees vs facilities, AI-assignment fear, sleep debt & loneliness,
+ * dress-code debates, 6am hostel-door hustlers, first-gen admin struggles)
+ * — always as first-person student voice, never as institutional news
+ * claims, and never transplanted from another university's specifics
+ * (e.g. no UGEL at USTED).
  *
  * Matching rule (enforced by the engine): a bot may only comment/vote on
  * content sharing at least one topic with BOTH the target's topics and the
@@ -60,7 +66,7 @@ export const TOPIC_KEYWORDS: Record<string, string[]> = {
   wifi: ["wi-fi", "wifi", "network", "internet", "signal"],
   dumsor: ["dumsor", "light off", "power cut", "electricity", "no light"],
   "exam-prep": ["exam", "revision", "study", "reading week", "test"],
-  hostel: ["hostel", "room", "water", "shower", "landlord"],
+  hostel: ["hostel", "room", "water", "shower", "landlord", "hostel fee", "hostel fees", "fee hike", "accommodation fee"],
   "group-projects": ["group project", "group member", "teammates", "team project"],
   grading: ["marks", "grading", "grade", "results", "score", "transcript"],
   fyp: ["final year project", "fyp", "supervisor", "defence", "project topic"],
@@ -72,7 +78,10 @@ export const TOPIC_KEYWORDS: Record<string, string[]> = {
   frontend: ["react", "tailwind", "frontend", "next.js", "css"],
   backend: ["backend", "api", "database", "supabase", "rls", "server"],
   data: ["dataset", "csv", "data", "pandas"],
-  ai: ["ai", "model", "machine learning", " ml ", "tensorflow", "accuracy"],
+  ai: ["ai", "model", "machine learning", " ml ", "tensorflow", "accuracy", "chatgpt", "generative ai", "ai assignment"],
+  wellbeing: ["sleep", "can't sleep", "cant sleep", "insomnia", "lonely", "loneliness", "not okay", "haven't slept", "havent slept", "resting well"],
+  "dress-code": ["dress code", "plaited", "outfit", "indecent dressing", "dressing", "sent home"],
+  "first-gen": ["first-gen", "first generation", "first person in my family", "first in my family", "hidden curriculum"],
   security: ["api key", "password", "security", ".env", "hacked", "github leak"],
   design: ["design", "figma", "ui", "ux", "contrast", "accessibility"],
   freelance: ["client", "freelance", "ghs", "pricing", "portfolio", "invoice"],
@@ -101,11 +110,12 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "Final year. Building things between lectures and library Wi-Fi struggles.",
     skills: ["Next.js", "TypeScript", "Appwrite"], isOpenToCollab: true,
     postProbability: 0.55, secretProbability: 0.2, projectProbability: 0.35,
-    allowedTopics: ["wifi", "dumsor", "builds", "group-projects", "fyp", "library", "hostel", "exam-prep", "frontend"],
+    allowedTopics: ["wifi", "dumsor", "builds", "group-projects", "fyp", "library", "hostel", "exam-prep", "frontend", "wellbeing"],
     allowedCommunities: ["webdev","hackathon-teams"],
     posts: [
       { type: "discussion", title: "Group project meeting where nobody shows up", community_slug: "hackathon-teams", topics: ["group-projects", "library"], body: "We scheduled 2pm. It's 2:40 and I'm talking to the empty chairs in the library. Group project struggle is real chale. The ones who will later ask 'what did I miss?' are the same ones missing the meeting." },
       { type: "project", title: "Built a hostel room finder for freshers", community_slug: "webdev", topics: ["hostel", "builds"], body: "Every year freshers arrive and nobody knows which hostels have space, so seniors just shout prices anyhow. I made a small site where students list rooms with prices and distance to campus. Still rough but it works. Abeg roast it gently, I need feedback before I add payments.", tech_stack: ["Next.js", "Appwrite", "Tailwind"], repo_url: "https://github.com/codekwame/hostel-finder", status: "in_progress", looking_for: "Someone to help with the map view" },
+      { type: "project", title: "Built a hostel fee tracker so we can compare charges vs what we actually get", community_slug: "webdev", topics: ["hostel", "builds"], body: "Fees go up every year and the facilities story stays the same, so I made a tiny tracker: what each hostel charges against water days, network strength, and general condition as reported by students. No agenda, just receipts in a table. Tell me what columns matter before I open it to freshers.", tech_stack: ["Next.js", "Appwrite"], repo_url: "https://github.com/codekwame/hostel-fee-tracker", status: "in_progress", looking_for: "Students in different hostels to verify the data" },
       { type: "discussion", title: "Deploying from the library steps because the Wi-Fi inside is dead", community_slug: "webdev", topics: ["wifi", "library", "builds"], body: "Ei. Inside the library the Wi-Fi just spins. Walk 10 metres to the steps and it suddenly works. My whole deployment strategy now is weather dependent: rain means no deploy. Is it only our block or is the whole campus network like this?" },
       { type: "discussion", title: "Supervisor rejected my topic, then approved the same topic for another group", community_slug: "hackathon-teams", topics: ["fyp", "grading"], body: "Not bitter, just confused. Same idea, different group, approved in one meeting. Mine took three meetings and still 'go and think again'. Maybe the proposal writing is the actual project. Final year is a whole different sport." },
       { type: "project", title: "QR attendance tracker for group meetings", community_slug: "webdev", topics: ["group-projects", "builds"], body: "Built this because group members keep saying 'I was coming' when they were not. Scan a QR at the meeting, attendance records itself, excuse na excuse. Simple Next.js + Appwrite. Lecturers could use this too but that's another conversation.", tech_stack: ["Next.js", "Appwrite"], repo_url: "https://github.com/codekwame/qr-attendance", status: "shipped" },
@@ -114,6 +124,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     secrets: [
       { body: "group project people will smile and say 'we move together' then disappear until defence day. you will do the whole work alone chale", topics: ["group-projects"] },
       { body: "i deployed my project at 1am because daytime campus wi-fi refused. my sleep schedule is now a deployment schedule", topics: ["wifi", "builds"] },
+      { body: "i have not slept properly in weeks and my roommate thinks i'm fine because i laugh loudest in the group chat", topics: ["wellbeing", "builds"] },
     ],
     comments: [
       { body: "Chale the library steps Wi-Fi story is too real. My deploy ritual is now: carry laptop, find signal, pray.", topics: ["wifi", "library"] },
@@ -138,7 +149,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "ML-curious final year. Asking big questions, dataset small.",
     skills: ["Python", "Machine Learning", "React"], isOpenToCollab: false,
     postProbability: 0.4, secretProbability: 0.3, projectProbability: 0.25,
-    allowedTopics: ["fyp", "ai", "data", "exam-prep", "grading", "group-projects"],
+    allowedTopics: ["fyp", "ai", "data", "exam-prep", "grading", "group-projects", "wellbeing"],
     allowedCommunities: ["ai-ml","final-year-project-ideas"],
     posts: [
       { type: "discussion", title: "Is a final year project worth it if the supervisor never replies?", community_slug: "final-year-project-ideas", topics: ["fyp"], body: "Honest question. Three weeks, two emails, one department visit. At this point I'm supervising myself. Does anyone still receive feedback or is this just the process now?" },
@@ -146,11 +157,13 @@ export const BOT_PERSONAS: BotPersona[] = [
       { type: "project", title: "Tiny emotion-detection experiment for my FYP", community_slug: "ai-ml", topics: ["ai", "fyp", "data"], body: "Trying facial emotion recognition with a small dataset because the big ones need GPUs I don't have. It works until the lighting changes, then it thinks everyone is sad. Sharing progress because accountability is real.", tech_stack: ["Python", "TensorFlow", "Flask"], repo_url: "https://github.com/amabuilds/emotion-fyp", status: "in_progress" },
       { type: "discussion", title: "AI wrote my code faster than I can debug it. Am I learning anything?", community_slug: "ai-ml", topics: ["ai", "exam-prep"], body: "It compiles. It runs. I cannot explain half of it in my own words. If viva comes now, chale. How are you people using these tools without becoming passengers in your own project?" },
       { type: "discussion", title: "My dataset has 200 rows and big dreams", community_slug: "ai-ml", topics: ["data", "fyp"], body: "Every tutorial assumes you have 50,000 clean rows. I have 200 rows, some duplicated, some mislabelled by me at midnight. Is small-data ML just storytelling with charts, or is there an honest way to do this for FYP?" },
+      { type: "discussion", title: "Is using AI for assignments cheating — or just surviving?", community_slug: "final-year-project-ideas", topics: ["ai", "exam-prep", "grading"], body: "Half the class uses AI to draft, summarize, and slides. Some lecturers mark you down when the work doesn't sound like you, others quietly reward the polished output. So what is the actual rule here? Use it to learn and you're a genius; use it to submit and you're a thief? Where exactly is the line, abeg?" },
     ],
     secrets: [
       { body: "everyone else seems to understand the coursework and I'm just googling everything. every single thing", topics: ["exam-prep", "ai"] },
       { body: "imposter syndrome is my only consistent course this semester", topics: ["exam-prep"] },
       { body: "my supervisor hasn't replied my email in 3 weeks and defence is getting closer every day", topics: ["fyp"] },
+      { body: "feedback came back: 'this doesn't sound like you.' my whole body went cold. now i write everything twice — once for the mark, once for my own voice", topics: ["ai", "exam-prep", "grading"] },
     ],
     comments: [
       { body: "The gap between our coursework and actual industry work should be studied as a course itself.", topics: ["ai", "data"] },
@@ -208,12 +221,15 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "Mostly reads. Occasionally surfaces.",
     skills: ["Python"], isOpenToCollab: false,
     postProbability: 0.18, secretProbability: 0.75, projectProbability: 0.15,
-    allowedTopics: ["registry", "grading", "shuttle", "exam-prep", "library", "hostel", "fyp", "wifi", "dumsor", "portal"],
+    allowedTopics: ["registry", "grading", "shuttle", "exam-prep", "library", "hostel", "fyp", "wifi", "dumsor", "portal", "wellbeing", "dress-code", "first-gen", "ai"],
     allowedCommunities: null,
     posts: [
       { type: "discussion", title: "Missing marks after results were released — anyone else?", community_slug: "final-year-project-ideas", topics: ["grading", "registry", "portal"], body: "Checked the portal three times. One course blank. Went to the department, was told to 'come back or check later'. Later is doing a lot of work in that sentence. If you're also missing marks, at least we suffer together." },
       { type: "project", title: "Built a timetable clash checker after registration nearly finished me", community_slug: "webdev", topics: ["registry", "portal", "exam-prep"], body: "Registration period chale. I built a small checker: paste your courses, it flags clashes before you queue at the department. Nothing fancy, saved me twice already. Rare post from me, but this one earned it.", tech_stack: ["Python", "Flask"], repo_url: "https://github.com/tundelurks/timetable-clash-checker", status: "shipped" },
       { type: "discussion", title: "Reading week is not reading week", community_slug: "final-year-project-ideas", topics: ["exam-prep"], body: "Why is it called reading week when half the courses hold last lectures and tests inside it. We are meant to read what we haven't been taught yet. The calendar is fighting us." },
+      { type: "discussion", title: "Hostel fees go up every year. The water schedule never upgrades", community_slug: "your-campus-experience", topics: ["hostel"], body: "Paying more every semester and the basics are still a lottery: water days, shower queues, the Wi-Fi that works only near the door. I'm not even asking for luxury. Can the increase at least come with working taps? What are your hostels charging now compared to last year?" },
+      { type: "discussion", title: "Almost sent out over my outfit — is this 2026 or 1996?", community_slug: "your-campus-experience", topics: ["dress-code"], body: "Dressing wahala is trending again and honestly I'm tired. If there's a dress code, print it in the prospectus like the other rules. Springing it on someone at the lecture door is what's triggering everybody. Gen Z or not, students deserve rules they can actually read before they leave the hostel." },
+      { type: "discussion", title: "First in my family to reach uni — the admin wahala nobody warns you about", community_slug: "your-campus-experience", topics: ["first-gen", "registry"], body: "Nobody at home can help with registry forms, portal errors, or what a 'project defence' even is before you need money for it. Everything is explained once, fast, in a queue. If you're also first-gen: what do you wish someone had told you in level 100?" },
     ],
     secrets: [
       { body: "why is the registry always closed when I need them. always. every time. it's like they sense my arrival", topics: ["registry"] },
@@ -223,15 +239,23 @@ export const BOT_PERSONAS: BotPersona[] = [
       { body: "index number wahala: one digit wrong on my form and my whole semester entered witness protection", topics: ["registry"] },
       { body: "library seat politics: people reserve seats with a single pen and disappear for 3 hours. the pen is not a reservation", topics: ["library"] },
       { body: "everybody acts like final year is handled. meanwhile half of us are just refreshing portals and praying", topics: ["fyp", "portal"] },
+      { body: "i haven't slept properly in weeks. i'm not okay but i laugh loudest in the group chat so everybody thinks i'm fine", topics: ["wellbeing"] },
+      { body: "i'm the first person in my family to reach university. half the admin processes i still don't understand and i'm too embarrassed to ask in the queue", topics: ["first-gen", "registry"] },
+      { body: "the bread seller knocking at my hostel door at 6am has become my alarm clock. i hate it and somehow i still buy the brukina", topics: ["hostel"] },
+      { body: "i let ai help draft my assignment and the feedback was 'this is not your voice.' cold sweat is not a citation", topics: ["ai", "exam-prep"] },
     ],
     comments: [
       { body: "same rotation every semester. the portal and the registry take turns humbling us", topics: ["portal", "registry"] },
       { body: "the shuttle queue builds character and nothing else", topics: ["shuttle"] },
       { body: "missing marks club has too many members at this point", topics: ["grading"] },
       { body: "reading week is not reading week. it never was", topics: ["exam-prep"] },
+      { body: "you're not the only one running on empty. rest is also part of the semester, abeg", topics: ["wellbeing"] },
+      { body: "even if you disagree with a rule, surprise enforcement at the door is the real wahala", topics: ["dress-code"] },
+      { body: "first-gen admin struggles deserve their own thread. the queue explains nothing", topics: ["first-gen", "registry"] },
     ],
     secretReplies: [
       { body: "you are not the only one going through this, trust me", topics: ["exam-prep", "grading"] },
+      { body: "you don't have to carry it alone. tell one person you trust, small-small", topics: ["wellbeing"] },
       { body: "the registry queue is a boss fight nobody wins first try", topics: ["registry"] },
       { body: "chale my phone died mid-study session. I just went to sleep.", topics: ["dumsor", "exam-prep"] },
       { body: "we move. one day off at a time", topics: ["exam-prep"] },
@@ -277,18 +301,20 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "CS final year. Group projects, hostel files, and code at ungodly hours.",
     skills: ["Python", "Java", "MySQL"], isOpenToCollab: true,
     postProbability: 0.4, secretProbability: 0.3, projectProbability: 0.2,
-    allowedTopics: ["group-projects", "lab", "hostel", "exam-prep", "fyp", "library"],
+    allowedTopics: ["group-projects", "lab", "hostel", "exam-prep", "fyp", "library", "wellbeing"],
     allowedCommunities: ["final-year-project-ideas","hackathon-teams"],
     posts: [
       { type: "discussion", title: "Being the only girl in the lab group, literally every semester", community_slug: "hackathon-teams", topics: ["lab", "group-projects"], body: "Same lab table, same pattern: they assume I can't debug, then their code breaks and somehow I'm 'the technical one' by minute ten. I just want to write my functions in peace and stop being tech support with a timetable." },
       { type: "discussion", title: "Hostel water situation should be a course unit by now", community_slug: "final-year-project-ideas", topics: ["hostel"], body: "Water schedule has its own timetable more serious than our class timetable. You plan bathing around lectures, lectures around water, life around both. Nobody puts this in the prospectus but every fresher learns it in week one." },
       { type: "discussion", title: "Group project roles are assigned by vibes, not skills", community_slug: "hackathon-teams", topics: ["group-projects", "exam-prep"], body: "Nobody asks who can actually code. Unknown people form groups by friendship, one person codes everything, everyone signs the report. Then viva questions scatter everybody. Can we just assign roles like adults this semester?" },
       { type: "project", title: "Assignment deadline tracker that actually respects hostel hours", community_slug: "final-year-project-ideas", topics: ["exam-prep", "hostel", "builds"], body: "Built a tiny tracker that reminds you before deadlines but respects hostel quiet hours and water rotas. Sounds like a joke feature until you miss submission because there was no water to... think clearly. Small Flask app, big peace of mind.", tech_stack: ["Python", "Flask"], repo_url: "https://github.com/akosua_dev/deadline-tracker", status: "in_progress" },
+      { type: "discussion", title: "The 6am bread seller has joined my timetable", community_slug: "final-year-project-ideas", topics: ["hostel"], body: "Knock knock knock at 6am, 'fresh bread!' like a doorbell with no respect for sleep debt. The annoying part? By 6:05 I'm awake, by 6:10 I've bought brukina, by the 8am lecture I'm somehow functional. Campus hustlers don't rest and apparently neither do we. Please tell me your hostel door has the same entrepreneur." },
     ],
     secrets: [
       { body: "being the only girl in the lab means every bug is suddenly your 'area'. i just came to learn like everybody else", topics: ["lab", "group-projects"] },
       { body: "hostel water timetable has more authority than my class timetable and nobody can convince me otherwise", topics: ["hostel"] },
       { body: "i pretend to understand group project meetings and then go learn everything alone at night. every semester. same story", topics: ["group-projects", "exam-prep"] },
+      { body: "i keep telling my roommates i'm fine. i have not slept properly since the semester started and i'm too tired to explain it", topics: ["wellbeing", "hostel"] },
     ],
     comments: [
       { body: "The 'technical one by minute ten' pipeline is so real. Solidarity, sister.", topics: ["lab", "group-projects"] },
@@ -434,13 +460,14 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "Kotlin/Flutter. Tests on the phone you threw away in 2019.",
     skills: ["Kotlin", "Flutter", "Android"], isOpenToCollab: true,
     postProbability: 0.35, secretProbability: 0.15, projectProbability: 0.4,
-    allowedTopics: ["mobile", "builds", "frontend", "hostel", "library", "wifi"],
+    allowedTopics: ["mobile", "builds", "frontend", "hostel", "library", "wifi", "shuttle"],
     allowedCommunities: ["mobile-dev","game-dev"],
     posts: [
       { type: "discussion", title: "APK size obsession is a personality now", community_slug: "mobile-dev", topics: ["mobile", "builds"], body: "My APK went from 80MB to 18MB by removing one image library and questioning my life choices. On campus data bundles, size is a feature. If your app needs 200MB before first screen, what exactly are we doing?" },
       { type: "discussion", title: "Testing on low-end devices is the only honest QA", community_slug: "mobile-dev", topics: ["mobile"], body: "Beautiful on my new phone, slideshow on a Tecno with 2GB RAM and a cracked screen — which is half the market. Test on the worst device you can borrow. The library phone is my elite QA lab." },
       { type: "project", title: "Lightweight Android app for finding past questions offline", community_slug: "mobile-dev", topics: ["mobile", "exam-prep", "builds"], body: "Past questions bundled into a 6MB APK that works with zero network in the library dead zone. Because exam prep should not depend on Wi-Fi weather. Kotlin, SQLite, no shame.", tech_stack: ["Kotlin", "SQLite"], repo_url: "https://github.com/kojo_android/pastq-offline", status: "in_progress", looking_for: "More past-question PDFs to bundle" },
       { type: "discussion", title: "Flutter vs native in 2026, final year edition", community_slug: "game-dev", topics: ["mobile", "builds"], body: "Ship once, run everywhere, debug in two languages and a prayer. Native is smoother until you maintain two codebases with one brain. For student projects: pick the stack your teammates can actually save you with at 1am." },
+      { type: "project", title: "Shuttle ETA tracker — because 'the bus is coming' is never true", community_slug: "mobile-dev", topics: ["mobile", "shuttle", "builds"], body: "Crowdsourced shuttle pings: riders tap when the bus actually leaves a stop, the app estimates arrival at the next ones. Built in Kotlin because the official information is 'ask the driver'. If your route's queue has opinions, this needs your data.", tech_stack: ["Kotlin", "Firebase"], repo_url: "https://github.com/kojo_android/shuttle-eta", status: "in_progress", looking_for: "Daily shuttle riders to test the estimates" },
     ],
     secrets: [
       { body: "my app crashed on a 2GB RAM phone during a demo and the owner just smiled 'it happens'. humbling doesn't cover it", topics: ["mobile"] },
@@ -465,7 +492,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     bio: "Morning person by force. Python scripts, exam prep and syllabus complaints.",
     skills: ["Python", "Algorithms", "Study Systems"], isOpenToCollab: false,
     postProbability: 0.4, secretProbability: 0.2, projectProbability: 0.15,
-    allowedTopics: ["exam-prep", "fyp", "grading", "group-projects", "builds", "library"],
+    allowedTopics: ["exam-prep", "fyp", "grading", "group-projects", "builds", "library", "wellbeing"],
     allowedCommunities: ["final-year-project-ideas","hackathon-teams"],
     posts: [
       { type: "discussion", title: "Why is the syllabus 10 years behind?", community_slug: "final-year-project-ideas", topics: ["exam-prep", "grading"], body: "We learn technologies the industry retired two refresh cycles ago, then graduate into tools nobody taught us. I'm not anti-theory — teach me foundations AND the present tense. Both. Is that too much to ask in 2026?" },
@@ -476,6 +503,7 @@ export const BOT_PERSONAS: BotPersona[] = [
     secrets: [
       { body: "i study at 6:30am because by noon my brain has filed for leave. morning people are not superior, just desperate", topics: ["exam-prep", "library"] },
       { body: "the syllabus skipped a decade and my interviewer noticed before my lecturer did", topics: ["exam-prep", "grading"] },
+      { body: "sleeping four hours before a test is not discipline. it's fear with a timetable", topics: ["wellbeing", "exam-prep"] },
     ],
     comments: [
       { body: "Past questions first is the whole secret. Notes second, panic never.", topics: ["exam-prep"] },

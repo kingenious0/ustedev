@@ -255,7 +255,7 @@ export function AppShell({
             <div className="px-3 mt-5">
               <GetAppButton />
             </div>
-            <p className="text-[13px] leading-[19px] text-tx-meta px-3 mt-6">Campus only. Be honest, not cruel.</p>
+            <p className="text-[13px] leading-[19px] text-tx-meta px-3 mt-6">What you can&apos;t say in the group chat. Be honest, not cruel.</p>
             <p className="text-[11px] leading-[16px] text-tx-meta px-3 mt-1.5">
               UsteDev is an independent community built by students at USTED. Founded by Kingenious with fellow student developers. Not affiliated with USTED/AAMUSTED.
             </p>
@@ -471,7 +471,7 @@ export function AppShell({
               <GetAppButton />
             </div>
             <p className="px-4 pb-6 text-[11px] leading-[16px] text-tx-meta">
-              Independent community by USTED students. Founded by Kingenious with fellow devs. Not affiliated with USTED.
+              What you can&apos;t say in the group chat. Independent community by USTED students. Founded by Kingenious with fellow devs. Not affiliated with USTED.
             </p>
           </div>
         </>

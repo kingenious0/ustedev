@@ -45,7 +45,7 @@ export default function SignupPage() {
   return (
     <AuthShell>
       <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-tx-strong mt-3.5">Join UsteDev</h1>
-      <p className="text-[14.5px] text-tx-body mt-1">Campus only. Takes under a minute.</p>
+      <p className="text-[14.5px] text-tx-body mt-1">What you can&apos;t say in the group chat. Takes under a minute.</p>
 
       <div className="mt-6 flex flex-col gap-4">
         <GithubAuthButton />
