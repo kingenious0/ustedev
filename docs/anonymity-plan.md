@@ -141,7 +141,7 @@ Endpoints: create-post accepts `is_anonymous` (default true; forced false for pr
 
 Indomie, Sandwich, Egg Sandwich, Kenkey, Ice Kenkey, Waakye, Shito, Kelewele, Gob3, Banku, Fufu, Jollof, Fried Rice, Hausa Koko, Tom Brown, Bofrot, Chinchinga, Fried Yam, Red Red, Tuo Zaafi, Light Soup, Groundnut Soup, Palm Nut Soup, Okro Soup, Kontomire, Ampesi, Fried Plantain, Boiled Plantain, Yam Balls, Tatale, Kaklo, Apapransa, Akple, Eto, Ayoyo, Garden Egg, Gari Soakings, Koose, Kooko, Sobolo, Brukina, Pure Water, Fried Fish, Grilled Tilapia, Khebab, Suya, Gizzard, Beans, Rice Balls, Omotuo, Tea Bread, Butter Bread, Sugar Bread, Meat Pie, Sausage Roll, Doughnut, Noodles, Spaghetti, Omelette, Hot Dog, Burger, Pizza, Shawarma, Wings, Fries, Popcorn, Biscuit, Toffee, Ice Cream, Pancake, Pawpaw, Mango, Pineapple, Watermelon, Orange, Coconut, Tigernut, Groundnut, Cashew, Fig, Avocado, Tomato, Pepper, Ginger, Cassava, Cocoyam, Plantain, Yam
 
-82 names. Overflow numeration covers threads larger than the active list.
+88 names. Overflow numeration covers threads larger than the active list.
 
 ## 11. Decisions needed from founder before Phase 1
 
