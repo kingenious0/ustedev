@@ -1,7 +1,7 @@
 {
   "name": "UsteDev",
   "short_name": "UsteDev",
-  "description": "Build. Talk. Team up.",
+  "description": "The USTED campus feed. Say it. No name attached.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -18,7 +18,7 @@
   ],
   "shortcuts": [
     { "name": "New post", "url": "/submit", "description": "Share what you're building" },
-    { "name": "Secrets", "url": "/secrets", "description": "Anonymous, be honest not cruel" },
+    { "name": "Campus feed", "url": "/", "description": "Anonymous posts, polls and questions" },
     { "name": "Collab board", "url": "/collab", "description": "Find teammates" }
   ]
 }

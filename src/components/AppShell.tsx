@@ -261,6 +261,7 @@ export function AppShell({
               <span aria-hidden="true"> · </span>
               <Link href="/privacy" className="hover:text-tx-primary transition-colors duration-state">Privacy</Link>
             </p>
+            <p className="text-[12px] leading-[17px] text-tx-meta px-3 mt-1.5">Anonymous by default. Named when you build.</p>
             <p className="text-[11px] leading-[16px] text-tx-meta px-3 mt-1.5">
               UsteDev is an independent community built by students at USTED. Founded by Kingenious with fellow student developers. Not affiliated with USTED/AAMUSTED.
             </p>
@@ -473,7 +474,8 @@ export function AppShell({
               </Link>
               <GetAppButton />
             </div>
-            <p className="px-4 pb-6 text-[11px] leading-[16px] text-tx-meta">
+            <p className="px-4 text-[12px] leading-[17px] text-tx-meta">Anonymous by default. Named when you build.</p>
+            <p className="px-4 pb-6 mt-1.5 text-[11px] leading-[16px] text-tx-meta">
               What you can&apos;t say in the group chat. Independent community by USTED students. Founded by Kingenious with fellow devs. Not affiliated with USTED.
             </p>
           </div>

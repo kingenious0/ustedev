@@ -137,7 +137,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <Card className="px-4 py-4 flex items-center gap-4 flex-wrap">
           <Ted state="idle" size={52} />
           <div className="flex-1 min-w-[200px]">
-            <p className="text-[17px] font-semibold text-tx-strong leading-[24px]">Show your work. Find your team.</p>
+            <p className="text-[17px] font-semibold text-tx-strong leading-[24px]">Say it. No name attached.</p>
             <p className="text-[14px] text-tx-body mt-0.5">Join UsteDev to post, vote and find collaborators on campus.</p>
           </div>
           <Link href="/signup" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-5 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">

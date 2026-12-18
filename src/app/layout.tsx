@@ -31,7 +31,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ustedev.tech"),
   title: { default: "UsteDev", template: "%s · UsteDev" },
-  description: "Build. Talk. Team up.",
+  description: "The USTED campus feed. Say it. No name attached.",
   applicationName: "UsteDev",
   manifest: "/site.webmanifest",
   appleWebApp: { capable: true, title: "UsteDev", statusBarStyle: "black-translucent" },
@@ -45,14 +45,14 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "UsteDev",
-    description: "Build. Talk. Team up.",
+    description: "The USTED campus feed. Say it. No name attached.",
     type: "website",
-    images: [{ url: "/og-image-1200x630.png", width: 1200, height: 630, alt: "UsteDev — Build. Talk. Team up." }],
+    images: [{ url: "/og-image-1200x630.png", width: 1200, height: 630, alt: "The USTED campus feed. Say it. No name attached." }],
   },
   twitter: {
     card: "summary_large_image",
     title: "UsteDev",
-    description: "Build. Talk. Team up.",
+    description: "The USTED campus feed. Say it. No name attached.",
     images: ["/og-image-1200x630.png"],
   },
 };

@@ -90,7 +90,7 @@ export function WelcomeModal({ show, username, userId, message }: { show: boolea
             <p className="text-[14px] leading-[21px] text-tx-body whitespace-pre-wrap mt-3">{message}</p>
           ) : (
             <p className="text-[14px] leading-[21px] text-tx-body mt-3">
-              The place campus devs show their work. Post a project, find collaborators, and say the honest thing in Secrets.
+              The USTED campus feed. Post something, start a poll, or show a project. Anonymous by default.
             </p>
           )}
         </div>
