@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Query } from "node-appwrite";
 import { getAccount, setSessionCookie, errorResponse, HttpError } from "@/server/auth";
 import { tables, usersAdmin } from "@/server/appwrite";
-import { getUserById, getUserByLinkedGithubAccountId } from "@/server/repos";
+import { getUserById, getUserByLinkedGithubAccountId, getUserByLinkedGoogleAccountId } from "@/server/repos";
 import { ENDPOINT, PROJECT_ID } from "@/server/generated/appwrite/constants";
 import type { Users } from "@/server/generated/appwrite/types";
 
@@ -124,18 +124,25 @@ export async function POST(req: Request) {
     }
 
     // Link mode: a signed-in user started this flow from Settings — attach
-    // the GitHub identity to THAT profile instead of signing into the
-    // duplicate OAuth account. Existing session cookie stays untouched.
+    // the OAuth identity to THAT profile instead of signing into the
+    // duplicate OAuth account. Cookie is "<provider>:<userId>" (legacy
+    // bare userId values are GitHub). Existing session cookie stays untouched.
     const cookieStore = await cookies();
-    const linkUserId = cookieStore.get("ustedev_oauth_link")?.value ?? "";
-    if (linkUserId) {
+    const linkCookie = cookieStore.get("ustedev_oauth_link")?.value ?? "";
+    if (linkCookie) {
       cookieStore.delete("ustedev_oauth_link");
-      const canonical = await getUserById(linkUserId).catch(() => null);
+      const [maybeProvider, maybeUserId] = linkCookie.includes(":") ? linkCookie.split(":", 2) : ["github", linkCookie];
+      const provider = maybeProvider === "google" ? "google" : "github";
+      const canonical = await getUserById(maybeUserId).catch(() => null);
       if (!canonical) return NextResponse.json({ redirectTo: "/settings?link=error" });
       try {
-        await linkGithubToCanonical(canonical, account.$id);
-        console.error(`[oauth-session] linked github -> user ${canonical.$id.slice(0, 6)}`);
-        return NextResponse.json({ redirectTo: "/settings?linked=github" });
+        if (provider === "google") {
+          await tables.users.update(canonical.$id, { linked_google_account_id: account.$id } as never);
+        } else {
+          await linkGithubToCanonical(canonical, account.$id);
+        }
+        console.error(`[oauth-session] linked ${provider} -> user ${canonical.$id.slice(0, 6)}`);
+        return NextResponse.json({ redirectTo: `/settings?linked=${provider}` });
       } catch (e) {
         console.error("[oauth-session] linking failed:", e);
         return NextResponse.json({ redirectTo: "/settings?link=error" });
@@ -144,9 +151,11 @@ export async function POST(req: Request) {
 
     let existing = await getUserById(account.$id).catch(() => null);
     if (!existing) {
-      // Previously linked GitHub identity: route to the canonical profile by
-      // minting a session for it server-side.
-      const linked = await getUserByLinkedGithubAccountId(account.$id).catch(() => null);
+      // Previously linked OAuth identity (GitHub or Google): route to the
+      // canonical profile by minting a session for it server-side.
+      const linked =
+        (await getUserByLinkedGithubAccountId(account.$id).catch(() => null)) ??
+        (await getUserByLinkedGoogleAccountId(account.$id).catch(() => null));
       if (linked) {
         const sess = (await usersAdmin.createSession(linked.$id).catch(() => null)) as unknown as { secret?: string } | null;
         if (sess?.secret) {

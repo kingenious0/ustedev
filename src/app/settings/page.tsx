@@ -5,7 +5,7 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { ChangePasswordForm, DeleteAccountForm, NotificationPrefsForm } from "@/components/AccountForms";
 import { Avatar } from "@/components/Avatar";
 import { Card, Field, inputCls, RoleBadge } from "@/components/ui";
-import { GithubAuthButton } from "@/components/AuthShell";
+import { GithubAuthButton, GoogleAuthButton } from "@/components/AuthShell";
 import { DisconnectGithubButton } from "@/components/GithubLink";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +17,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   if (!viewer) redirect("/login");
   const sp = await searchParams;
   const githubLinked = !!viewer.linked_github_account_id;
+  const googleLinked = !!viewer.linked_google_account_id;
 
   return (
     <div className="max-w-[640px]">
@@ -36,30 +37,51 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="flex flex-col gap-4">
-        {sp.linked === "github" && (
+        {(sp.linked === "github" || sp.linked === "google") && (
           <p className="text-[13.5px] px-4 py-3 rounded-btn border border-line" style={{ color: "var(--badge-shipped-text)" }} role="status">
-            GitHub linked to this profile. Signing in with GitHub will land you here.
+            {sp.linked === "github" ? "GitHub" : "Google"} linked to this profile. Signing in with {sp.linked === "github" ? "GitHub" : "Google"} will land you here.
           </p>
         )}
         {sp.link === "error" && (
           <p className="text-[13.5px] px-4 py-3 rounded-btn border border-line" style={{ color: "var(--badge-error-text)" }} role="alert">
-            GitHub linking didn’t go through. Try again from this page.
+            Linking didn’t go through. Try again from this page.
           </p>
         )}
 
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[15px] mb-1.5">Linked accounts</h2>
           <p className="text-[13.5px] text-tx-meta leading-[20px]">
-            {githubLinked
-              ? "GitHub is linked to this profile. Signing in with GitHub will land you here — your name, posts, and followers stay put."
-              : "Link GitHub to sign in with one tap. We only fill empty profile fields (avatar, bio, skills) — your existing name and posts never change."}
+            Link Google or GitHub to sign in with one tap. Your existing name, posts and followers stay put.
           </p>
-          <div className="mt-3.5 max-w-[320px]">
-            {githubLinked ? (
-              <DisconnectGithubButton />
-            ) : (
-              <GithubAuthButton label="Link GitHub account" href="/api/auth/oauth/github?link=1" />
-            )}
+
+          <div className="mt-3.5 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3 flex-wrap border border-line rounded-btn px-3.5 py-3">
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium text-tx-primary">Google</p>
+                <p className="text-[12.5px] text-tx-meta">{googleLinked ? "Linked to this profile." : "Not linked."}</p>
+              </div>
+              <div className="shrink-0 max-w-[320px]">
+                {googleLinked ? (
+                  <DisconnectGithubButton provider="google" />
+                ) : (
+                  <GoogleAuthButton label="Link Google account" href="/api/auth/oauth/google?link=1" />
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 flex-wrap border border-line rounded-btn px-3.5 py-3">
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium text-tx-primary">GitHub</p>
+                <p className="text-[12.5px] text-tx-meta">{githubLinked ? "Linked to this profile. Empty profile fields are filled from GitHub." : "Not linked."}</p>
+              </div>
+              <div className="shrink-0 max-w-[320px]">
+                {githubLinked ? (
+                  <DisconnectGithubButton />
+                ) : (
+                  <GithubAuthButton label="Link GitHub account" href="/api/auth/oauth/github?link=1" />
+                )}
+              </div>
+            </div>
           </div>
         </Card>
 

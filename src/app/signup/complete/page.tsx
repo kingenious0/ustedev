@@ -46,6 +46,11 @@ export default async function CompleteSignupPage() {
       <p className="text-[14.5px] text-tx-body mt-1">
         Signed in{name ? ` as ${name}` : ""}. Pick your UsteDev username and add your index number to finish.
       </p>
+      <p className="text-[13px] leading-[19px] text-tx-meta mt-3">
+        Already have a UsteDev account?{" "}
+        <a href="/login" className="text-accent hover:brightness-110 transition duration-state">Sign in with email instead</a>
+        {" "}— then link Google or GitHub from Settings so this never asks again.
+      </p>
       <CompleteSignupForm suggestedUsername={suggestedUsername} />
     </AuthShell>
   );

@@ -473,6 +473,14 @@ export async function getUserByLinkedGithubAccountId(accountId: string): Promise
   return res.rows[0] ?? null;
 }
 
+export async function getUserByLinkedGoogleAccountId(accountId: string): Promise<Users | null> {
+  if (!accountId) return null;
+  const res = await tables.users.list({
+    queries: (q: any) => [q.equal("linked_google_account_id", accountId), q.limit(1)],
+  });
+  return res.rows[0] ?? null;
+}
+
 export async function getBotSettings() {
   return safeGet(() => tables.botSettings.get("global"));
 }

@@ -29,7 +29,8 @@ export async function GET(req: Request) {
       // Remember which signed-in profile this OAuth flow should link to.
       const viewer = await getCurrentUser().catch(() => null);
       if (viewer) {
-        res.cookies.set("ustedev_oauth_link", viewer.$id, {
+        // "<provider>:<userId>" so the session route knows which column to link.
+        res.cookies.set("ustedev_oauth_link", `github:${viewer.$id}`, {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
           sameSite: "lax",

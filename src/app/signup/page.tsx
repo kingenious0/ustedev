@@ -48,7 +48,7 @@ export default function SignupPage() {
       <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-tx-strong mt-3.5">Join UsteDev</h1>
       <p className="text-[14.5px] text-tx-body mt-1">What you can&apos;t say in the group chat. Takes under a minute.</p>
 
-      <AuthProviders note="Google or GitHub creates your account in one tap. Already have an account? Use email below (you can link GitHub later in Settings).">
+      <AuthProviders note="Google or GitHub creates your account in one tap. Already have an account? Use email below (you can link Google or GitHub later in Settings).">
       <form onSubmit={submit} className="flex flex-col gap-4 mt-2">
         <Field label="Username" htmlFor="su-username" helper="Lowercase, no spaces. This is how people @ you.">
           <div className="flex items-center border border-line-input bg-canvas rounded-btn px-3.5 min-h-[44px] focus-within:border-accent transition-colors duration-state">

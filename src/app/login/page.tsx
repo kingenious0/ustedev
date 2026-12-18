@@ -41,7 +41,7 @@ function LoginInner() {
 
       <AuthProviders
         defaultOpen={!!searchParams.get("id") || searchParams.get("error") === "oauth"}
-        note="New here? Google or GitHub creates your account. Already have one? Use email below (you can link GitHub later in Settings)."
+        note="New here? Google or GitHub creates your account. Already have one? Use email below (you can link Google or GitHub later in Settings)."
       >
       <form onSubmit={submit} className="flex flex-col gap-4 mt-2">
         <div>

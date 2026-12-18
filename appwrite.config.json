@@ -299,6 +299,15 @@
           "size": 64,
           "default": "",
           "encrypt": false
+        },
+        {
+          "key": "linked_google_account_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
         }
       ],
       "indexes": [
@@ -589,8 +598,7 @@
           "type": "text",
           "required": false,
           "array": false,
-          "default": "",
-          "encrypt": false
+          "default": ""
         },
         {
           "key": "tech_stack",
@@ -866,8 +874,7 @@
           "type": "text",
           "required": true,
           "array": false,
-          "default": null,
-          "encrypt": false
+          "default": null
         },
         {
           "key": "upvotes",
@@ -961,8 +968,7 @@
           "type": "text",
           "required": true,
           "array": false,
-          "default": null,
-          "encrypt": false
+          "default": null
         },
         {
           "key": "is_anonymous",
