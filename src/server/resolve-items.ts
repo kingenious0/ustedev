@@ -101,7 +101,7 @@ export async function resolveItems(
         authorUsername: anonymous ? null : author?.username ?? null,
         isAnonymous: anonymous,
         href: c.target_type === "secret" ? `/secrets/${c.target_id}` : `/post/${c.target_id}#comments`,
-        contextLabel: c.target_type === "secret" ? "on a secret" : "on a post",
+        contextLabel: c.is_anonymous || c.target_type === "secret" ? "on an anonymous post" : "on a post",
         targetType: c.target_type,
         targetId: c.target_id,
       };

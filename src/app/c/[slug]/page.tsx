@@ -94,7 +94,7 @@ export default async function CommunityDetailPage({ params }: { params: Promise<
           <h2 className="font-semibold text-tx-strong text-[14px] mb-3">About c/{community.slug}</h2>
           <p className="text-[14px] leading-[21px] text-tx-body">{community.description || "No description yet."}</p>
           <p className="font-mono text-[12px] text-tx-meta mt-3">{community.member_count ?? 0} members · {posts.length} recent posts shown</p>
-          <Link href={viewer ? "/submit?type=discussion" : "/login"} className="mt-3.5 w-full inline-flex items-center justify-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
+          <Link href={viewer ? "/submit?type=post" : "/login"} className="mt-3.5 w-full inline-flex items-center justify-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
             Post in c/{community.slug}
           </Link>
         </Card>

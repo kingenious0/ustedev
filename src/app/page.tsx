@@ -14,10 +14,11 @@ import { DensityToggle } from "@/components/DensityToggle";
 import { isBlankValue } from "@/lib/format";
 import type { Posts } from "@/server/generated/appwrite/types";
 import { getAppConfig } from "@/server/sealed";
+import { tables } from "@/server/appwrite";
 
 export const dynamic = "force-dynamic";
 
-type Filter = "all" | "posts" | "polls" | "projects";
+type Filter = "all" | "gist" | "questions" | "polls" | "projects";
 type Sort = "hot" | "new" | "top";
 
 function hotScore(score: number, createdIso: string): number {
@@ -25,28 +26,42 @@ function hotScore(score: number, createdIso: string): number {
   return score / Math.pow(ageH + 2, 1.5);
 }
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ filter?: string; sort?: string; page?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ filter?: string; sort?: string; page?: string; view?: string }> }) {
   const sp = await searchParams;
-  // Legacy filter values (discussion/secrets) land on the unified Posts filter.
-  const rawFilter = sp.filter === "discussion" || sp.filter === "secrets" ? "posts" : sp.filter;
-  const filter: Filter = (["posts", "polls", "projects"].includes(rawFilter ?? "") ? rawFilter : "all") as Filter;
+  // Legacy filter values land on the unified feed: discussion/posts → Gist, secrets → All.
+  const legacy: Record<string, string> = { discussion: "gist", posts: "gist", secrets: "all" };
+  const rawFilter = legacy[sp.filter ?? ""] ?? sp.filter;
+  const filter: Filter = (["gist", "questions", "polls", "projects"].includes(rawFilter ?? "") ? rawFilter : "all") as Filter;
   const sort: Sort = sp.sort === "top" || sp.sort === "new" ? sp.sort : "hot";
   const page = Math.max(0, parseInt(sp.page ?? "0", 10) || 0);
   const viewer = await getCurrentUser();
 
   const typesForFilter: Record<Filter, string[] | undefined> = {
     all: ["post", "poll", "question", "project", "discussion"],
-    posts: ["post", "question", "discussion"],
+    gist: ["post", "discussion"],
+    questions: ["question"],
     polls: ["poll"],
     projects: ["project"],
   };
   const limit = 15;
   const isHot = sort === "hot";
 
+  // Following view: only content from people you follow or communities you joined.
+  const [followRes, membershipsForView] = viewer
+    ? await Promise.all([
+        tables.follows.list({ queries: (q: any) => [q.equal("follower_id", viewer.$id), q.limit(500)] }).catch(() => ({ rows: [] as any[] })),
+        listMemberships(viewer.$id).catch(() => ({ rows: [] as any[] })),
+      ])
+    : [{ rows: [] as any[] }, { rows: [] as any[] }];
+  const followedIds = new Set((followRes.rows as any[]).map((r) => String(r.followee_id)));
+  const joinedCommunityIds = new Set((membershipsForView.rows as any[]).map((m) => String(m.community_id)));
+  const canFollowView = !!viewer && (followedIds.size > 0 || joinedCommunityIds.size > 0);
+  const following = canFollowView && sp.view === "following";
+
   const postsRes = await listPosts({
     types: typesForFilter[filter],
     sort: sort === "top" ? "top" : "new",
-    limit: isHot ? 50 : limit,
+    limit: isHot ? (following ? 200 : 50) : limit,
     offset: isHot ? 0 : page * limit,
   });
 
@@ -55,10 +70,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (hiddenKeys.size > 0) {
     posts = posts.filter((p) => !hiddenKeys.has(`post:${p.$id}`) && !hiddenKeys.has(`secret:${p.$id}`));
   }
+  if (following) {
+    posts = posts.filter((p) => (p.author_id ? followedIds.has(p.author_id) : false) || (p.community_id ? joinedCommunityIds.has(p.community_id) : false));
+  }
   type Item = { at: string; score: number; post: Posts };
   let items: Item[] = posts.map((p) => ({ at: p.$createdAt, score: p.upvotes ?? 0, post: p }));
   if (isHot) {
-    items.sort((a, b) => hotScore(b.score, b.at) - hotScore(a.score, a.at));
+    // All-feed nudge: anonymous posts rank slightly above equally-hot named ones (recency still dominates).
+    const rank = (i: Item) => hotScore(i.score, i.at) * (i.post.is_anonymous && filter === "all" ? 1.15 : 1);
+    items.sort((a, b) => rank(b) - rank(a));
     items = items.slice(page * limit, page * limit + limit);
     posts = items.map((i) => i.post);
   } else if (sort === "top") {
@@ -67,15 +87,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     items.sort((a, b) => b.at.localeCompare(a.at));
   }
 
-  const [viewerMembershipsRes, authors, communities, postVotes, postAttachments, postSaves, collabRes, openRes] = await Promise.all([
+  const [viewerMembershipsRes, authors, communities, postVotes, postAttachments, postSaves] = await Promise.all([
     viewer ? listMemberships(viewer.$id) : Promise.resolve({ rows: [] as Awaited<ReturnType<typeof listMemberships>>["rows"] }),
     getUsersByIds(posts.map((p) => p.author_id ?? "")),
     getCommunitiesByIds(posts.map((p) => p.community_id ?? "")),
     getVotesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
     listAttachmentsFor("post", posts.map((p) => p.$id)),
     getSavesFor(viewer?.$id ?? null, "post", posts.map((p) => p.$id)),
-    listPosts({ collabIntent: "seeking_teammates", limit: 3 }),
-    listPosts({ openToCollab: true, limit: 3 }),
   ]);
   // Poll counts + viewer's own poll choice (counts-only data crosses to the client).
   const pollPosts = posts.filter((p) => p.type === "poll");
@@ -89,16 +107,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       pollPosts.forEach((p, i) => myPollOptionById.set(p.$id, (mine[i] as any)?.poll_option ?? null));
     }
   }
-  const collabMap = new Map<string, Posts>();
-  [...collabRes.rows, ...openRes.rows].forEach((p) => collabMap.set(p.$id, p));
-  const collabPosts = [...collabMap.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt)).slice(0, 3);
-  const collabAuthors = await getUsersByIds(collabPosts.map((p) => p.author_id ?? ""));
   const announcement = await getWelcomeAnnouncement().catch(() => null);
   const campusIntro = await getAppConfig<{ body?: string; active?: boolean }>("campus_intro").catch(() => ({ body: "", active: true }));
   // Welcome modal: anyone who hasn't posted yet (new joiners AND pre-existing lurkers), once per user.
   const isNewMember = !!viewer && (viewer.post_count ?? 0) === 0;
 
-  const mk = (f: string, s: string) => `/?filter=${f}&sort=${s}`;
+  const mk = (f: string, s: string, keepView = false) => `/?filter=${f}&sort=${s}${keepView && following ? "&view=following" : ""}`;
   const segCls = (active: boolean) =>
     `px-3 py-1 rounded-md text-[14px] leading-[20px] min-h-[32px] inline-flex items-center transition-colors duration-state ${active ? "text-tx-strong font-medium" : "text-tx-body hover:text-tx-primary"}`;
   const segStyle = (active: boolean) => (active ? { background: "var(--segment-active)" } : undefined);
@@ -127,7 +141,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             href="/submit?type=post"
             className="flex-1 min-w-0 min-h-[40px] inline-flex items-center px-3 sm:px-3.5 rounded-btn border border-line-input bg-canvas text-tx-meta text-[14.5px] hover:border-line-emphasis transition-colors duration-state truncate"
           >
-            Share what you&apos;re building or ask something...
+            What&apos;s the gist? Say it. No name attached.
           </Link>
           <Link href="/submit?type=post" aria-label="New text post" className={`hidden sm:inline-flex ${composerIconBtn}`}><Icon name="image" size={17} /></Link>
           <Link href="/submit?type=poll" aria-label="New poll" className={`hidden sm:inline-flex ${composerIconBtn}`}><Icon name="barChart" size={17} /></Link>
@@ -146,17 +160,19 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </Card>
       )}
 
-      {/* Sort + filter row */}
+      {/* For you / Following + sort + filter row */}
       <div className="flex items-center justify-between gap-3 mt-5 mb-3 flex-wrap">
-        <div className="inline-flex items-center gap-1 rounded-[9px] border border-line p-[3px]" style={{ background: "var(--segment-bg)" }} role="tablist" aria-label="Sort feed">
-          <Link href={mk(filter, "hot")} role="tab" aria-selected={sort === "hot"} className={segCls(sort === "hot")} style={segStyle(sort === "hot")}>Hot</Link>
-          <Link href={mk(filter, "new")} role="tab" aria-selected={sort === "new"} className={segCls(sort === "new")} style={segStyle(sort === "new")}>New</Link>
-          <Link href={mk(filter, "top")} role="tab" aria-selected={sort === "top"} className={segCls(sort === "top")} style={segStyle(sort === "top")}>Top</Link>
+        <div className="inline-flex items-center gap-1 rounded-[9px] border border-line p-[3px]" style={{ background: "var(--segment-bg)" }} role="tablist" aria-label="Feed view">
+          <Link href={mk(filter, sort)} role="tab" aria-selected={!following} className={segCls(!following)} style={segStyle(!following)}>For you</Link>
+          {/* Hidden until the viewer follows someone or joins a community. */}
+          {canFollowView && (
+            <Link href={`/?filter=${filter}&sort=${sort}&view=following`} role="tab" aria-selected={following} className={segCls(following)} style={segStyle(following)}>Following</Link>
+          )}
         </div>
         <div className="flex items-center gap-1 sm:gap-3">
-          {(["all", "posts", "polls", "projects"] as Filter[]).map((f) => (
-            <Link key={f} href={mk(f, sort)} className={`min-h-[32px] inline-flex items-center px-1 text-[14px] transition-colors duration-state ${filter === f ? "text-tx-strong font-medium" : "text-tx-meta hover:text-tx-primary"}`}>
-              {f === "all" ? "All" : f === "posts" ? "Posts" : f === "polls" ? "Polls" : "Projects"}
+          {(["all", "gist", "questions", "projects"] as Filter[]).map((f) => (
+            <Link key={f} href={mk(f, sort, true)} className={`min-h-[32px] inline-flex items-center px-1 text-[14px] transition-colors duration-state ${filter === f ? "text-tx-strong font-medium" : "text-tx-meta hover:text-tx-primary"}`}>
+              {f === "all" ? "All" : f === "gist" ? "Gist" : f === "questions" ? "Questions" : "Projects"}
             </Link>
           ))}
           <DensityToggle />
@@ -166,7 +182,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* Feed list — one flat container */}
       <Card className="overflow-hidden">
         {items.length === 0 ? (
-          <EmptyState title="Nothing here yet. Be the first." body="Post something, start a poll, or ask the campus a question." />
+          <EmptyState title={following ? "Nothing from people you follow yet." : "Nothing here yet. Be the first."} body={following ? "Follow students or join communities and their posts land here." : "Post something, start a poll, or ask the campus a question."} />
         ) : (
           items.map((item) => (
             <PostRow
@@ -200,21 +216,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         )
       )}
 
-      {collabPosts.length > 0 && (
-        <Card className="p-4 mt-2">
-          <h2 className="font-semibold text-tx-strong text-[14px] mb-2">Looking for collaborators</h2>
-          {collabPosts.map((p) => (
-            <Link key={p.$id} href={`/post/${p.$id}`} className="block py-2.5 border-b border-line last:border-0 group">
-              <span className="block text-tx-primary font-medium text-[14px] leading-[20px] group-hover:text-accent transition-colors duration-state line-clamp-2">{p.title}</span>
-              <span className="block text-[13px] text-tx-meta mt-0.5 truncate">
-                {!isBlankValue(p.looking_for) ? p.looking_for : (p.tech_stack ?? []).join(" · ") || `by @${collabAuthors.get(p.author_id ?? "")?.username ?? "someone"}`}
-              </span>
-            </Link>
-          ))}
-          <Link href="/collab" className="inline-flex items-center min-h-[44px] text-[13.5px] text-accent hover:brightness-110 transition duration-state">See all on the collab board</Link>
-        </Card>
-      )}
-
       <FeedPostFab isLoggedIn={!!viewer} />
       <WelcomeModal show={isNewMember} username={viewer?.username ?? ""} userId={viewer?.$id ?? ""} message={announcement?.is_active ? announcement.body ?? null : null} />
 
@@ -223,7 +224,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <h2 className="font-semibold text-tx-strong text-[14px] mb-2.5">About UsteDev</h2>
           <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">Built by student devs, open to every USTED student — show your work, find teammates, and say what the group chat won&apos;t.</p>
           <p className="text-[11px] leading-[16px] text-tx-meta mb-3.5">
-            UsteDev is an independent community built by students at USTED. Founded by Kingenious with fellow student developers. Not affiliated with USTED/AAMUSTED.
+            UsteDev is an independent, student-led community. Not affiliated with USTED/AAMUSTED.
           </p>
           <Link href={viewer ? "/communities" : "/signup"} className="w-full inline-flex items-center justify-center bg-accent text-on-accent font-semibold text-[14px] px-4 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
             Start a community

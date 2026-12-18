@@ -77,7 +77,7 @@ export function AttachmentPicker({
         continue;
       }
       const isImage = [...ATTACHMENT_CONFIG.imageMimeTypes].includes(file.type as never);
-      if (secret && !isImage) { setError("Secrets accept images only."); continue; }
+      if (secret && !isImage) { setError("Anonymous posts accept images only."); continue; }
       incoming.push({ file, preview: isImage ? URL.createObjectURL(file) : undefined });
     }
     setSelected(incoming);

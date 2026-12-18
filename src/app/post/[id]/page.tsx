@@ -157,7 +157,7 @@ export default async function PostDetailPage({
         {isAuthor && insights && insights.totalViews > 0 && (
           <span className="inline-flex items-center gap-1.5"><Icon name="eye" size={14} /> {insights.totalViews.toLocaleString("en-US")} views</span>
         )}
-        {post.type === "project" ? statusBadge(post) : post.type === "poll" ? <Badge variant="info">poll</Badge> : post.type === "question" ? <Badge variant="info">question</Badge> : <Badge variant="info">post</Badge>}
+        {post.type === "project" ? statusBadge(post) : post.type === "poll" ? <Badge variant="info">poll</Badge> : post.type === "question" ? <Badge variant="info">question</Badge> : <Badge variant="info">gist</Badge>}
         {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
         {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}
       </div>

@@ -122,7 +122,7 @@ function BadgeRow({ post }: { post: Posts }) {
   return (
     <div className="feed-compact-hide flex items-center gap-1.5 mt-2.5 flex-wrap">
       {post.is_pinned && <Badge variant="collab">Pinned</Badge>}
-      {post.type === "project" ? statusBadge(post) : post.type === "poll" ? <Badge variant="info">poll</Badge> : post.type === "question" ? <Badge variant="info">question</Badge> : <Badge variant="info">post</Badge>}
+      {post.type === "project" ? statusBadge(post) : post.type === "poll" ? <Badge variant="info">poll</Badge> : post.type === "question" ? <Badge variant="info">question</Badge> : <Badge variant="info">gist</Badge>}
       {(post.is_open_to_collab || post.collab_intent === "seeking_teammates") && <Badge variant="collab">open to collab</Badge>}
       {post.compensation === "paid" && <Badge variant="shipped">Paid gig</Badge>}
       {post.collab_intent === "seeking_team" && <Badge variant="info">looking to join</Badge>}

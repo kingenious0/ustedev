@@ -53,7 +53,7 @@ export default async function SavedPage() {
           )}
           {secretItems.length > 0 && (
             <section>
-              <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Saved secrets</h2>
+              <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Saved anonymous posts</h2>
               <Card className="overflow-hidden">
                 {secretItems.map((item) => <SecretRow key={item.secret.$id} {...item} />)}
               </Card>

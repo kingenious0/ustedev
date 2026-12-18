@@ -121,7 +121,7 @@ export default function SignupPage() {
         By signing up you agree to the <Link href="/rules" className="text-accent hover:brightness-110">community rules</Link>. Your name is never shown to other students unless you choose it — see <Link href="/privacy" className="text-accent hover:brightness-110">how privacy works</Link>.
       </p>
       <p className={authHelperCls + " mt-1.5"}>
-        Independent community by USTED students. Founded by Kingenious with fellow devs. Not affiliated with USTED.
+        UsteDev is an independent, student-led community. Not affiliated with USTED/AAMUSTED.
       </p>
     </AuthShell>
   );

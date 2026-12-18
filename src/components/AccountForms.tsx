@@ -148,8 +148,8 @@ export function NotificationPrefsForm({
 
       <div className={rowCls}>
         <div className="min-w-0">
-          <p className="text-[14px] text-tx-primary font-medium">New secrets</p>
-          <p className="text-[12.5px] text-tx-meta mt-0.5">Get notified when someone posts a new secret. On by default.</p>
+          <p className="text-[14px] text-tx-primary font-medium">New anonymous posts</p>
+          <p className="text-[12.5px] text-tx-meta mt-0.5">Get notified when someone posts anonymously. On by default.</p>
         </div>
         <button
           type="button"

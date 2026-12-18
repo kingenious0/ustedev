@@ -48,7 +48,7 @@ export default async function SubmitPage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <h1 className="text-page-title text-tx-strong">{editingId ? "Edit post" : "New post"}</h1>
-      <p className="text-[14.5px] text-tx-body mt-1 mb-[18px]">What&apos;s on your mind? Ask, gist, or share.</p>
+      <p className="text-[14.5px] text-tx-body mt-1 mb-[18px]">What&apos;s the gist? Say it. No name attached.</p>
       <SubmitForm
         communities={res.rows.map((c) => ({ slug: c.slug, name: c.name }))}
         initialTab={initialTab}

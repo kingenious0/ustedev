@@ -34,7 +34,7 @@ export function FeedPostFab({ isLoggedIn }: { isLoggedIn: boolean }) {
 
   return (
     <Link
-      href={isLoggedIn ? "/submit?type=discussion" : "/signup"}
+      href={isLoggedIn ? "/submit?type=post" : "/signup"}
       aria-label={isLoggedIn ? "Create a post" : "Join to post"}
       className="pop-in md:hidden fixed z-40 right-4 inline-flex items-center gap-1.5 bg-accent text-on-accent font-semibold text-[14px] px-4 rounded-full min-h-[48px] border border-line hover:brightness-110 transition duration-state"
       style={{ bottom: "calc(var(--tab-bar-height, 68px) + 24px + env(safe-area-inset-bottom, 0px))" }}

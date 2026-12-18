@@ -475,7 +475,7 @@ export default async function ProfilePage({
               )}
               {savedResolved.secretItems.length > 0 && (
                 <section>
-                  <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Saved secrets</h2>
+                  <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Saved anonymous posts</h2>
                   <Card className="overflow-hidden">{savedResolved.secretItems.map((item) => <SecretRow key={item.secret.$id} {...item} />)}</Card>
                 </section>
               )}
@@ -520,7 +520,7 @@ export default async function ProfilePage({
               )}
               {hiddenResolved.secretItems.length > 0 && (
                 <section>
-                  <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Hidden secrets</h2>
+                  <h2 className="font-semibold text-tx-strong text-[15px] mb-3">Hidden anonymous posts</h2>
                   <Card className="overflow-hidden">
                     {hiddenResolved.secretItems.map((item) => (
                       <div key={item.secret.$id}>

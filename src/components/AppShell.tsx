@@ -263,7 +263,7 @@ export function AppShell({
             </p>
             <p className="text-[12px] leading-[17px] text-tx-meta px-3 mt-1.5">Anonymous by default. Named when you build.</p>
             <p className="text-[11px] leading-[16px] text-tx-meta px-3 mt-1.5">
-              UsteDev is an independent community built by students at USTED. Founded by Kingenious with fellow student developers. Not affiliated with USTED/AAMUSTED.
+              UsteDev is an independent, student-led community. Not affiliated with USTED/AAMUSTED.
             </p>
           </aside>
         )}
@@ -293,9 +293,9 @@ export function AppShell({
               style={{ bottom: "calc(var(--tab-bar-height, 68px) + 24px + env(safe-area-inset-bottom, 0px))", background: "var(--tag-bg)" }}
             >
               {[
-                { href: "/submit?type=text", title: "Post", desc: "Ask something or start a discussion", icon: <Icon name="rows" size={20} />, tileBg: "var(--badge-info-bg)", tileText: "var(--badge-info-text)" },
+                { href: "/submit?type=post", title: "Gist", desc: "Say it. No name attached.", icon: <Icon name="rows" size={20} />, tileBg: "var(--badge-info-bg)", tileText: "var(--badge-info-text)" },
+                { href: "/submit?type=poll", title: "Poll", desc: "Ask the campus to vote", icon: <Icon name="barChart" size={20} />, tileBg: "var(--badge-secret-bg)", tileText: "var(--badge-secret-text)" },
                 { href: "/submit?type=project", title: "Project", desc: "Show something you built or need help with", icon: <Icon name="cube" size={20} />, tileBg: "var(--badge-collab-bg)", tileText: "var(--badge-collab-text)" },
-                { href: "/submit?type=secret", title: "Secret", desc: "Post anonymously", icon: <Icon name="lock" size={19} />, tileBg: "var(--badge-secret-bg)", tileText: "var(--badge-secret-text)" },
               ].map((row, i) => (
                 <Link
                   key={row.title}
@@ -328,7 +328,7 @@ export function AppShell({
           >
             {([
               { href: "/", label: "Feed", icon: <Icon name="home" size={21} /> },
-              { href: "/projects", label: "Projects", icon: <Icon name="cube" size={21} /> },
+              { href: "/?filter=polls", label: "Polls", icon: <Icon name="barChart" size={21} /> },
             ] as const).map((t) => {
               const isActive = active(t.href);
               return (
@@ -359,11 +359,13 @@ export function AppShell({
             </button>
 
             <Link
-              href="/?filter=polls"
-              className="relative flex-1 min-h-[44px] flex flex-col items-center justify-center gap-[3px] text-[12px] leading-[16px] transition-colors duration-state text-tx-body hover:text-tx-primary"
+              href="/communities"
+              aria-current={active("/communities") ? "page" : undefined}
+              className={`relative flex-1 min-h-[44px] flex flex-col items-center justify-center gap-[3px] text-[12px] leading-[16px] transition-colors duration-state ${active("/communities") ? "text-accent" : "text-tx-body hover:text-tx-primary"}`}
             >
-              <span className="relative inline-flex"><Icon name="barChart" size={21} /></span>
-              <span className="relative">Polls</span>
+              {active("/communities") && <span aria-hidden="true" className="absolute inset-x-1 inset-y-1.5 rounded-[18px]" style={{ background: "var(--badge-collab-bg)" }} />}
+              <span className="relative inline-flex"><Icon name="users" size={21} /></span>
+              <span className="relative">Communities</span>
             </Link>
             <Link
               href={user ? `/u/${user.username}` : "/login"}
@@ -437,7 +439,9 @@ export function AppShell({
             <nav aria-label="Custom feeds" className="flex flex-col px-2">
               {[
                 { href: "/", label: "All" },
-                { href: "/projects", label: "Projects" },
+                { href: "/?filter=gist", label: "Gist" },
+                { href: "/?filter=questions", label: "Questions" },
+                { href: "/?filter=projects", label: "Projects" },
                 { href: "/?filter=polls", label: "Polls" },
               ].map((l) => (
                 <Link
@@ -476,7 +480,7 @@ export function AppShell({
             </div>
             <p className="px-4 text-[12px] leading-[17px] text-tx-meta">Anonymous by default. Named when you build.</p>
             <p className="px-4 pb-6 mt-1.5 text-[11px] leading-[16px] text-tx-meta">
-              What you can&apos;t say in the group chat. Independent community by USTED students. Founded by Kingenious with fellow devs. Not affiliated with USTED.
+              What you can&apos;t say in the group chat. UsteDev is an independent, student-led community. Not affiliated with USTED/AAMUSTED.
             </p>
           </div>
         </>

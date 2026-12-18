@@ -123,7 +123,7 @@ export function CommentForm({
     }
   }
 
-  const placeholder = postAsMe ? (parentId ? "Reply..." : "Add to the discussion...") : parentId ? "Reply anonymously..." : "Add to the discussion...";
+  const placeholder = postAsMe ? (parentId ? "Reply..." : "Say something...") : parentId ? "Reply anonymously..." : "Say something anonymously...";
 
   if (!isLoggedIn) {
     return (

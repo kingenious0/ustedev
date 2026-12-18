@@ -168,7 +168,7 @@ export default async function CommentPage({
           href={`/post/${post.$id}`}
           className="shrink-0 inline-flex items-center gap-1.5 border border-line-input text-tx-primary text-[13.5px] font-medium px-3.5 rounded-btn min-h-[40px] hover:border-line-emphasis transition-colors duration-state"
         >
-          View full discussion <Icon name="arrowLeft" size={14} className="rotate-180" />
+          View full post <Icon name="arrowLeft" size={14} className="rotate-180" />
         </Link>
       </Card>
 
@@ -257,9 +257,9 @@ export default async function CommentPage({
         )}
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-2">Back to the post</h2>
-          <p className="text-[13.5px] leading-[20px] text-tx-body mb-3.5">Read the full discussion and every reply.</p>
+          <p className="text-[13.5px] leading-[20px] text-tx-body mb-3.5">Read the full post and every reply.</p>
           <Link href={`/post/${post.$id}`} className="w-full inline-flex items-center justify-center border border-line-input text-tx-primary text-[13.5px] font-medium px-4 py-2.5 rounded-btn min-h-[44px] hover:border-line-emphasis transition-colors duration-state">
-            View full discussion
+            View full post
           </Link>
         </Card>
       </RailSlot>
