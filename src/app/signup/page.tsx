@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AuthShell, GithubAuthButton, authLabelCls, authInputCls, authHelperCls } from "@/components/AuthShell";
+import { AuthShell, authLabelCls, authInputCls, authHelperCls } from "@/components/AuthShell";
+import { AuthProviders } from "@/components/AuthProviders";
 import { Field, VerifiedBadge } from "@/components/ui";
 import { USERNAME_RE, STUDENT_ID_RE, isUstedStudentIdFormat, passwordRules } from "@/lib/validation";
 
@@ -47,16 +48,8 @@ export default function SignupPage() {
       <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-tx-strong mt-3.5">Join UsteDev</h1>
       <p className="text-[14.5px] text-tx-body mt-1">What you can&apos;t say in the group chat. Takes under a minute.</p>
 
-      <div className="mt-6 flex flex-col gap-4">
-        <GithubAuthButton />
-        <div className="flex items-center gap-3" aria-hidden="true">
-          <span className="h-px flex-1 bg-line" />
-          <span className="font-mono text-[11px] text-tx-meta">OR WITH EMAIL</span>
-          <span className="h-px flex-1 bg-line" />
-        </div>
-      </div>
-
-      <form onSubmit={submit} className="flex flex-col gap-4 mt-4">
+      <AuthProviders note="Google or GitHub creates your account in one tap. Already have an account? Use email below (you can link GitHub later in Settings).">
+      <form onSubmit={submit} className="flex flex-col gap-4 mt-2">
         <Field label="Username" htmlFor="su-username" helper="Lowercase, no spaces. This is how people @ you.">
           <div className="flex items-center border border-line-input bg-canvas rounded-btn px-3.5 min-h-[44px] focus-within:border-accent transition-colors duration-state">
             <span className="text-tx-meta select-none mr-1 text-[15px]" aria-hidden="true">c/</span>
@@ -118,6 +111,7 @@ export default function SignupPage() {
           {busy ? "Creating account..." : "Create account"}
         </button>
       </form>
+      </AuthProviders>
 
       <p className="text-[14px] text-tx-body mt-4 text-center">
         Already have an account?{" "}

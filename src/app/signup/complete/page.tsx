@@ -44,7 +44,7 @@ export default async function CompleteSignupPage() {
     <AuthShell>
       <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-tx-strong mt-3.5">Finish your account</h1>
       <p className="text-[14.5px] text-tx-body mt-1">
-        Signed in with GitHub{name ? ` as ${name}` : ""}. Pick your UsteDev username and add your index number to finish.
+        Signed in{name ? ` as ${name}` : ""}. Pick your UsteDev username and add your index number to finish.
       </p>
       <CompleteSignupForm suggestedUsername={suggestedUsername} />
     </AuthShell>

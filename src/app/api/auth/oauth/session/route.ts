@@ -111,7 +111,7 @@ export async function POST(req: Request) {
         } catch { /* not a JWT — ignore */ }
       }
     }
-    if (!secret) throw new HttpError(401, "GitHub sign-in didn't go through.");
+    if (!secret) throw new HttpError(401, "Sign-in didn't go through.");
 
     const account = await getAccount(secret).catch(() => null);
     if (!account?.$id) {
@@ -120,7 +120,7 @@ export async function POST(req: Request) {
       }).catch(() => null);
       const probeBody = (await probe?.json().catch(() => ({}))) as { type?: string; message?: string };
       console.error(`[oauth-session] post-exchange account probe status=${probe?.status ?? "fetch-error"} type=${probeBody.type ?? ""} message=${(probeBody.message ?? "").slice(0, 160)}`);
-      throw new HttpError(401, "GitHub sign-in didn't go through.");
+      throw new HttpError(401, "Sign-in didn't go through.");
     }
 
     // Link mode: a signed-in user started this flow from Settings — attach
