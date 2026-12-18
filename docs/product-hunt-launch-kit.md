@@ -144,3 +144,22 @@ Pick a **Tuesday–Thursday, 12:01am Pacific** (= ~07:01 GMT in Ghana — maker 
 - **Bug:** apologize, ask steps, confirm logged.
 - **Feature request:** record it, give honest priority ("noted for after launch; here's the current workaround").
 - **Comparison:** explain the differentiator (single-campus density + collab tasks + anonymous secrets) without attacking anyone.
+
+## 12. MCP research findings (Product Hunt MCP, 2026-12-18)
+
+Queried live via the official Product Hunt MCP (`search_products`, `get_product_profile`,
+`get_alternatives`) as @kingenious. Closest comparables and their actual launch results:
+
+| Product | Pitch | Launch result |
+|---|---|---|
+| Bluelearn | "The largest community of tomorrow's builders" (student builders, campus network) | **579 points, #2 of the day** (2023-02-09) |
+| Bytes Base | AI-assisted dev community for universities ("connect developer minds") | **1 point, #294** (2026-10-12) |
+| Reverbit Community | Student-built dev community ("learn coding alone anymore") | **0 points, #598** (2026-04-14) |
+| Fizz | Campus social app ("What's Fizzin' on campus?") | 153 points, #17 (2023-08-14) |
+| DEV Community | Constructive social network for developers | 365 points, #1 (2017, era-inflated) |
+
+**Lessons baked into this kit:**
+1. **Distribution decides.** Bluelearn launched with an existing multi-campus ambassador network; the two near-identical generic pitches (Bytes Base, Reverbit) were invisible despite real products and GitHub repos. ⇒ The founding-cohort gate in §10 is not caution theatre — it is the whole game.
+2. **Specificity wins.** "One campus + project tasks teammates claim + anonymous secrets" is sharper than "connect developer minds." Lead with collab tasks (§3–4 already do).
+3. **Scale claims need proof.** Bluelearn could credibly say "largest"; we won't claim scale we don't have — "one campus, deliberately" is the honest version of the same story.
+4. Categories to use (verified via `get_categories` slugs in search results): Community / Developer Tools / Education topics remain the right neighbourhood; DEV Community's alternatives cluster (social networking, professional networking, community management) confirms the topic fit.
