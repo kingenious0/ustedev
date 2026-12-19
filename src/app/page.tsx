@@ -14,6 +14,7 @@ import { DensityToggle } from "@/components/DensityToggle";
 import { isBlankValue } from "@/lib/format";
 import type { Posts } from "@/server/generated/appwrite/types";
 import { getAppConfig, getSealedPostAuthorsFor } from "@/server/sealed";
+import { BrandLockup } from "@/components/BrandLockup";
 import { tables } from "@/server/appwrite";
 
 export const dynamic = "force-dynamic";
@@ -153,8 +154,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <Card className="px-4 py-4 flex items-center gap-4 flex-wrap">
           <Ted state="idle" size={52} />
           <div className="flex-1 min-w-[200px]">
-            <p className="text-[17px] font-semibold text-tx-strong leading-[24px]">Say it. No name attached.</p>
-            <p className="text-[14px] text-tx-body mt-0.5">Join UsteDev to post, vote and find collaborators on campus.</p>
+            <BrandLockup width={240} />
+            <p className="text-[14px] text-tx-body mt-2">The USTED campus feed. Post anonymously, ask anything, and show what you build.</p>
           </div>
           <Link href="/signup" className="inline-flex items-center bg-accent text-on-accent font-semibold text-[14px] px-5 py-2.5 rounded-btn min-h-[44px] hover:brightness-110 transition duration-state">
             Join UsteDev
@@ -225,7 +226,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <RailSlot>
         <Card className="p-4">
           <h2 className="font-semibold text-tx-strong text-[14px] mb-2.5">About UsteDev</h2>
-          <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">Built by student devs, open to every USTED student — show your work, find teammates, and say what the group chat won&apos;t.</p>
+          <p className="text-[14px] leading-[21px] text-tx-body mb-3.5">The USTED campus feed. Post anonymously, ask anything, and show what you build.</p>
           <p className="text-[11px] leading-[16px] text-tx-meta mb-3.5">
             UsteDev is an independent, student-led community. Not affiliated with USTED/AAMUSTED.
           </p>

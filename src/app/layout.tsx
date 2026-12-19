@@ -33,7 +33,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ustedev.tech"),
   title: { default: "UsteDev", template: "%s · UsteDev" },
-  description: "The USTED campus feed. Say it. No name attached.",
+  description: "The USTED campus feed. Post anonymously, ask anything, and show what you build.",
   applicationName: "UsteDev",
   manifest: "/site.webmanifest",
   appleWebApp: { capable: true, title: "UsteDev", statusBarStyle: "black-translucent" },
@@ -46,15 +46,17 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
   },
   openGraph: {
-    title: "UsteDev",
-    description: "The USTED campus feed. Say it. No name attached.",
+    // Matches head-snippet.html from brand pack v2. Versioned image URL busts
+    // stale share-preview caches (WhatsApp/Facebook/X) that key on the URL.
+    title: "UsteDev: Say it. No name attached.",
+    description: "The USTED campus feed. Post anonymously, ask anything, and show what you build.",
     type: "website",
-    images: [{ url: "/og-image-1200x630.png", width: 1200, height: 630, alt: "The USTED campus feed. Say it. No name attached." }],
+    images: [{ url: "/og-image-1200x630-v2.png", width: 1200, height: 630, alt: "UsteDev: Say it. No name attached." }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "UsteDev",
-    description: "The USTED campus feed. Say it. No name attached.",
+    title: "UsteDev: Say it. No name attached.",
+    description: "The USTED campus feed. Post anonymously, ask anything, and show what you build.",
     images: ["/og-image-1200x630.png"],
   },
 };

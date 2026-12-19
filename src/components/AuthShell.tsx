@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 
 
 const POINTS = [
-  "Post projects and get real feedback from people who use them.",
-  "Find collaborators for the thing you can't build alone.",
-  "Say the honest thing anonymously.",
+  "Post anonymously by default — your name stays yours.",
+  "Ask the campus anything: questions, polls, gist.",
+  "Show what you build: projects carry your name.",
 ];
 
 export function AuthShell({ children }: { children: ReactNode }) {
@@ -15,9 +15,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logo-wordmark-dark.svg" alt="UsteDev" style={{ height: 46, width: "auto" }} />
         <div>
-          <p className="text-[34px] leading-[41px] font-semibold tracking-[-0.025em] text-tx-strong max-w-[420px]">
-            The USTED campus feed for building and saying it.
-          </p>
+          {/* Tagline lockup: only on roomy surfaces (auth pages), never the header. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-lockup-tagline-dark.svg" alt="UsteDev — Say it. No name attached." style={{ width: "100%", maxWidth: 420, height: "auto" }} />
           <ul className="mt-7 flex flex-col gap-3.5 text-[15.5px] leading-[24px] text-tx-body max-w-[420px]">
             {POINTS.map((p) => (
               <li key={p} className="flex items-start gap-3">
@@ -27,7 +27,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </div>
-        <p className="text-[13px] text-tx-meta">built by USTED students, for USTED students</p>
+        <p className="text-[13px] text-tx-meta">The USTED campus feed · built by USTED students</p>
       </section>
 
       <section className="flex flex-col justify-center px-6 py-10 sm:px-12">

@@ -2,12 +2,12 @@
 
 # UsteDev
 
-**Build. Talk. Team up.**
+**Say it. No name attached.**
 
 [![CI](https://github.com/kingenious0/ustedev/actions/workflows/ci.yml/badge.svg)](https://github.com/kingenious0/ustedev/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Campus-only developer community for AAMUSTED (Kumasi) — Reddit-style feed mixed with Indie Hackers: projects, discussions, collab board, communities, and anonymous secrets.
+The USTED campus feed for AAMUSTED (Kumasi) students: anonymous-by-default posts, polls and questions, plus named projects, a collab board and communities.
 
 Stack: Next.js 15 (App Router) + TypeScript + Tailwind CSS v3, Appwrite Cloud (Frankfurt, TablesDB) as backend, deployed on Vercel.
 
