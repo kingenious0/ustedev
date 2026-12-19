@@ -12,6 +12,7 @@ export function CommentReplyBox({
   isLoggedIn,
   username = "",
   viewerIsOp = false,
+  viewerAlias = "",
 }: {
   postId: string;
   commentId: string;
@@ -20,6 +21,7 @@ export function CommentReplyBox({
   isLoggedIn: boolean;
   username?: string;
   viewerIsOp?: boolean;
+  viewerAlias?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(initialOpen && isLoggedIn);
@@ -47,6 +49,7 @@ export function CommentReplyBox({
       isLoggedIn={isLoggedIn}
       username={username}
       viewerIsOp={viewerIsOp}
+      viewerAlias={viewerAlias}
       onDone={() => setOpen(false)}
       onCancel={() => setOpen(false)}
     />

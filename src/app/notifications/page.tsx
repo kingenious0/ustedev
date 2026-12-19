@@ -3,9 +3,12 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
 import { listNotifications, getUsersByIds, getComment } from "@/server/repos";
 import { Avatar } from "@/components/Avatar";
+import { AliasAvatar } from "@/components/AliasAvatar";
+import { aliasColorIndex } from "@/lib/alias-display";
 import { EmptyState, Card, chipLinkCls, chipStyle } from "@/components/ui";
 import { MarkAllReadButton, NotificationRowLink } from "@/components/NotificationsClient";
 import { timeAgo } from "@/lib/format";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +108,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                   const actor = n.actor_id ? actors.get(n.actor_id) : null;
                   const t = textFor(n);
                   const anonymous = n.type === "secret_reply" || n.type === "secret_post" || !actor;
+                  // Alias only ever comes from public preview text ("Anonymous Kenkey replied: …").
+                  const aliasFromPreview = anonymous && n.preview?.startsWith("Anonymous ") ? n.preview.split(":")[0].replace(/\s+(replied|posted|commented)$/, "").trim() : "";
                   return (
                     <NotificationRowLink
                       key={n.$id}
@@ -115,7 +120,11 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                       style={n.is_read ? undefined : { background: "var(--row-hover)" }}
                     >
                       {anonymous ? (
-                        <span aria-hidden="true" className="w-9 h-9 rounded-full grid place-items-center font-semibold text-[14px] shrink-0 border" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>S</span>
+                        aliasFromPreview ? (
+                          <AliasAvatar aliasName={aliasFromPreview} colorIndex={aliasColorIndex(aliasFromPreview)} size={24} withName />
+                        ) : (
+                          <span aria-hidden="true" className="w-6 h-6 rounded-full grid place-items-center font-semibold text-[12px] shrink-0 border" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}><Icon name="ghost" size={12} /></span>
+                        )
                       ) : (
                         <Avatar username={actor!.username} url={actor!.avatar_url} size={36} />
                       )}

@@ -47,6 +47,20 @@ export async function isCommentAuthor(userId: string | null | undefined, comment
   return sealed?.author_id === userId;
 }
 
+/** Bulk sealed post authors for feed rows (server-side view building only). */
+export async function getSealedPostAuthorsFor(postIds: string[]): Promise<Map<string, SealedPostAuthor>> {
+  const map = new Map<string, SealedPostAuthor>();
+  const ids = [...new Set(postIds.filter(Boolean))];
+  if (!ids.length) return map;
+  const res = await tables.sealedPostAuthors.list({
+    queries: (q: any) => [q.equal("post_id", ids), q.limit(500)],
+  }).catch(() => null);
+  for (const row of (res as any)?.rows ?? []) {
+    map.set(String(row.post_id), { author_id: String(row.author_id), alias_name: String(row.alias_name) });
+  }
+  return map;
+}
+
 /** Bulk sealed comment authors for a thread (server-side view building only). */
 export async function getSealedCommentAuthorsFor(commentIds: string[]): Promise<Map<string, SealedCommentAuthor>> {
   const map = new Map<string, SealedCommentAuthor>();

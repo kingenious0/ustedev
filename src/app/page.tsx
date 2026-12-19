@@ -13,7 +13,7 @@ import { Ted } from "@/components/Ted";
 import { DensityToggle } from "@/components/DensityToggle";
 import { isBlankValue } from "@/lib/format";
 import type { Posts } from "@/server/generated/appwrite/types";
-import { getAppConfig } from "@/server/sealed";
+import { getAppConfig, getSealedPostAuthorsFor } from "@/server/sealed";
 import { tables } from "@/server/appwrite";
 
 export const dynamic = "force-dynamic";
@@ -107,6 +107,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       pollPosts.forEach((p, i) => myPollOptionById.set(p.$id, (mine[i] as any)?.poll_option ?? null));
     }
   }
+  // Public alias snapshots for anonymous rows (sealed lookup stays server-side).
+  const sealedAliases = await getSealedPostAuthorsFor(posts.filter((p) => p.is_anonymous).map((p) => p.$id)).catch(() => new Map());
   const announcement = await getWelcomeAnnouncement().catch(() => null);
   const campusIntro = await getAppConfig<{ body?: string; active?: boolean }>("campus_intro").catch(() => ({ body: "", active: true }));
   // Welcome modal: anyone who hasn't posted yet (new joiners AND pre-existing lurkers), once per user.
@@ -189,6 +191,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               key={item.post.$id}
               post={item.post}
               author={item.post.is_anonymous ? null : authors.get(item.post.author_id ?? "") ?? null}
+              aliasName={item.post.is_anonymous ? sealedAliases.get(item.post.$id)?.alias_name ?? null : null}
               community={item.post.community_id ? communities.get(item.post.community_id) ?? null : null}
               vote={postVotes.get(item.post.$id) ?? null}
               attachments={postAttachments.get(item.post.$id) ?? []}

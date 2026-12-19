@@ -7,7 +7,7 @@ import {
   findFollow, getVotesFor, listCommentsByAuthorPaged, getPost, getPostsByIds, getCommentById, listAttachmentsFor, getSavesFor, listUserHidden, getPostViewsDailyForPosts,
   getProfileViewsCount, countCollabRequests, listUserProjects, listUserSaves, getCommunityById,
 } from "@/server/repos";
-import { sealedPostIdsFor, sealedCommentIdsFor } from "@/server/sealed";
+import { sealedPostIdsFor, sealedCommentIdsFor, getSealedPostAuthorsFor } from "@/server/sealed";
 import { tables } from "@/server/appwrite";
 import { VotePill } from "@/components/VotePill";
 import { ShareButton } from "@/components/ShareButton";
@@ -138,14 +138,16 @@ export default async function ProfilePage({
     const ownComments = [...commentByIdAll.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
     const targetPosts = await Promise.all(ownComments.map((c) => getPost(c.target_id).catch(() => null)));
     const targetById = new Map(targetPosts.filter(Boolean).map((p) => [p!.$id, p!]));
-    const [ownCommunities, ownPostVotes, ownPostAttachments, ownPostSaves] = await Promise.all([
+    const [ownCommunities, ownPostVotes, ownPostAttachments, ownPostSaves, ownAliases] = await Promise.all([
       getCommunitiesByIds(ownPosts.map((p) => p.community_id ?? "")),
       getVotesFor(viewer?.$id ?? null, "post", ownPosts.map((p) => p.$id)),
       listAttachmentsFor("post", ownPosts.map((p) => p.$id)),
       getSavesFor(viewer?.$id ?? null, "post", ownPosts.map((p) => p.$id)),
+      getSealedPostAuthorsFor(ownPosts.filter((p) => p.is_anonymous).map((p) => p.$id)).catch(() => new Map()),
     ]);
     return {
       posts: ownPosts,
+      aliases: ownAliases,
       comments: ownComments.map((c) => ({ comment: c, post: targetById.get(c.target_id) ?? null })),
       communities: ownCommunities,
       postVotes: ownPostVotes,
@@ -575,6 +577,7 @@ export default async function ProfilePage({
                         saved={yourResolved.postSaves.get(p.$id) ?? false}
                         isLoggedIn={!!viewer}
                         viewerId={viewer?.$id ?? null}
+                        aliasName={p.is_anonymous ? yourResolved.aliases.get(p.$id)?.alias_name ?? null : null}
                         isOwnPost
                       />
                     ))}

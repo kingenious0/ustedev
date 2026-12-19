@@ -1,0 +1,226 @@
+[
+  {
+    "name": "Indomie",
+    "slug": "indomie",
+    "background": "#2a2110",
+    "svg": "svg/indomie.svg",
+    "png": "png/indomie.png"
+  },
+  {
+    "name": "Sandwich",
+    "slug": "sandwich",
+    "background": "#121f33",
+    "svg": "svg/sandwich.svg",
+    "png": "png/sandwich.png"
+  },
+  {
+    "name": "Kenkey",
+    "slug": "kenkey",
+    "background": "#0f2a21",
+    "svg": "svg/kenkey.svg",
+    "png": "png/kenkey.png"
+  },
+  {
+    "name": "Waakye",
+    "slug": "waakye",
+    "background": "#1f1830",
+    "svg": "svg/waakye.svg",
+    "png": "png/waakye.png"
+  },
+  {
+    "name": "Shito",
+    "slug": "shito",
+    "background": "#2a1411",
+    "svg": "svg/shito.svg",
+    "png": "png/shito.png"
+  },
+  {
+    "name": "Kelewele",
+    "slug": "kelewele",
+    "background": "#0f2a2a",
+    "svg": "svg/kelewele.svg",
+    "png": "png/kelewele.png"
+  },
+  {
+    "name": "Jollof",
+    "slug": "jollof",
+    "background": "#2a1424",
+    "svg": "svg/jollof.svg",
+    "png": "png/jollof.png"
+  },
+  {
+    "name": "Banku",
+    "slug": "banku",
+    "background": "#25250f",
+    "svg": "svg/banku.svg",
+    "png": "png/banku.png"
+  },
+  {
+    "name": "Fufu",
+    "slug": "fufu",
+    "background": "#2a2110",
+    "svg": "svg/fufu.svg",
+    "png": "png/fufu.png"
+  },
+  {
+    "name": "Plantain",
+    "slug": "plantain",
+    "background": "#121f33",
+    "svg": "svg/plantain.svg",
+    "png": "png/plantain.png"
+  },
+  {
+    "name": "Yam",
+    "slug": "yam",
+    "background": "#0f2a21",
+    "svg": "svg/yam.svg",
+    "png": "png/yam.png"
+  },
+  {
+    "name": "Pawpaw",
+    "slug": "pawpaw",
+    "background": "#1f1830",
+    "svg": "svg/pawpaw.svg",
+    "png": "png/pawpaw.png"
+  },
+  {
+    "name": "Mango",
+    "slug": "mango",
+    "background": "#2a1411",
+    "svg": "svg/mango.svg",
+    "png": "png/mango.png"
+  },
+  {
+    "name": "Pineapple",
+    "slug": "pineapple",
+    "background": "#0f2a2a",
+    "svg": "svg/pineapple.svg",
+    "png": "png/pineapple.png"
+  },
+  {
+    "name": "Watermelon",
+    "slug": "watermelon",
+    "background": "#2a1424",
+    "svg": "svg/watermelon.svg",
+    "png": "png/watermelon.png"
+  },
+  {
+    "name": "Orange",
+    "slug": "orange",
+    "background": "#25250f",
+    "svg": "svg/orange.svg",
+    "png": "png/orange.png"
+  },
+  {
+    "name": "Coconut",
+    "slug": "coconut",
+    "background": "#2a2110",
+    "svg": "svg/coconut.svg",
+    "png": "png/coconut.png"
+  },
+  {
+    "name": "Avocado",
+    "slug": "avocado",
+    "background": "#121f33",
+    "svg": "svg/avocado.svg",
+    "png": "png/avocado.png"
+  },
+  {
+    "name": "Tomato",
+    "slug": "tomato",
+    "background": "#0f2a21",
+    "svg": "svg/tomato.svg",
+    "png": "png/tomato.png"
+  },
+  {
+    "name": "Pepper",
+    "slug": "pepper",
+    "background": "#1f1830",
+    "svg": "svg/pepper.svg",
+    "png": "png/pepper.png"
+  },
+  {
+    "name": "Koose",
+    "slug": "koose",
+    "background": "#2a1411",
+    "svg": "svg/koose.svg",
+    "png": "png/koose.png"
+  },
+  {
+    "name": "Doughnut",
+    "slug": "doughnut",
+    "background": "#0f2a2a",
+    "svg": "svg/doughnut.svg",
+    "png": "png/doughnut.png"
+  },
+  {
+    "name": "Meat Pie",
+    "slug": "meat-pie",
+    "background": "#2a1424",
+    "svg": "svg/meat-pie.svg",
+    "png": "png/meat-pie.png"
+  },
+  {
+    "name": "Pure Water",
+    "slug": "pure-water",
+    "background": "#25250f",
+    "svg": "svg/pure-water.svg",
+    "png": "png/pure-water.png"
+  },
+  {
+    "name": "Sobolo",
+    "slug": "sobolo",
+    "background": "#2a2110",
+    "svg": "svg/sobolo.svg",
+    "png": "png/sobolo.png"
+  },
+  {
+    "name": "Burger",
+    "slug": "burger",
+    "background": "#121f33",
+    "svg": "svg/burger.svg",
+    "png": "png/burger.png"
+  },
+  {
+    "name": "Pizza",
+    "slug": "pizza",
+    "background": "#0f2a21",
+    "svg": "svg/pizza.svg",
+    "png": "png/pizza.png"
+  },
+  {
+    "name": "Popcorn",
+    "slug": "popcorn",
+    "background": "#1f1830",
+    "svg": "svg/popcorn.svg",
+    "png": "png/popcorn.png"
+  },
+  {
+    "name": "Ice Cream",
+    "slug": "ice-cream",
+    "background": "#2a1411",
+    "svg": "svg/ice-cream.svg",
+    "png": "png/ice-cream.png"
+  },
+  {
+    "name": "Groundnut",
+    "slug": "groundnut",
+    "background": "#0f2a2a",
+    "svg": "svg/groundnut.svg",
+    "png": "png/groundnut.png"
+  },
+  {
+    "name": "Hausa Koko",
+    "slug": "hausa-koko",
+    "background": "#2a1424",
+    "svg": "svg/hausa-koko.svg",
+    "png": "png/hausa-koko.png"
+  },
+  {
+    "name": "Khebab",
+    "slug": "khebab",
+    "background": "#25250f",
+    "svg": "svg/khebab.svg",
+    "png": "png/khebab.png"
+  }
+]

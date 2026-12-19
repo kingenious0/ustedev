@@ -100,6 +100,8 @@ export default async function CommentPage({
   const postIsAnonymous = !!post.is_anonymous && post.type !== "project";
   const sealedOp = postIsAnonymous ? await getSealedPostAuthor(post.$id).catch(() => null) : null;
   const viewerIsOp = !!viewer && !!sealedOp && sealedOp.author_id === viewer.$id;
+  const { findThreadAlias } = await import("@/server/aliases");
+  const viewerAlias = viewer ? ((await findThreadAlias(post.$id, viewer.$id).catch(() => null)) ?? "") : "";
   const sealedCommentAuthors = await getSealedCommentAuthorsFor(shownCommentRows.filter((c) => c.is_anonymous).map((c) => c.$id)).catch(() => new Map());
   const treeOpts = {
     postIsAnonymous,
@@ -195,14 +197,14 @@ export default async function CommentPage({
               <Icon name="chevronUp" size={15} /> Continue thread
             </Link>
           )}
-          <CommentThread tree={ancestorTree} total={0} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewer?.role === "admin"} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
+          <CommentThread tree={ancestorTree} total={0} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewer?.role === "admin"} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
         </div>
       )}
 
       {/* Linked comment */}
       {linkedNode && (
         <div className="mt-2 bg-row-hover border border-line rounded-card px-3.5">
-          <CommentItem node={linkedNode} targetId={postId} targetType="post" isSecret={false} isLoggedIn={!!viewer} depth={0} fullActions username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
+          <CommentItem node={linkedNode} targetId={postId} targetType="post" isSecret={false} isLoggedIn={!!viewer} depth={0} fullActions username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
         </div>
       )}
 
@@ -217,13 +219,14 @@ export default async function CommentPage({
             isLoggedIn={!!viewer}
             username={viewer?.username ?? ""}
             viewerIsOp={viewerIsOp}
+            viewerAlias={viewerAlias}
           />
         </div>
       )}
 
       {/* Replies */}
       <div className="mt-5">
-        <CommentThread tree={repliesTree} total={directReplies.length} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader fullActions viewerIsAdmin={viewer?.role === "admin"} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
+        <CommentThread tree={repliesTree} total={directReplies.length} targetId={postId} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader fullActions viewerIsAdmin={viewer?.role === "admin"} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
         {directReplies.length > roff + REPLIES_PER_PAGE && (
           <div className="py-4">
             <Link href={pageLink({ roff: String(roff + REPLIES_PER_PAGE) })} className="inline-flex items-center min-h-[44px] px-3 text-accent text-[14px] font-medium hover:brightness-110">

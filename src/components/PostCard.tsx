@@ -11,6 +11,8 @@ import { RowMenu } from "./RowActions";
 import { Hideable } from "./Hideable";
 import { MentionText } from "./MentionText";
 import { PollVote } from "./PollVote";
+import { AliasAvatar } from "./AliasAvatar";
+import { aliasColorIndex } from "@/lib/alias-display";
 import { ReadMoreBody } from "./ReadMoreBody";
 import { TrackedRepoLink } from "./TrackedRepoLink";
 
@@ -107,6 +109,8 @@ export interface RowProps {
   myPollOption?: number | null;
   /** Server-resolved ownership (sealed-aware for anonymous posts). */
   isOwnPost?: boolean;
+  /** Public alias snapshot for anonymous posts ("Anonymous Kenkey"); null/absent = plain Anonymous. */
+  aliasName?: string | null;
 }
 
 function needsLine(post: Posts) {
@@ -138,7 +142,7 @@ function BadgeRow({ post }: { post: Posts }) {
   );
 }
 
-function PostMeta({ post, author, community, isLoggedIn, saved, viewerIsAdmin, canModerateCommunity, canPin, isOwnPost }: RowProps) {
+function PostMeta({ post, author, community, isLoggedIn, saved, viewerIsAdmin, canModerateCommunity, canPin, isOwnPost, aliasName }: RowProps) {
   // Ownership for anonymous rows is only ever the server-resolved sealed flag; named rows use author_id equality.
   const isAuthor = !!isOwnPost;
   const anonymous = !!post.is_anonymous && post.type !== "project";
@@ -151,10 +155,14 @@ function PostMeta({ post, author, community, isLoggedIn, saved, viewerIsAdmin, c
       {community && (author || anonymous) && <span aria-hidden="true" className="shrink-0">·</span>}
       {anonymous ? (
         <>
-          <span aria-hidden="true" className="w-5 h-5 rounded-full grid place-items-center border shrink-0" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>
-            <Icon name="ghost" size={12} />
-          </span>
-          <span className="font-medium text-tx-primary shrink-0">Anonymous</span>
+          {aliasName ? (
+            <AliasAvatar aliasName={aliasName} colorIndex={aliasColorIndex(aliasName)} size={32} withName />
+          ) : (
+            <span aria-hidden="true" className="w-5 h-5 rounded-full grid place-items-center border shrink-0" style={{ color: "var(--badge-secret-text)", background: "var(--badge-secret-bg)", borderColor: "var(--badge-secret-border)" }}>
+              <Icon name="ghost" size={12} />
+            </span>
+          )}
+          <span className="font-medium text-tx-primary shrink-0">{aliasName ?? "Anonymous"}</span>
         </>
       ) : author ? (
         <>

@@ -1,6 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { randomInt } from "node:crypto";
 import { tables } from "./appwrite";
+import { aliasColorIndex, aliasInitial } from "@/lib/alias-display";
+
+// Display helpers are pure and live in @/lib/alias-display (client-safe); re-exported for server callers.
+export { aliasColorIndex, aliasInitial };
 
 /**
  * Per-thread anonymous aliases ("Anonymous Kenkey").
@@ -28,18 +32,6 @@ export async function getActiveAliasNames(): Promise<string[]> {
 
 function fullName(name: string): string {
   return name.startsWith("Anonymous ") ? name : `Anonymous ${name}`;
-}
-
-/** Colour index 0-7 from the *public* name only (hash of the food name, never identity). */
-export function aliasColorIndex(aliasName: string): number {
-  let h = 0;
-  for (let i = 0; i < aliasName.length; i++) h = (h * 31 + aliasName.charCodeAt(i)) >>> 0;
-  return h % 8;
-}
-
-export function aliasInitial(aliasName: string): string {
-  const bare = aliasName.replace(/^Anonymous\s+/i, "");
-  return (bare[0] || "A").toUpperCase();
 }
 
 /** The user's existing alias in this thread, or null. Sealed mapping — server code only. */

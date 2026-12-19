@@ -72,6 +72,8 @@ export default async function PostDetailPage({
   const author = isAnonymousPost ? null : authorMap.get(post.author_id ?? "") ?? null;
   const attachments = attachmentsMap.get(post.$id) ?? [];
   const sealedOp = isAnonymousPost ? await getSealedPostAuthor(post.$id).catch(() => null) : null;
+  const { findThreadAlias } = await import("@/server/aliases");
+  const viewerAlias = viewer ? ((await findThreadAlias(post.$id, viewer.$id).catch(() => null)) ?? "") : "";
   const isAuthor = !!viewer && (await isPostAuthor(viewer.$id, post));
   const viewerIsOp = isAuthor && isAnonymousPost;
   const pollCounts = post.type === "poll" ? await getPollCounts(post.$id).catch(() => []) : [];
@@ -140,7 +142,7 @@ export default async function PostDetailPage({
       <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-tx-meta mt-2">
         {isAnonymousPost ? (
           <>
-            <AliasAvatar aliasName={sealedOp?.alias_name ?? "Anonymous"} colorIndex={aliasColorIndex(sealedOp?.alias_name ?? "Anonymous")} size={28} />
+            <AliasAvatar aliasName={sealedOp?.alias_name ?? "Anonymous"} colorIndex={aliasColorIndex(sealedOp?.alias_name ?? "Anonymous")} size={24} withName />
             <span className="font-medium text-tx-primary">{sealedOp?.alias_name ?? "Anonymous"}</span>
             {isAuthor && <span>· you</span>}
           </>
@@ -244,7 +246,7 @@ export default async function PostDetailPage({
       <div className="mt-5 flex gap-3.5 items-start">
         {viewer && <Avatar username={viewer.username} url={viewer.avatar_url} size={36} />}
         <div className="flex-1 min-w-0">
-          <CommentForm targetId={post.$id} targetType="post" isLoggedIn={!!viewer} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
+          <CommentForm targetId={post.$id} targetType="post" isLoggedIn={!!viewer} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
         </div>
       </div>
 
@@ -259,7 +261,7 @@ export default async function PostDetailPage({
         </div>
       </div>
 
-      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewerCanModeratePost} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} />
+      <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewerCanModeratePost} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
 
       <RailSlot>
         {(!isBlankValue(post.looking_for) || post.is_open_to_collab || post.collab_intent !== "none") && (

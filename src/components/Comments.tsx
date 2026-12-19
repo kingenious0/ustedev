@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,8 @@ import { MentionText } from "./MentionText";
 import { MentionTextarea } from "./MentionTextarea";
 import { timeAgo } from "@/lib/format";
 import { COMMUNITY_PALETTE } from "@/lib/communities";
+import { aliasColorIndex } from "@/lib/alias-display";
+import { AliasAvatar } from "./AliasAvatar";
 import { CommentIdentityChip, IdentityWarning, useAnonymousCaptureGuard } from "./IdentitySwitch";
 
 export interface CommentNode {
@@ -41,21 +43,7 @@ export interface CommentNode {
   children: CommentNode[];
 }
 
-/** Coloured circle with the alias initial (design-system palette, no emoji). */
-export function AliasAvatar({ aliasName, colorIndex, size = 32 }: { aliasName: string; colorIndex: number; size?: number }) {
-  const bare = aliasName.replace(/^Anonymous\s+/i, "");
-  const initial = (bare[0] || "A").toUpperCase();
-  const color = COMMUNITY_PALETTE[((colorIndex % 8) + 8) % 8];
-  return (
-    <span
-      aria-hidden="true"
-      className="shrink-0 rounded-full grid place-items-center font-semibold text-on-accent"
-      style={{ width: size, height: size, background: color, fontSize: Math.round(size * 0.42) }}
-    >
-      {initial}
-    </span>
-  );
-}
+export { AliasAvatar } from "./AliasAvatar";
 
 export function CommentForm({
   targetId,
@@ -68,6 +56,7 @@ export function CommentForm({
   onCancel,
   username = "",
   viewerIsOp = false,
+  viewerAlias = "",
 }: {
   targetId: string;
   targetType: "post" | "secret";
@@ -79,6 +68,8 @@ export function CommentForm({
   onCancel?: () => void;
   username?: string;
   viewerIsOp?: boolean;
+  /** The viewer's alias in this thread, when one already exists (composer preview). */
+  viewerAlias?: string;
 }) {
   useAnonymousCaptureGuard(true);
   const router = useRouter();
@@ -194,6 +185,12 @@ export function CommentForm({
           {busy ? "Posting..." : postAsMe ? "Comment" : "Post anonymously"}
         </button>
       </div>
+      {!postAsMe && viewerAlias && (
+        <div className="flex items-center gap-2.5 mt-2">
+          <AliasAvatar aliasName={viewerAlias} colorIndex={aliasColorIndex(viewerAlias)} size={40} withName />
+          <p className="text-[12.5px] text-tx-meta min-w-0">You&apos;ll appear as <span className="text-tx-primary font-medium">{viewerAlias}</span> in this thread.</p>
+        </div>
+      )}
       <p className="text-[12px] leading-[17px] text-tx-meta mt-1.5">Your name is never shown to other students unless you choose to post as you.</p>
     </form>
   );
@@ -472,6 +469,7 @@ export function CommentItem({
   viewerIsAdmin = false,
   username = "",
   viewerIsOp = false,
+  viewerAlias = "",
 }: {
   node: CommentNode;
   targetId: string;
@@ -483,6 +481,8 @@ export function CommentItem({
   viewerIsAdmin?: boolean;
   username?: string;
   viewerIsOp?: boolean;
+  /** Viewer's existing alias in this thread (composer preview only). */
+  viewerAlias?: string;
 }) {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -524,7 +524,7 @@ export function CommentItem({
         {!anonymous && node.authorAvatarUrl !== undefined && node.authorUsername && (
           <Avatar username={node.authorUsername} url={node.authorAvatarUrl} size={32} />
         )}
-        {anonymous && <AliasAvatar aliasName={node.aliasName ?? "Anonymous"} colorIndex={node.aliasColorIndex} size={32} />}
+        {anonymous && <AliasAvatar aliasName={node.aliasName ?? "Anonymous"} colorIndex={node.aliasColorIndex} size={24} withName />}
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-tx-meta">
             {anonymous ? (
@@ -620,6 +620,7 @@ export function CommentItem({
                     compact
                     username={username}
                     viewerIsOp={viewerIsOp}
+                    viewerAlias={viewerAlias}
                     onDone={() => setReplyOpen(false)}
                   />
                 </div>
@@ -637,7 +638,7 @@ export function CommentItem({
         </button>
       </div>
       {!collapsed && node.children.map((child) => (
-        <CommentItem key={child.id} node={child} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={depth + 1} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} username={username} viewerIsOp={viewerIsOp} />
+        <CommentItem key={child.id} node={child} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={depth + 1} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} username={username} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
       ))}
     </div>
     </Hideable>
@@ -661,6 +662,7 @@ export function CommentThread({
   viewerIsAdmin = false,
   username = "",
   viewerIsOp = false,
+  viewerAlias = "",
 }: {
   tree: CommentNode[];
   total: number;
@@ -674,6 +676,8 @@ export function CommentThread({
   viewerIsAdmin?: boolean;
   username?: string;
   viewerIsOp?: boolean;
+  /** Viewer's existing alias in this thread (composer preview only). */
+  viewerAlias?: string;
 }) {
   return (
     <section id="comments" className="mt-6">
@@ -692,14 +696,21 @@ export function CommentThread({
           </div>
         )}
         {tree.map((node) => (
-          <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} username={username} viewerIsOp={viewerIsOp} />
+          <CommentItem key={node.id} node={node} targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} depth={0} fullActions={fullActions} viewerIsAdmin={viewerIsAdmin} username={username} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
         ))}
       </div>
       {showForm && (
         <div className="mt-5">
-          <CommentForm targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} username={username} viewerIsOp={viewerIsOp} />
+          <CommentForm targetId={targetId} targetType={targetType} isSecret={isSecret} isLoggedIn={isLoggedIn} username={username} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
         </div>
       )}
     </section>
   );
 }
+
+
+
+
+
+
+
