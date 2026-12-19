@@ -103,18 +103,14 @@
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "post_count",
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "phone",
@@ -137,27 +133,21 @@
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "comments_count",
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "upvotes_received",
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "is_founder",
@@ -308,6 +298,13 @@
           "size": 64,
           "default": "",
           "encrypt": false
+        },
+        {
+          "key": "is_manual_persona",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
         }
       ],
       "indexes": [
@@ -661,18 +658,14 @@
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "comment_count",
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "status",
@@ -726,9 +719,7 @@
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "compensation",
@@ -770,6 +761,13 @@
           "size": 256,
           "default": null,
           "encrypt": false
+        },
+        {
+          "key": "target_likes",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0
         }
       ],
       "indexes": [
@@ -998,9 +996,7 @@
           "type": "integer",
           "required": false,
           "array": false,
-          "default": 0,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": 0
         },
         {
           "key": "edited_at",
@@ -1019,6 +1015,13 @@
           "size": 64,
           "default": "",
           "encrypt": false
+        },
+        {
+          "key": "target_likes",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0
         }
       ],
       "indexes": [
@@ -1081,18 +1084,21 @@
           "type": "integer",
           "required": false,
           "array": false,
-          "default": null,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": null
         },
         {
           "key": "poll_option",
           "type": "integer",
           "required": false,
           "array": false,
-          "default": null,
-          "min": -9223372036854776000,
-          "max": 9223372036854776000
+          "default": null
+        },
+        {
+          "key": "weight",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 1
         }
       ],
       "indexes": [
@@ -2049,6 +2055,13 @@
           "size": 512,
           "default": "",
           "encrypt": false
+        },
+        {
+          "key": "weight",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0
         }
       ],
       "indexes": [
@@ -2619,6 +2632,62 @@
           "orders": []
         }
       ]
+    },
+    {
+      "$id": "impersonation_logs",
+      "$permissions": [],
+      "databaseId": "ustedev_db",
+      "name": "impersonation_logs",
+      "enabled": true,
+      "rowSecurity": false,
+      "columns": [
+        {
+          "key": "impersonated_by",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "actor_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "action",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 32,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "target_id",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null,
+          "encrypt": false
+        },
+        {
+          "key": "detail",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 256,
+          "default": "",
+          "encrypt": false
+        }
+      ],
+      "indexes": []
     }
   ],
   "buckets": [

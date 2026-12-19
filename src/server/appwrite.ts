@@ -49,6 +49,7 @@ export const tables = {
   userRisk: db.use("user_risk"),
   unsealAuditLog: db.use("unseal_audit_log"),
   appConfig: db.use("app_config"),
+  impersonationLogs: db.use("impersonation_logs"),
 };
 export const ATTACHMENTS_BUCKET = "attachments";
 export { ENDPOINT, PROJECT_ID };

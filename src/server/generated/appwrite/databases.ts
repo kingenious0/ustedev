@@ -61,6 +61,7 @@ tableIdMap["ustedev_db"]["alias_names"] = "alias_names";
 tableIdMap["ustedev_db"]["user_risk"] = "user_risk";
 tableIdMap["ustedev_db"]["unseal_audit_log"] = "unseal_audit_log";
 tableIdMap["ustedev_db"]["app_config"] = "app_config";
+tableIdMap["ustedev_db"]["impersonation_logs"] = "impersonation_logs";
 
 const tablesWithRelationships = new Set<string>();
 

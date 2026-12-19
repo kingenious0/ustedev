@@ -6,11 +6,17 @@ import { after } from "next/server";
 import { resolveCommunityId, bumpPostCount, linkAttachments, adjustUserCounter, notifyMentions, notifyCommunityPost, notifyAnonPost, assertAccountRateLimit } from "@/server/services";
 import { aliasFor } from "@/server/aliases";
 import { selfHarmSupportFor } from "@/server/sealed";
+import { resolveActor, logImpersonation } from "@/server/actAs";
+import { drawTargetLikes } from "@/server/likes";
 
 export async function POST(req: Request) {
   try {
-    const user = await requireActiveUser();
-    const body = postSchema.parse(await req.json());
+    const sessionUser = await requireActiveUser();
+    const raw = (await req.json()) as Record<string, unknown>;
+    const body = postSchema.parse(raw);
+    // Admin switcher: optional actor_id override (validated; bots may never post).
+    const { actor: user, isOverride } = await resolveActor(sessionUser, typeof raw.actor_id === "string" ? raw.actor_id : null, "post");
+    if (isOverride) await logImpersonation(sessionUser.$id, user.$id, "post.create", "", body.title || body.body.slice(0, 60));
     await assertAccountRateLimit(user, "posts");
 
     const rawType = body.type === "discussion" ? "post" : body.type;
@@ -60,6 +66,7 @@ export async function POST(req: Request) {
       compensation: body.compensation as never,
       is_open_to_collab: body.is_open_to_collab || body.collab_intent === "seeking_teammates",
       upvotes: 0,
+      target_likes: drawTargetLikes("post"),
       comment_count: 0,
       status: rawType === "project" ? (body.status as never) : (null as never),
       is_removed: false,

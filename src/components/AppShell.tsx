@@ -8,6 +8,7 @@ import { Icon } from "./icons";
 import { TedLogo } from "./Ted";
 import { InstallPopup } from "./InstallPopup";
 import { GetAppButton } from "./GetAppButton";
+import { AccountSwitcher } from "./AccountSwitcher";
 
 export interface ShellUser { username: string; avatar_url?: string | null; role?: string | null; is_founder?: boolean | null }
 export interface ShellCommunity { slug: string; name: string; color?: string }
@@ -26,11 +27,13 @@ export function AppShell({
   user,
   communities,
   unreadCount,
+  switchAccounts = null,
   children,
 }: {
   user: ShellUser | null;
   communities: ShellCommunity[];
   unreadCount: number;
+  switchAccounts?: import("./AccountSwitcher").SwitchAccounts | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -129,6 +132,11 @@ export function AppShell({
           </form>
 
           <div className="flex items-center gap-1 sm:gap-3 ml-auto md:ml-0 shrink-0">
+            {switchAccounts && (
+              <span className="hidden xl:inline-flex">
+                <AccountSwitcher accounts={switchAccounts} />
+              </span>
+            )}
             <Link href="/search" aria-label="Search" className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-tx-body hover:text-tx-primary">
               <Icon name="search" size={18} />
             </Link>
@@ -434,6 +442,13 @@ export function AppShell({
                 </Link>
               ))}
             </nav>
+
+            {switchAccounts && (
+              <div className="px-4 pt-3">
+                <p className="font-mono font-medium text-[11px] tracking-[0.06em] text-tx-meta pb-1.5">ACTING AS</p>
+                <AccountSwitcher accounts={switchAccounts} compact />
+              </div>
+            )}
 
             <p className="font-mono font-medium text-[11px] tracking-[0.06em] text-tx-meta px-4 pt-3 pb-1.5">CUSTOM FEEDS</p>
             <nav aria-label="Custom feeds" className="flex flex-col px-2">

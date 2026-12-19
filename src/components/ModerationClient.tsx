@@ -197,7 +197,9 @@ export function ModerationClient({ pending, resolved, banned, botsPaused = false
         <div className="min-w-0">
           <h2 className="font-semibold text-tx-strong text-[15px]">Bot accounts</h2>
           <p className="text-[13px] text-tx-meta mt-0.5">
-            {paused ? "Paused — bots will not post, comment or vote." : "Active — 4 bots post, comment and vote within daily limits."}
+            {paused
+              ? "Paused — no bot posts, comments or votes will happen."
+              : "Active — the UsteDev Team posts prompts/polls, and like-only bots add capped ambient upvotes within daily limits."}
           </p>
         </div>
         <button

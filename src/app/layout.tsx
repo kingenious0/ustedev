@@ -1,9 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { NativePush } from "@/components/NativePush";
 import { PostHogProvider } from "@/components/PostHogProvider";
+import { tables } from "@/server/appwrite";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { getCurrentUser } from "@/server/auth";
 import { listCommunities, countUnreadNotifications } from "@/server/repos";
@@ -73,6 +75,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     listCommunities(6),
     user ? countUnreadNotifications(user.$id) : Promise.resolve(0),
   ]);
+  // Admin switcher: only admins/founders get the candidate accounts list.
+  const isAdminUser = !!user && (user.role === "admin" || !!user.is_founder);
+  const [personasRes, likeBotsRes] = isAdminUser
+    ? await Promise.all([
+        tables.users.list({ queries: (q: any) => [q.equal("is_manual_persona", true), q.limit(50)] }).catch(() => ({ rows: [] as any[] })),
+        tables.users.list({ queries: (q: any) => [q.equal("is_bot", true), q.limit(100)] }).catch(() => ({ rows: [] as any[] })),
+      ])
+    : [{ rows: [] as any[] }, { rows: [] as any[] }];
+  const switchAccounts = isAdminUser
+    ? {
+        founder: { id: user!.$id, username: user!.username },
+        personas: (personasRes.rows as any[]).map((u) => ({ id: String(u.$id), username: String(u.username) })),
+        bots: (likeBotsRes.rows as any[]).map((u) => ({ id: String(u.$id), username: String(u.username) })),
+      }
+    : null;
   return (
     <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable}`}>
       <body className="bg-canvas font-sans antialiased">
@@ -83,6 +100,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           user={user ? { username: user.username, avatar_url: user.avatar_url, role: user.role, is_founder: user.is_founder } : null}
           communities={communitiesRes.rows.map((c) => ({ slug: c.slug, name: c.name, color: c.color ?? "#7cb4ff" }))}
           unreadCount={unreadCount}
+          switchAccounts={switchAccounts}
         >
           {children}
         </AppShell>

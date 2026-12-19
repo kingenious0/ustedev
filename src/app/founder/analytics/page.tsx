@@ -229,6 +229,18 @@ export default async function FounderAnalyticsPage() {
     .filter((a) => (a.kind === "post" ? !a.post.is_removed : !a.comment.is_removed))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 5);
+  // Bot voting activity (7 days) + score histogram for realism checks.
+  const botLikeRes = await tables.botLogs
+    .list({ queries: (q: any) => [q.equal("action", "bot_like"), q.greaterThanEqual("$createdAt", since7), q.limit(500)] })
+    .catch(() => ({ rows: [] as any[], total: 0 }));
+  const botLikeCount = (botLikeRes as any).total ?? (botLikeRes.rows as any[]).length;
+  const botLikeWeight = (botLikeRes.rows as any[]).reduce((a, l) => a + Number(l.weight ?? 0), 0);
+  const allScores = (posts30.rows as Posts[]).map((p) => p.upvotes ?? 0);
+  const scoreBuckets = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220];
+  const scoreHist = scoreBuckets.slice(0, -1).map((lo, i) => ({ label: `${lo}–${scoreBuckets[i + 1]}`, n: allScores.filter((s) => s >= lo && s < scoreBuckets[i + 1]).length }));
+  const scoreHistMax = Math.max(1, ...scoreHist.map((h) => h.n));
+  const scoreOverCap = allScores.filter((s) => s > 220).length;
+
   const activityAuthors = await getUsersByIds(
     activity.flatMap((a) => (a.kind === "post" ? (a.post.is_anonymous ? [] : [a.post.author_id ?? ""]) : a.comment.is_anonymous ? [] : [a.comment.author_id ?? ""])),
   );
@@ -269,6 +281,24 @@ export default async function FounderAnalyticsPage() {
         <StatCard label="TOTAL SECRETS" value={totalSecrets} cur={secretsTrendCur} prev={secretsTrendPrev} hint="anonymous posts" />
         <StatCard label="DAILY ACTIVE USERS" value={dauToday} cur={dauCur} prev={dauPrev} hint="posted, commented or voted today (UTC)" />
       </div>
+
+      {/* Bot voting activity + score distribution (realism check: most 20–80, few >150, none >220) */}
+      <Card className="p-5 mt-4">
+        <h2 className="font-semibold text-tx-strong text-[15px] mb-1">Bot Voting Activity</h2>
+        <p className="text-[13px] text-tx-meta mb-3">
+          Bot likes in the last 7 days: {botLikeCount} votes ({botLikeWeight} score). Post score distribution below
+          {scoreOverCap > 0 ? ` — ${scoreOverCap} post(s) above the 220 cap` : " — none above the 220 cap"}.
+          Pause/resume likes from Moderation → Bot accounts.
+        </p>
+        <div className="flex items-end gap-1.5 h-28" role="img" aria-label="Post score distribution">
+          {scoreHist.map((h) => (
+            <div key={h.label} className="flex-1 flex flex-col items-center gap-1.5 min-w-0 h-full justify-end">
+              <div className="w-full rounded-t-[3px]" style={{ height: `${Math.max(4, (h.n / scoreHistMax) * 100)}%`, background: h.n === scoreHistMax && h.n > 0 ? "var(--accent)" : "var(--segment-active)" }} title={`${h.label}: ${h.n}`} />
+              <span className="font-mono text-[9px] text-tx-meta truncate w-full text-center">{h.label.split("–")[0]}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {/* Growth chart */}
       <Card className="p-5 mt-4">

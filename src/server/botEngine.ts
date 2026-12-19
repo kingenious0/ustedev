@@ -411,6 +411,14 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
   try {
     if (!dryRun) await processDueSchedule(ctx, bots, actions);
 
+    // Ambient social proof: like-only bots push scores toward realistic,
+    // age-capped targets. Same pause switch as all bot activity.
+    {
+      const { runLikeDrip } = await import("./likes");
+      const likeActions = await runLikeDrip({ dryRun }).catch((e) => { console.error("[bots] like drip failed:", e); return [] as string[]; });
+      actions.push(...likeActions);
+    }
+
     // Weekly anchor threads: Friday Ship / Sunday Roast, once per week per anchor.
     if (!dryRun) {
       const now = new Date();

@@ -120,20 +120,22 @@ export async function castVote(
   const existing = (await findVote(user.$id, tt, targetId)) ?? (tt === "post" ? await findVote(user.$id, "secret", targetId).catch(() => null) : null);
   let delta = 0;
   let vote: number | null = null;
+  // Weight: humans and manual personas 1; bot accounts 10 (score = sum of weights).
+  const weight = user.is_bot ? 10 : 1;
 
   if (!existing) {
     await tables.votes.create({
-      voter_id: user.$id, target_id: targetId, target_type: tt as never, value,
+      voter_id: user.$id, target_id: targetId, target_type: tt as never, value, weight,
     } as never);
-    delta = value;
+    delta = value * weight;
     vote = value;
   } else if (existing.value === value) {
     await tables.votes.delete(existing.$id);
-    delta = -value;
+    delta = -value * weight;
     vote = null;
   } else {
     await tables.votes.update(existing.$id, { value } as never);
-    delta = value - (existing.value ?? 0);
+    delta = (value - (existing.value ?? 0)) * weight;
     vote = value;
   }
   // Read the pre-vote score first so the response is exact (no read-after-write lag dependence).
@@ -196,6 +198,7 @@ export async function createCommentRecord(
   }
 
   const alias = anonymous ? await aliasFor(post.$id, user.$id) : "";
+  const { drawTargetLikes } = await import("./likes");
   const comment = await tables.comments.create({
     target_id: targetId,
     target_type: "post" as never,
@@ -203,6 +206,7 @@ export async function createCommentRecord(
     body,
     parent_id: parentId,
     score: 0,
+    target_likes: drawTargetLikes("comment"),
   } as never);
   if (anonymous) {
     await tables.sealedCommentAuthors.create({
