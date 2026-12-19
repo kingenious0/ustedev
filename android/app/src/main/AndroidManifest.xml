@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Custom scheme for explicit app hand-offs (web "Open in app"). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ustedev" />
+            </intent-filter>
+
             <!-- Android App Links: verified https://www.ustedev.tech links
                  open in the app (see /.well-known/assetlinks.json). -->
             <intent-filter android:autoVerify="true">

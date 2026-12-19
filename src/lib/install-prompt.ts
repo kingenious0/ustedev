@@ -21,14 +21,19 @@ export type PromptVariant = "android-native" | "android-apk" | "android-open-app
 export const APP_PACKAGE = "tech.ustedev.app";
 
 /**
- * Chrome `intent://` URL that launches the installed app by package id.
- * If the app isn't installed, Chrome falls back to `browser_fallback_url`
- * (the APK download), so the same link works before and after install.
- * Works with the current APK — no App Links verification needed.
+ * Chrome `intent://` URL that launches the installed app.
+ *
+ * It targets the app's LAUNCHER intent (not an https VIEW intent): the
+ * currently released APK registers no App Links handler, so an https
+ * intent resolves to nothing and Chrome would follow the fallback. The
+ * fallback is deliberately the current page (or the given path on this
+ * site) and NEVER the APK URL — the worst case is "nothing opens", never
+ * a surprise re-download of the app the user already installed.
  */
 export function openAppIntentUrl(path: string = "/"): string {
   const safePath = path.startsWith("/") ? path : `/${path}`;
-  return `intent://www.ustedev.tech${safePath}#Intent;scheme=https;package=${APP_PACKAGE};S.browser_fallback_url=${encodeURIComponent(APK_URL)};end`;
+  const fallback = typeof window !== "undefined" ? `${window.location.origin}${safePath}` : "https://www.ustedev.tech";
+  return `intent://#Intent;package=${APP_PACKAGE};action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
 }
 
 /* ---------------- apk-downloaded / open-in-app state ---------------- */
