@@ -31,8 +31,10 @@ export const APP_PACKAGE = "tech.ustedev.app";
  * a surprise re-download of the app the user already installed.
  */
 export function openAppIntentUrl(path: string = "/"): string {
-  const safePath = path.startsWith("/") ? path : `/${path}`;
-  const fallback = typeof window !== "undefined" ? `${window.location.origin}${safePath}` : "https://www.ustedev.tech";
+  void path;
+  // If the hand-off fails (older installed APK with no intent filters), land on
+  // an explanation page instead of silently reloading the page the user is on.
+  const fallback = typeof window !== "undefined" ? `${window.location.origin}/open-app` : "https://www.ustedev.tech/open-app";
   return `intent://#Intent;package=${APP_PACKAGE};action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
 }
 

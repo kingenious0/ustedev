@@ -21,6 +21,10 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
   const [flash, setFlash] = useState(false);
   const [error, setError] = useState("");
   const prevScore = useRef(score);
+  // Synchronous guard: state updates don't apply between two clicks in the
+  // same frame, which let a fast double-tap create then immediately toggle
+  // the vote off again ("my upvote disappeared").
+  const busyRef = useRef(false);
 
   useEffect(() => {
     if (prevScore.current !== curScore) {
@@ -32,7 +36,8 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
   }, [curScore]);
 
   async function cast(raw: 1 | -1) {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     // Native tap feedback (fire-and-forget, never blocks the request).
     void (async () => {
       try {
@@ -78,6 +83,7 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
       setTimeout(() => setError(""), 2600);
     } finally {
       setBusy(false);
+      busyRef.current = false;
     }
   }
 

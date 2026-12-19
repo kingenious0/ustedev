@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./icons";
 
@@ -25,9 +25,11 @@ export function PollVote({
   const [counts, setCounts] = useState<number[]>(initialCounts);
   const [mine, setMine] = useState<number | null>(initialMine);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   async function vote(option: number) {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     if (!isLoggedIn) { router.push("/login"); return; }
     setBusy(true);
     try {
@@ -45,6 +47,7 @@ export function PollVote({
       /* keep prior state */
     } finally {
       setBusy(false);
+      busyRef.current = false;
     }
   }
 
