@@ -94,7 +94,7 @@ function ImageGallery({ attachments }: { attachments: Attachments[] }) {
     <div className="feed-compact-hide mt-3 grid grid-cols-2 gap-2">
       {images.map((a) => (
         <div key={a.$id} className="aspect-[16/10] max-h-[280px] w-full overflow-hidden rounded-[10px] border border-line-input bg-raised">
-          <ViewableImage src={fileUrl(a)} alt={a.name} caption={a.name} />
+          <ViewableImage src={fileUrl(a)} alt="Attachment image" />
         </div>
       ))}
     </div>

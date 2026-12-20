@@ -340,18 +340,21 @@ export async function uploadAttachment(user: Users, file: File, opts: { secret: 
 
   let data: Buffer = raw;
   let outMime = mime;
-  let outName = file.name || "attachment";
   if (isImage) {
     // Re-encode EVERY image: strips EXIF/location metadata before storage
     // (mandatory for anonymous posts; harmless and consistent elsewhere).
     const sharp = (await import("sharp")).default;
     data = await sharp(raw).rotate().jpeg({ quality: 82 }).toBuffer();
     outMime = "image/jpeg";
-    outName = outName.replace(/\.[^.]+$/, "") + ".jpg";
   }
+  // Never store the original filename (device/photo names can identify the
+  // poster) — every upload gets a generated name under its storage id.
+  const storageId = ID.unique();
+  const ext = outMime === "application/pdf" ? ".pdf" : outMime.includes("zip") ? ".zip" : "";
+  const outName = isImage ? `photo-${storageId}.jpg` : `file-${storageId}${ext}`;
   const created = await storage.createFile({
     bucketId: ATTACHMENTS_BUCKET,
-    fileId: ID.unique(),
+    fileId: storageId,
     file: new File([new Uint8Array(data)], outName, { type: outMime }),
   });
   const row = await tables.attachments.create({

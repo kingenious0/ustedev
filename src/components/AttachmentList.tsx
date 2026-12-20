@@ -19,9 +19,8 @@ export function AttachmentList({ attachments }: { attachments: Attachments[] }) 
             <figure key={a.$id} className="flex-1 min-w-[220px] max-w-[420px]">
               {/* Reserved aspect ratio: no layout shift while loading */}
               <div className="aspect-[16/10] w-full overflow-hidden rounded-[10px] border border-line-input bg-raised">
-                <ViewableImage src={fileUrl(a)} alt={a.name} caption={a.name} />
+                <ViewableImage src={fileUrl(a)} alt="Attachment image" />
               </div>
-              <figcaption className="text-[12.5px] text-tx-meta mt-1.5 truncate">{a.name}</figcaption>
             </figure>
           ))}
         </div>
@@ -32,7 +31,7 @@ export function AttachmentList({ attachments }: { attachments: Attachments[] }) 
             <div key={a.$id} className="bg-surface border border-line rounded-card px-3.5 py-2.5 flex items-center gap-3">
               <span className="text-tx-body shrink-0"><Icon name="clip" size={16} /></span>
               <span className="flex-1 min-w-0">
-                <span className="block text-tx-primary text-[14px] font-medium truncate">{a.name}</span>
+                <span className="block text-tx-primary text-[14px] font-medium truncate">Attachment</span>
                 <span className="block font-mono text-[12px] text-tx-meta">{(a.mime || "").split("/").pop()?.toUpperCase()} · {formatBytes(a.size ?? 0)}</span>
               </span>
               <a href={fileUrl(a)} download={a.name} className="text-[13px] text-tx-body hover:text-accent transition-colors duration-state shrink-0 min-h-[44px] inline-flex items-center px-2">
@@ -52,10 +51,9 @@ export function AttachmentThumb({ attachments }: { attachments: Attachments[] })
   return (
     <ViewableImage
       src={fileUrl(first)}
-      alt={first.name}
-      caption={first.name}
+      alt="Attachment image"
       buttonClassName="hidden sm:block w-[140px] h-[96px] shrink-0 rounded-btn border border-line-input overflow-hidden bg-raised cursor-zoom-in"
-      label={`View image full screen${first.name ? `: ${first.name}` : ""}`}
+      label="View image full screen"
     />
   );
 }
