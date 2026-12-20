@@ -2062,6 +2062,49 @@
           "required": false,
           "array": false,
           "default": 0
+        },
+        {
+          "key": "display_name",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "llm_model",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "abstained",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "parent_comment_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
+        },
+        {
+          "key": "thread_post_id",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": "",
+          "encrypt": false
         }
       ],
       "indexes": [

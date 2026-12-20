@@ -235,6 +235,16 @@ export default async function FounderAnalyticsPage() {
     .catch(() => ({ rows: [] as any[], total: 0 }));
   const botLikeCount = (botLikeRes as any).total ?? (botLikeRes.rows as any[]).length;
   const botLikeWeight = (botLikeRes.rows as any[]).reduce((a, l) => a + Number(l.weight ?? 0), 0);
+  // Comment-bot activity today: volume, abstention rate and quality samples.
+  const commentBotLogs = await tables.botLogs
+    .list({ queries: (q: any) => [q.equal("action", "bot_comment"), q.greaterThanEqual("$createdAt", todayIso), q.orderDesc("$createdAt"), q.limit(100)] })
+    .catch(() => ({ rows: [] as any[], total: 0 }));
+  const cbRows = commentBotLogs.rows as any[];
+  const cbTotal = (commentBotLogs as any).total ?? cbRows.length;
+  const cbAbstained = cbRows.filter((r) => r.abstained).length;
+  const cbAbstainRate = cbTotal > 0 ? Math.round((cbAbstained / Math.min(cbTotal, cbRows.length || 1)) * 100) : 0;
+  const cbSamples = cbRows.filter((r) => !r.abstained && String(r.detail ?? "")).slice(0, 5);
+
   const allScores = (posts30.rows as Posts[]).map((p) => p.upvotes ?? 0);
   const scoreBuckets = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220];
   const scoreHist = scoreBuckets.slice(0, -1).map((lo, i) => ({ label: `${lo}–${scoreBuckets[i + 1]}`, n: allScores.filter((s) => s >= lo && s < scoreBuckets[i + 1]).length }));
@@ -298,6 +308,26 @@ export default async function FounderAnalyticsPage() {
             </div>
           ))}
         </div>
+      </Card>
+
+      <Card className="p-5 mt-4">
+        <h2 className="font-semibold text-tx-strong text-[15px] mb-1">Comment Bot Activity</h2>
+        <p className="text-[13px] text-tx-meta mb-3">
+          Today: {cbTotal} comment-bot runs · abstention rate {cbAbstainRate}%
+          {cbRows.length > 0 ? ` (${cbAbstained}/${cbRows.length} sampled)` : ""}. Pause/resume from Moderation → Comment bots.
+        </p>
+        {cbSamples.length === 0 ? (
+          <p className="text-[13.5px] text-tx-meta">No bot comments yet today.</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {cbSamples.map((r, i) => (
+              <div key={i} className="flex items-start gap-2.5 border border-line rounded-btn bg-inset px-3 py-2">
+                <span className="font-mono text-[11px] text-tx-meta shrink-0 mt-0.5">{String(r.display_name ?? "Anonymous").replace(/^Anonymous\s+/, "")}</span>
+                <p className="text-[13.5px] leading-[20px] text-tx-body min-w-0">{String(r.detail ?? "")}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
 
       {/* Growth chart */}

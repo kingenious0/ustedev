@@ -82,6 +82,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
   ]);
   const aliasNames = (aliasRes.rows as any[]).map((r) => ({ name: String(r.name), isActive: !!r.is_active }));
   const campusIntro = await getAppConfig<{ body?: string; active?: boolean }>("campus_intro").catch(() => ({ body: "", active: true }));
+  const commentBots = await getAppConfig<{ paused?: boolean }>("comment_bots").catch(() => ({ paused: false }));
   const [pending, resolved, banned] = await Promise.all([
     toQueue(pendingRes.rows),
     toViews([...resolvedRes.rows, ...dismissedRes.rows]),
@@ -97,7 +98,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
       <div className="mt-lg">
         <CampusIntroEditor initialBody={campusIntro.body ?? ""} initialActive={campusIntro.active !== false} />
         <AliasNamesAdmin initial={aliasNames} />
-        <ModerationClient pending={pending} resolved={resolved} banned={banned} botsPaused={!!botSettings?.paused} welcome={welcomeRes ? { title: welcomeRes.title ?? "", body: welcomeRes.body ?? "", isActive: !!welcomeRes.is_active } : null} />
+        <ModerationClient pending={pending} resolved={resolved} banned={banned} botsPaused={!!botSettings?.paused} commentBotsPaused={!!commentBots?.paused} welcome={welcomeRes ? { title: welcomeRes.title ?? "", body: welcomeRes.body ?? "", isActive: !!welcomeRes.is_active } : null} />
       </div>
     </div>
   );

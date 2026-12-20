@@ -90,10 +90,12 @@ function QueueCard({ item }: { item: QueueTargetView }) {
   );
 }
 
-export function ModerationClient({ pending, resolved, banned, botsPaused = false, welcome = null }: { pending: QueueTargetView[]; resolved: ReportView[]; banned: BanView[]; botsPaused?: boolean; welcome?: { title: string; body: string; isActive: boolean } | null }) {
+export function ModerationClient({ pending, resolved, banned, botsPaused = false, commentBotsPaused = false, welcome = null }: { pending: QueueTargetView[]; resolved: ReportView[]; banned: BanView[]; botsPaused?: boolean; commentBotsPaused?: boolean; welcome?: { title: string; body: string; isActive: boolean } | null }) {
   const [tab, setTab] = useState<"pending" | "resolved" | "banned">("pending");
   const [paused, setPaused] = useState(botsPaused);
   const [botsBusy, setBotsBusy] = useState(false);
+  const [commentPaused, setCommentPaused] = useState(commentBotsPaused);
+  const [commentBusy, setCommentBusy] = useState(false);
   const [welcomeTitle, setWelcomeTitle] = useState(welcome?.title ?? "");
   const [welcomeBody, setWelcomeBody] = useState(welcome?.body ?? "");
   const [welcomeActive, setWelcomeActive] = useState(welcome?.isActive ?? false);
@@ -136,6 +138,21 @@ export function ModerationClient({ pending, resolved, banned, botsPaused = false
       router.refresh();
     } catch { /* keep current state */ } finally { setBotsBusy(false); }
   }
+  async function toggleCommentBots() {
+    if (commentBusy) return;
+    setCommentBusy(true);
+    try {
+      const res = await fetch("/api/moderation/comment-bots", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ paused: !commentPaused }),
+      });
+      if (!res.ok) return;
+      setCommentPaused(!commentPaused);
+      router.refresh();
+    } catch { /* keep current state */ } finally { setCommentBusy(false); }
+  }
+
   const tabs = [
     { key: "pending" as const, label: `Reports (${pending.length})` },
     { key: "resolved" as const, label: `Resolved (${resolved.length})` },
@@ -210,6 +227,24 @@ export function ModerationClient({ pending, resolved, banned, botsPaused = false
           className="inline-flex items-center justify-center px-4 rounded-btn min-h-[44px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-60"
         >
           {botsBusy ? "Working…" : paused ? "Resume bots" : "Pause bots"}
+        </button>
+      </section>
+
+      <section aria-label="Comment bots" className="bg-surface border border-line rounded-card p-4 mb-4 flex items-center justify-between gap-4 flex-wrap">
+        <div className="min-w-0">
+          <h2 className="font-semibold text-tx-strong text-[15px]">Comment bots</h2>
+          <p className="text-[13px] text-tx-meta mt-0.5">
+            {commentPaused ? "Paused — no bot comments will be generated." : "Active — bots comment on posts 1–8h old, max 1 per bot per 6h, 5 per post."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={toggleCommentBots}
+          disabled={commentBusy}
+          aria-pressed={commentPaused}
+          className="inline-flex items-center justify-center px-4 rounded-btn min-h-[44px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-60"
+        >
+          {commentBusy ? "Working…" : commentPaused ? "Resume comment bots" : "Pause comment bots"}
         </button>
       </section>
 

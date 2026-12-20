@@ -419,6 +419,13 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
       actions.push(...likeActions);
     }
 
+    // Comment-only bots: LLM-written comments on 1-8h-old posts (never post, never vote).
+    {
+      const { runCommentBots } = await import("./commentBots");
+      const commentActions = await runCommentBots({ dryRun }).catch((e) => { console.error("[bots] comment bots failed:", e); return [] as string[]; });
+      actions.push(...commentActions);
+    }
+
     // Weekly anchor threads: Friday Ship / Sunday Roast, once per week per anchor.
     if (!dryRun) {
       const now = new Date();

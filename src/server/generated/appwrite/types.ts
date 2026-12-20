@@ -523,6 +523,11 @@ export type BotLogsCreate = {
     "target_id"?: string;
     "detail"?: string;
     "weight"?: number;
+    "display_name"?: string;
+    "llm_model"?: string;
+    "abstained"?: boolean;
+    "parent_comment_id"?: string;
+    "thread_post_id"?: string;
 }
 
 export type BotLogs = Models.Row & {
@@ -533,6 +538,11 @@ export type BotLogs = Models.Row & {
     "target_id"?: string;
     "detail"?: string;
     "weight"?: number;
+    "display_name"?: string;
+    "llm_model"?: string;
+    "abstained"?: boolean;
+    "parent_comment_id"?: string;
+    "thread_post_id"?: string;
 }
 
 export type BotSettingsCreate = {
@@ -1650,6 +1660,11 @@ export type DatabaseTableMap = {
         "target_id"?: string;
         "detail"?: string;
         "weight"?: number;
+        "display_name"?: string;
+        "llm_model"?: string;
+        "abstained"?: boolean;
+        "parent_comment_id"?: string;
+        "thread_post_id"?: string;
       }, options?: { rowId?: string; permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<BotLogs>;
       get: (id: string) => Promise<BotLogs>;
       update: (id: string, data: Partial<{
@@ -1660,6 +1675,11 @@ export type DatabaseTableMap = {
         "target_id"?: string;
         "detail"?: string;
         "weight"?: number;
+        "display_name"?: string;
+        "llm_model"?: string;
+        "abstained"?: boolean;
+        "parent_comment_id"?: string;
+        "thread_post_id"?: string;
       }>, options?: { permissions?: (permission: { read: (role: RoleString) => string; write: (role: RoleString) => string; create: (role: RoleString) => string; update: (role: RoleString) => string; delete: (role: RoleString) => string }, role: { any: () => RoleString; user: (userId: string, status?: string) => RoleString; users: (status?: string) => RoleString; guests: () => RoleString; team: (teamId: string, role?: string) => RoleString; member: (memberId: string) => RoleString; label: (label: string) => RoleString }) => string[]; transactionId?: string }) => Promise<BotLogs>;
       delete: (id: string, options?: { transactionId?: string }) => Promise<void>;
       list: (options?: { queries?: (q: { equal: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; notEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; lessThan: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; lessThanEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; greaterThan: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; greaterThanEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; contains: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; search: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<BotLogs>>(field: K) => string; isNotNull: <K extends QueryableKeys<BotLogs>>(field: K) => string; startsWith: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; between: <K extends QueryableKeys<BotLogs>>(field: K, start: ExtractQueryValue<BotLogs[K]>, end: ExtractQueryValue<BotLogs[K]>) => string; select: <K extends keyof BotLogs>(fields: K[]) => string; orderAsc: <K extends keyof BotLogs>(field: K) => string; orderDesc: <K extends keyof BotLogs>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[] }) => Promise<{ total: number; rows: BotLogs[] }>;
@@ -1671,6 +1691,11 @@ export type DatabaseTableMap = {
         "target_id"?: string;
         "detail"?: string;
         "weight"?: number;
+        "display_name"?: string;
+        "llm_model"?: string;
+        "abstained"?: boolean;
+        "parent_comment_id"?: string;
+        "thread_post_id"?: string;
       } & { $id?: string; $permissions?: string[] }>, options?: { transactionId?: string }) => Promise<{ total: number; rows: BotLogs[] }>;
       updateMany: (data: Partial<{
         "bot_user_id"?: string;
@@ -1680,6 +1705,11 @@ export type DatabaseTableMap = {
         "target_id"?: string;
         "detail"?: string;
         "weight"?: number;
+        "display_name"?: string;
+        "llm_model"?: string;
+        "abstained"?: boolean;
+        "parent_comment_id"?: string;
+        "thread_post_id"?: string;
       }>, options?: { queries?: (q: { equal: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; notEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; lessThan: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; lessThanEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; greaterThan: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; greaterThanEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; contains: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; search: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<BotLogs>>(field: K) => string; isNotNull: <K extends QueryableKeys<BotLogs>>(field: K) => string; startsWith: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; between: <K extends QueryableKeys<BotLogs>>(field: K, start: ExtractQueryValue<BotLogs[K]>, end: ExtractQueryValue<BotLogs[K]>) => string; select: <K extends keyof BotLogs>(fields: K[]) => string; orderAsc: <K extends keyof BotLogs>(field: K) => string; orderDesc: <K extends keyof BotLogs>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: BotLogs[] }>;
       deleteMany: (options?: { queries?: (q: { equal: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; notEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; lessThan: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; lessThanEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; greaterThan: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; greaterThanEqual: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; contains: <K extends QueryableKeys<BotLogs>>(field: K, value: ExtractQueryValue<BotLogs[K]>) => string; search: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; isNull: <K extends QueryableKeys<BotLogs>>(field: K) => string; isNotNull: <K extends QueryableKeys<BotLogs>>(field: K) => string; startsWith: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; endsWith: <K extends QueryableKeys<BotLogs>>(field: K, value: string) => string; between: <K extends QueryableKeys<BotLogs>>(field: K, start: ExtractQueryValue<BotLogs[K]>, end: ExtractQueryValue<BotLogs[K]>) => string; select: <K extends keyof BotLogs>(fields: K[]) => string; orderAsc: <K extends keyof BotLogs>(field: K) => string; orderDesc: <K extends keyof BotLogs>(field: K) => string; limit: (value: number) => string; offset: (value: number) => string; cursorAfter: (documentId: string) => string; cursorBefore: (documentId: string) => string; or: (...queries: string[]) => string; and: (...queries: string[]) => string }) => string[]; transactionId?: string }) => Promise<{ total: number; rows: BotLogs[] }>;
     };
