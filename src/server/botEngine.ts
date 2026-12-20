@@ -6,6 +6,7 @@ import {
   listDueBotSchedule, listBotScheduleAll, getBotSettings,
   listCollabTasks, listOpenTasks, listTasksClaimedBy,
 } from "./repos";
+import { getAppConfig } from "./sealed";
 import {
   BOT_PERSONAS, personaForUsername, inferTopics,
   type BotPersona, type BotTextTemplate,
@@ -56,6 +57,25 @@ export async function setBotsPaused(paused: boolean) {
   const existing = await getBotSettings();
   if (!existing) return ensureBotSettings().then(() => tables.botSettings.update("global", { paused } as never));
   return tables.botSettings.update("global", { paused } as never);
+}
+
+/**
+ * Per-system pause switches (app_config keys bot_posts / bot_likes /
+ * comment_bots). The legacy global switch still gates post + like bots,
+ * but comment bots ignore it — they run unless their own switch is off.
+ */
+export async function getBotSystemPauses() {
+  const globalPaused = await isBotsPaused().catch(() => false);
+  const [postsCfg, likesCfg, commentCfg] = await Promise.all([
+    getAppConfig<{ paused?: boolean }>("bot_posts").catch(() => ({ paused: false })),
+    getAppConfig<{ paused?: boolean }>("bot_likes").catch(() => ({ paused: false })),
+    getAppConfig<{ paused?: boolean }>("comment_bots").catch(() => ({ paused: false })),
+  ]);
+  return {
+    postsPaused: globalPaused || !!postsCfg?.paused,
+    likesPaused: globalPaused || !!likesCfg?.paused,
+    commentPaused: !!commentCfg?.paused,
+  };
 }
 
 /* ---------------- logging + daily limits ---------------- */
@@ -394,32 +414,36 @@ async function processDueSchedule(ctx: BotSessionCtx, bots: Users[], actions: st
 
 /* ---------------- opportunistic tick ---------------- */
 
-interface TickSummary { paused: boolean; actions: string[] }
+interface TickSummary { paused: boolean; postsPaused: boolean; likesPaused: boolean; commentPaused: boolean; actions: string[] }
 
 export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Promise<TickSummary> {
   const { origin, dryRun = false } = opts;
   const actions: string[] = [];
-  if (await isBotsPaused()) return { paused: true, actions };
+  // Per-system switches: comment bots ignore the legacy global pause and
+  // always run unless their own switch is off; post/like bots honor both.
+  const pauses = await getBotSystemPauses();
+  const allPaused = pauses.postsPaused && pauses.likesPaused && pauses.commentPaused;
 
   const bots = (await listBotUsers()).rows;
-  if (bots.length === 0) return { paused: false, actions };
+  if (bots.length === 0) return { paused: allPaused, ...pauses, actions };
   primeBotIds(bots);
   const ctx = makeCtx(origin, bots);
   const botIds = new Set(bots.map((b) => b.$id));
   const rawSecrets = isRawSecretsTime(new Date());
 
   try {
-    if (!dryRun) await processDueSchedule(ctx, bots, actions);
+    if (!dryRun && !pauses.postsPaused) await processDueSchedule(ctx, bots, actions);
 
     // Ambient social proof: like-only bots push scores toward realistic,
-    // age-capped targets. Same pause switch as all bot activity.
-    {
+    // age-capped targets. Gated by the like-bots switch.
+    if (!pauses.likesPaused) {
       const { runLikeDrip } = await import("./likes");
       const likeActions = await runLikeDrip({ dryRun }).catch((e) => { console.error("[bots] like drip failed:", e); return [] as string[]; });
       actions.push(...likeActions);
     }
 
-    // Comment-only bots: LLM-written comments on 1-8h-old posts (never post, never vote).
+    // Comment-only bots: LLM-written comments on posts 1h-2d old (never post, never vote).
+    // Always attempted here; runCommentBots honors its own pause switch.
     {
       const { runCommentBots } = await import("./commentBots");
       const commentActions = await runCommentBots({ dryRun }).catch((e) => { console.error("[bots] comment bots failed:", e); return [] as string[]; });
@@ -427,7 +451,7 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
     }
 
     // Weekly anchor threads: Friday Ship / Sunday Roast, once per week per anchor.
-    if (!dryRun) {
+    if (!dryRun && !pauses.postsPaused) {
       const now = new Date();
       for (const anchor of WEEKLY_ANCHORS) {
         if (now.getUTCDay() !== anchor.day) continue;
@@ -461,6 +485,7 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
     const slugOfPost = (p: Posts) => (p.community_id ? commSlugById.get(p.community_id) ?? "" : "");
 
     for (const bot of shuffle(bots)) {
+      if (pauses.postsPaused) break; // ambient post/comment/vote engine gated by post-bots switch
       const persona = personaForUsername(bot.username);
       if (!persona || bot.bot_paused) continue;
       const factor = activityFactor(bot.username, new Date());
@@ -724,7 +749,7 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
     await cleanupSessions(ctx);
   }
 
-  return { paused: false, actions };
+  return { paused: allPaused, ...pauses, actions };
 }
 
 /* ---------------- seed (staggered via bot_schedule) ---------------- */

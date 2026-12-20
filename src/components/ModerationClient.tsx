@@ -90,10 +90,11 @@ function QueueCard({ item }: { item: QueueTargetView }) {
   );
 }
 
-export function ModerationClient({ pending, resolved, banned, botsPaused = false, commentBotsPaused = false, welcome = null }: { pending: QueueTargetView[]; resolved: ReportView[]; banned: BanView[]; botsPaused?: boolean; commentBotsPaused?: boolean; welcome?: { title: string; body: string; isActive: boolean } | null }) {
+export function ModerationClient({ pending, resolved, banned, postBotsPaused = false, likeBotsPaused = false, commentBotsPaused = false, welcome = null }: { pending: QueueTargetView[]; resolved: ReportView[]; banned: BanView[]; postBotsPaused?: boolean; likeBotsPaused?: boolean; commentBotsPaused?: boolean; welcome?: { title: string; body: string; isActive: boolean } | null }) {
   const [tab, setTab] = useState<"pending" | "resolved" | "banned">("pending");
-  const [paused, setPaused] = useState(botsPaused);
-  const [botsBusy, setBotsBusy] = useState(false);
+  const [postsPaused, setPostsPaused] = useState(postBotsPaused);
+  const [likesPaused, setLikesPaused] = useState(likeBotsPaused);
+  const [systemBusy, setSystemBusy] = useState<"posts" | "likes" | null>(null);
   const [commentPaused, setCommentPaused] = useState(commentBotsPaused);
   const [commentBusy, setCommentBusy] = useState(false);
   const [welcomeTitle, setWelcomeTitle] = useState(welcome?.title ?? "");
@@ -124,19 +125,21 @@ export function ModerationClient({ pending, resolved, banned, botsPaused = false
     }
   }
 
-  async function toggleBots() {
-    if (botsBusy) return;
-    setBotsBusy(true);
+  async function toggleSystem(system: "posts" | "likes") {
+    if (systemBusy) return;
+    setSystemBusy(system);
+    const current = system === "posts" ? postsPaused : likesPaused;
     try {
       const res = await fetch("/api/moderation/bots", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ paused: !paused }),
+        body: JSON.stringify({ system, paused: !current }),
       });
       if (!res.ok) return;
-      setPaused(!paused);
+      if (system === "posts") setPostsPaused(!current);
+      else setLikesPaused(!current);
       router.refresh();
-    } catch { /* keep current state */ } finally { setBotsBusy(false); }
+    } catch { /* keep current state */ } finally { setSystemBusy(null); }
   }
   async function toggleCommentBots() {
     if (commentBusy) return;
@@ -210,42 +213,66 @@ export function ModerationClient({ pending, resolved, banned, botsPaused = false
         </div>
       </section>
 
-      <section aria-label="Bot accounts" className="bg-surface border border-line rounded-card p-4 mb-4 flex items-center justify-between gap-4 flex-wrap">
-        <div className="min-w-0">
-          <h2 className="font-semibold text-tx-strong text-[15px]">Bot accounts</h2>
-          <p className="text-[13px] text-tx-meta mt-0.5">
-            {paused
-              ? "Paused — no bot posts, comments or votes will happen."
-              : "Active — the UsteDev Team posts prompts/polls, and like-only bots add capped ambient upvotes within daily limits."}
-          </p>
+      <section aria-label="Bot accounts" className="bg-surface border border-line rounded-card p-4 mb-4">
+        <h2 className="font-semibold text-tx-strong text-[15px]">Bot accounts</h2>
+        <p className="text-[13px] text-tx-meta mt-0.5">Pause or resume each system separately — takes effect on the next tick.</p>
+        <div className="divide-y divide-line mt-2">
+          <div className="flex items-center justify-between gap-4 flex-wrap py-3">
+            <div className="min-w-0">
+              <h3 className="font-medium text-tx-strong text-[14px]">Post bots</h3>
+              <p className="text-[13px] text-tx-meta mt-0.5">
+                {postsPaused
+                  ? "Paused — no Team scheduled posts or ambient bot posts will happen."
+                  : "Active — the UsteDev Team posts prompts/polls and scheduled bot posts."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => toggleSystem("posts")}
+              disabled={systemBusy !== null}
+              aria-pressed={postsPaused}
+              className="inline-flex items-center justify-center px-4 rounded-btn min-h-[44px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-60"
+            >
+              {systemBusy === "posts" ? "Working…" : postsPaused ? "Resume post bots" : "Pause post bots"}
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-4 flex-wrap py-3">
+            <div className="min-w-0">
+              <h3 className="font-medium text-tx-strong text-[14px]">Like bots</h3>
+              <p className="text-[13px] text-tx-meta mt-0.5">
+                {likesPaused
+                  ? "Paused — no ambient upvotes will happen."
+                  : "Active — like-only bots add capped ambient upvotes within daily limits."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => toggleSystem("likes")}
+              disabled={systemBusy !== null}
+              aria-pressed={likesPaused}
+              className="inline-flex items-center justify-center px-4 rounded-btn min-h-[44px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-60"
+            >
+              {systemBusy === "likes" ? "Working…" : likesPaused ? "Resume like bots" : "Pause like bots"}
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-4 flex-wrap py-3">
+            <div className="min-w-0">
+              <h3 className="font-medium text-tx-strong text-[14px]">Comment bots</h3>
+              <p className="text-[13px] text-tx-meta mt-0.5">
+                {commentPaused ? "Paused — no bot comments will be generated." : "Active — bots comment on posts up to 2 days old, max 1 per bot per 6h, 5 per post."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleCommentBots}
+              disabled={commentBusy}
+              aria-pressed={commentPaused}
+              className="inline-flex items-center justify-center px-4 rounded-btn min-h-[44px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-60"
+            >
+              {commentBusy ? "Working…" : commentPaused ? "Resume comment bots" : "Pause comment bots"}
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={toggleBots}
-          disabled={botsBusy}
-          aria-pressed={paused}
-          className="inline-flex items-center justify-center px-4 rounded-btn min-h-[44px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-60"
-        >
-          {botsBusy ? "Working…" : paused ? "Resume bots" : "Pause bots"}
-        </button>
-      </section>
-
-      <section aria-label="Comment bots" className="bg-surface border border-line rounded-card p-4 mb-4 flex items-center justify-between gap-4 flex-wrap">
-        <div className="min-w-0">
-          <h2 className="font-semibold text-tx-strong text-[15px]">Comment bots</h2>
-          <p className="text-[13px] text-tx-meta mt-0.5">
-            {commentPaused ? "Paused — no bot comments will be generated." : "Active — bots comment on posts 1–8h old, max 1 per bot per 6h, 5 per post."}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={toggleCommentBots}
-          disabled={commentBusy}
-          aria-pressed={commentPaused}
-          className="inline-flex items-center justify-center px-4 rounded-btn min-h-[44px] text-[14px] font-semibold bg-accent text-on-accent hover:brightness-110 transition duration-state disabled:opacity-60"
-        >
-          {commentBusy ? "Working…" : commentPaused ? "Resume comment bots" : "Pause comment bots"}
-        </button>
       </section>
 
       <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Moderation queues">

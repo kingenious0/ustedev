@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     }
     const origin = new URL(req.url).origin;
     const summary = await runBotTick({ origin });
-    return NextResponse.json({ ok: true, paused: summary.paused, actionCount: summary.actions.length, actions: summary.actions });
+    return NextResponse.json({ ok: true, paused: summary.paused, postsPaused: summary.postsPaused, likesPaused: summary.likesPaused, commentPaused: summary.commentPaused, actionCount: summary.actions.length, actions: summary.actions });
   } catch (e) {
     return errorResponse(e);
   }

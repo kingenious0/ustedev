@@ -16,7 +16,7 @@ export const COMMENT_BOT_COOLDOWN_HOURS = 6;
 export const MAX_BOT_COMMENTS_PER_POST = 5;
 const MAX_PER_TICK = 6;
 const MIN_POST_AGE_HOURS = 1;
-const MAX_POST_AGE_HOURS = 8;
+const MAX_POST_AGE_HOURS = 48; // comment on posts up to 2 days old
 
 const PERSONA_BRIEFS = [
   "a level 300 CS student who lives on campus and complains about the portal",
@@ -165,7 +165,7 @@ async function logBotComment(fields: Record<string, unknown>): Promise<void> {
 }
 
 /**
- * One drip pass: up to MAX_PER_TICK due bots comment on 1-8h-old posts.
+ * One drip pass: up to MAX_PER_TICK due bots comment on posts 1h-2d old.
  * Replies go to existing comments (one level max). Every outcome is logged.
  */
 export async function runCommentBots(opts: { dryRun?: boolean; postAgeHours?: [number, number] } = {}): Promise<string[]> {
