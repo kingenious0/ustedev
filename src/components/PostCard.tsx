@@ -123,7 +123,7 @@ export interface RowProps {
   isOwnPost?: boolean;
   /** Public alias snapshot for anonymous posts ("Anonymous Kenkey"); null/absent = plain Anonymous. */
   aliasName?: string | null;
-  /** Total views (daily rollup) shown inline in the action row. */
+  /** Total views (daily rollup) shown inline in the action row. Author-only: callers must server-gate this to the viewer's own posts. */
   viewCount?: number;
 }
 

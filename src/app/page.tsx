@@ -110,8 +110,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   }
   // Public alias snapshots for anonymous rows (sealed lookup stays server-side).
   const sealedAliases = await getSealedPostAuthorsFor(posts.filter((p) => p.is_anonymous).map((p) => p.$id)).catch(() => new Map());
-  // Inline view counts replace the Post-insights card on feed rows.
-  const viewCounts = await getViewCountsForPosts(posts.map((p) => p.$id)).catch(() => new Map());
+  // Inline view counts are author-only: only the viewer's own posts get
+  // counts fetched (and sent to the client). Sealed lookup stays server-side
+  // so anonymous authorship is never exposed by this check.
+  const ownPostIds = viewer
+    ? posts.filter((p) => (p.is_anonymous ? sealedAliases.get(p.$id)?.author_id === viewer.$id : p.author_id === viewer.$id)).map((p) => p.$id)
+    : [];
+  const viewCounts = ownPostIds.length ? await getViewCountsForPosts(ownPostIds).catch(() => new Map()) : new Map<string, number>();
   const announcement = await getWelcomeAnnouncement().catch(() => null);
   const campusIntro = await getAppConfig<{ body?: string; active?: boolean }>("campus_intro").catch(() => ({ body: "", active: true }));
   // Welcome modal: anyone who hasn't posted yet (new joiners AND pre-existing lurkers), once per user.
