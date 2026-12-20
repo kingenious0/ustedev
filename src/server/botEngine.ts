@@ -445,9 +445,12 @@ export async function runBotTick(opts: { origin: string; dryRun?: boolean }): Pr
     // Comment-only bots: LLM-written comments on posts 1h-2d old (never post, never vote).
     // Always attempted here; runCommentBots honors its own pause switch.
     {
-      const { runCommentBots } = await import("./commentBots");
+      const { runCommentBots, runCommentConversations } = await import("./commentBots");
       const commentActions = await runCommentBots({ dryRun }).catch((e) => { console.error("[bots] comment bots failed:", e); return [] as string[]; });
       actions.push(...commentActions);
+      // Back-and-forth replies (also driven by the faster /api/bots/converse cron).
+      const converseActions = await runCommentConversations({ dryRun }).catch((e) => { console.error("[bots] conversations failed:", e); return [] as string[]; });
+      actions.push(...converseActions);
     }
 
     // Weekly anchor threads: Friday Ship / Sunday Roast, once per week per anchor.

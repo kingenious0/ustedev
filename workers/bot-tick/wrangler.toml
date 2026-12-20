@@ -3,6 +3,7 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
 # Every 2 hours (30 min past) -> POST-less GET /api/bots/tick on Vercel.
+# Every 10 minutes -> GET /api/bots/converse (back-and-forth bot replies, paced server-side).
 # Daily 03:30 -> /api/cron/prune-views (90-day view retention).
 [triggers]
-crons = ["30 */2 * * *", "30 3 * * *"]
+crons = ["30 */2 * * *", "*/10 * * * *", "30 3 * * *"]

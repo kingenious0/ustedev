@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { randomInt } from "node:crypto";
 import { tables } from "./appwrite";
-import { getAppConfig } from "./sealed";
+import { getAppConfig, getSealedCommentAuthorsFor, resolveCommentAuthorId } from "./sealed";
+import { notify } from "./services";
 import { generateText } from "./llm";
 import { drawTargetLikes } from "./likes";
 
@@ -17,6 +18,14 @@ export const MAX_BOT_COMMENTS_PER_POST = 5;
 const MAX_PER_TICK = 6;
 const MIN_POST_AGE_HOURS = 1;
 const MAX_POST_AGE_HOURS = 48; // comment on posts up to 2 days old
+
+// Conversation mode (back-and-forth replies): paced well below rate limits.
+const CONVERSE_MAX_REPLIES_PER_RUN = 3;
+const CONVERSE_COOLDOWN_MINUTES = 45;
+const CONVERSE_REPLY_PROBABILITY = 0.5;
+const MAX_BOT_TURNS_PER_CHAIN = 6;
+const MAX_BOT_COMMENTS_PER_POST_CEILING = 15;
+const CONVERSE_MAX_POST_AGE_DAYS = 7;
 
 const PERSONA_BRIEFS = [
   "a level 300 CS student who lives on campus and complains about the portal",
@@ -262,6 +271,185 @@ export async function runCommentBots(opts: { dryRun?: boolean; postAgeHours?: [n
     lastAlias = alias;
     acted++;
     actions.push(`@${bot.username} as ${alias}${parentId ? " (reply)" : ""}: ${text.slice(0, 60)}`);
+  }
+  return actions;
+}
+
+/* ---------------- conversation mode (back-and-forth replies) ----------------
+ * When a human replies to a bot comment, the SAME bot replies back as the
+ * SAME thread alias, with the reply chain as context. Pacing: dedicated
+ * 10-min cron + 50% chance per due thread + 45-min per-bot cooldown +
+ * chain/per-post caps — lively, but well under LLM/API rate limits. */
+
+function briefForBot(botId: string): string {
+  let h = 0;
+  for (const ch of botId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PERSONA_BRIEFS[h % PERSONA_BRIEFS.length];
+}
+
+async function listAllCommenterIds(): Promise<Set<string>> {
+  const res = await tables.users.list({
+    queries: (q: any) => [q.equal("is_bot", true), q.equal("bot_persona", "commenter"), q.limit(100)],
+  }).catch(() => ({ rows: [] as any[] }));
+  return new Set((res.rows as any[]).map((u) => String(u.$id)));
+}
+
+async function botActiveSince(botId: string, minutes: number): Promise<boolean> {
+  const since = new Date(Date.now() - minutes * 60 * 1000).toISOString();
+  const res = await tables.botLogs.list({
+    queries: (q: any) => [q.equal("bot_user_id", botId), q.equal("action", "bot_comment"), q.equal("abstained", false), q.greaterThanEqual("$createdAt", since), q.limit(1)],
+  }).catch(() => ({ rows: [] as any[] }));
+  return res.rows.length > 0;
+}
+
+/** True when this human message already got a bot outcome (reply or logged abstention). */
+async function conversationHandled(parentCommentId: string): Promise<boolean> {
+  const res = await tables.botLogs.list({
+    queries: (q: any) => [q.equal("action", "bot_comment"), q.equal("parent_comment_id", parentCommentId), q.limit(1)],
+  }).catch(() => ({ rows: [] as any[] }));
+  return res.rows.length > 0;
+}
+
+export async function runCommentConversations(opts: { dryRun?: boolean; force?: boolean } = {}): Promise<string[]> {
+  const actions: string[] = [];
+  const cfg = await getAppConfig<{ paused?: boolean }>("comment_bots").catch(() => ({ paused: false }));
+  if (cfg?.paused) return actions;
+  const bots = await listCommentBots();
+  if (bots.length === 0) return actions;
+  const botById = new Map(bots.map((b) => [b.id, b]));
+  const allBotIds = await listAllCommenterIds();
+
+  const recentLogs = await tables.botLogs.list({
+    queries: (q: any) => [q.equal("action", "bot_comment"), q.equal("abstained", false), q.orderDesc("$createdAt"), q.limit(200)],
+  }).catch(() => ({ rows: [] as any[] }));
+  const threadIds: string[] = [];
+  for (const r of recentLogs.rows as any[]) {
+    const tid = String(r.thread_post_id ?? "");
+    if (tid && !threadIds.includes(tid)) threadIds.push(tid);
+  }
+  if (threadIds.length === 0) return actions;
+
+  let recentTexts: string[] | null = null;
+  let replied = 0;
+  let attempted = 0;
+
+  for (const threadId of threadIds.slice(0, 30)) {
+    if (!opts.dryRun && (replied >= CONVERSE_MAX_REPLIES_PER_RUN || attempted >= 6)) break;
+    const post = await tables.posts.get(threadId).catch(() => null) as any;
+    if (!post || post.is_removed) continue;
+    if (Date.now() - new Date(post.$createdAt).getTime() > CONVERSE_MAX_POST_AGE_DAYS * 86400000) continue;
+
+    const commentsRes = await tables.comments.list({
+      queries: (q: any) => [q.equal("target_id", threadId), q.equal("is_removed", false), q.orderAsc("$createdAt"), q.limit(500)],
+    }).catch(() => ({ rows: [] as any[] }));
+    const comments = commentsRes.rows as any[];
+    if (comments.length === 0) continue;
+    const sealedMap = await getSealedCommentAuthorsFor(comments.map((c) => c.$id)).catch(() => new Map());
+    const authorOf = (c: any): string => String(c.author_id || sealedMap.get(c.$id)?.author_id || "");
+    const isBotComment = (c: any): boolean => allBotIds.has(authorOf(c));
+    if (comments.filter(isBotComment).length >= MAX_BOT_COMMENTS_PER_POST_CEILING) continue;
+    const byId = new Map(comments.map((c) => [c.$id, c]));
+
+    // Due conversations: human comments whose nearest bot ancestor has not
+    // replied since, oldest waiting first.
+    let due: { human: any; chain: any[]; botId: string; anchor: any } | null = null;
+    for (const c of comments) {
+      if (isBotComment(c)) continue;
+      const chain: any[] = [];
+      let cur: any = c;
+      let anchorBot: any = null;
+      let anchorBotId = "";
+      let botTurns = 0;
+      while (cur?.parent_id) {
+        cur = byId.get(cur.parent_id);
+        if (!cur) break;
+        chain.unshift(cur);
+        if (isBotComment(cur)) {
+          botTurns++;
+          if (!anchorBot) { anchorBot = cur; anchorBotId = authorOf(cur); }
+        }
+      }
+      if (!anchorBot || botTurns >= MAX_BOT_TURNS_PER_CHAIN) continue;
+      const alreadyReplied = comments.some((o) => o.$createdAt > c.$createdAt && authorOf(o) === anchorBotId);
+      if (alreadyReplied) continue;
+      due = { human: c, chain, botId: anchorBotId, anchor: anchorBot };
+      break;
+    }
+    if (!due) continue;
+
+    const bot = botById.get(due.botId);
+    if (!bot) continue; // original bot individually paused/gone — don't substitute personas
+    attempted++;
+    if (!opts.force) {
+      if (Math.random() >= CONVERSE_REPLY_PROBABILITY) continue;
+      if (await botActiveSince(bot.id, CONVERSE_COOLDOWN_MINUTES)) continue;
+    }
+    if (await conversationHandled(due.human.$id)) continue;
+
+    // Same thread alias as this bot's earlier comment here (persona continuity).
+    const botFirst = comments.find((c) => authorOf(c) === bot.id);
+    const alias = String(sealedMap.get(due.anchor.$id)?.alias_name || due.anchor.alias_name || sealedMap.get(botFirst?.$id ?? "")?.alias_name || botFirst?.alias_name || "Anonymous");
+    const human = due.human;
+    const labelOf = (x: any): string =>
+      authorOf(x) === bot.id ? `You (${alias})`
+        : isBotComment(x) ? `Another student (${x.alias_name || "Anonymous"})`
+        : x.alias_name ? String(x.alias_name)
+        : "A student";
+    const transcript = [...due.chain, human].map((x) => `${labelOf(x)}: ${String(x.body ?? "").slice(0, 300)}`).join("\n");
+
+    if (!recentTexts) recentTexts = await recentBotCommentTexts(50);
+    const prompt = [
+      `You are ${briefForBot(bot.id)}.`,
+      post.community_id ? "" : "Community: campus feed (no community)",
+      post.title ? `POST TITLE: ${String(post.title).slice(0, 200)}` : "",
+      `POST BODY: ${String(post.body ?? "").slice(0, 400)}`,
+      `\nConversation so far:\n${transcript}`,
+      `\nThe last message is from another student. Reply to it naturally and keep the conversation going, as the same person (${alias}). Output ABSTAIN if the conversation has run its course or you have nothing genuine to add.`,
+    ].filter(Boolean).join("\n");
+    const system = `${SYSTEM}\n\n${STYLE_RULES}\nYou are continuing a back-and-forth conversation in the replies. Answer what they said, keep the same opinions/persona as your earlier messages, and stay in character.`;
+    const llm = await generateText(prompt, system);
+    if (!llm.ok) {
+      if (!opts.dryRun) await logBotComment({ bot_user_id: bot.id, bot_username: bot.username, abstained: true, llm_model: llm.model, detail: `llm unavailable: ${llm.error ?? "unknown"}`, display_name: alias, thread_post_id: threadId, parent_comment_id: human.$id });
+      continue;
+    }
+    let text = cleanLlmText(llm.text);
+    let abstained = /^abstain\b/i.test(text) || text.length < 8;
+    if (!abstained) {
+      const tooSimilar = recentTexts.some((r) => similarity(r, text) > 0.7);
+      if (tooSimilar) {
+        const retry = await generateText(prompt, `${system}\nWrite something different from your usual phrasing.`);
+        const retryText = retry.ok ? cleanLlmText(retry.text) : "";
+        if (retryText && !/^abstain\b/i.test(retryText) && !recentTexts.some((r) => similarity(r, retryText) > 0.7)) text = retryText;
+        else abstained = true;
+      }
+    }
+    if (abstained) {
+      if (!opts.dryRun) await logBotComment({ bot_user_id: bot.id, bot_username: bot.username, abstained: true, llm_model: llm.model, detail: "abstained (conversation)", display_name: alias, thread_post_id: threadId, parent_comment_id: human.$id });
+      actions.push(`abstained (conversation) @${bot.username}`);
+      continue;
+    }
+
+    if (opts.dryRun) {
+      actions.push(`[dry-run converse] @${bot.username} as ${alias}: ${text.slice(0, 80)}`);
+      replied++;
+      continue;
+    }
+
+    const comment = await tables.comments.create({
+      target_id: threadId, target_type: "post", body: text, is_anonymous: true, alias_name: alias,
+      parent_id: human.$id, score: 0, target_likes: drawTargetLikes("comment"),
+    } as never).catch(() => null);
+    if (!comment) continue;
+    await tables.sealedCommentAuthors.create({ comment_id: comment.$id, author_id: bot.id, alias_name: alias, thread_post_id: threadId } as never).catch(() => undefined);
+    await tables.posts.update(threadId, { comment_count: ((await tables.posts.get(threadId)).comment_count ?? 0) + 1 } as never).catch(() => undefined);
+    await logBotComment({ bot_user_id: bot.id, bot_username: bot.username, target_id: comment.$id, detail: text, llm_model: llm.model, display_name: alias, thread_post_id: threadId, parent_comment_id: human.$id });
+    // Anonymous-style notification to the human (no bot identity/actor id exposed).
+    const recipient = await resolveCommentAuthorId(human).catch(() => "");
+    if (recipient && recipient !== bot.id) {
+      await notify(recipient, "", "reply", "comment", comment.$id, `${alias} replied: ${text}`).catch(() => undefined);
+    }
+    replied++;
+    actions.push(`@${bot.username} as ${alias} (replied back): ${text.slice(0, 60)}`);
   }
   return actions;
 }

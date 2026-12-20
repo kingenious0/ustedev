@@ -259,7 +259,7 @@ export function ModerationClient({ pending, resolved, banned, postBotsPaused = f
             <div className="min-w-0">
               <h3 className="font-medium text-tx-strong text-[14px]">Comment bots</h3>
               <p className="text-[13px] text-tx-meta mt-0.5">
-                {commentPaused ? "Paused — no bot comments will be generated." : "Active — bots comment on posts up to 2 days old, max 1 per bot per 6h, 5 per post."}
+                {commentPaused ? "Paused — no bot comments or replies will be generated." : "Active — bots comment on posts up to 2 days old and reply back in conversations, paced (max 1 new comment per bot per 6h)."}
               </p>
             </div>
             <button
