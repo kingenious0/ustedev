@@ -76,6 +76,29 @@ export function SubmitForm({
   const [compensation, setCompensation] = useState(initial?.compensation ?? "learning");
   const [openCollab, setOpenCollab] = useState(initial?.is_open_to_collab ?? false);
   const [files, setFiles] = useState<File[]>([]);
+  // Attachment ids pre-uploaded by the picker while the user types.
+  const attachmentIdsRef = useRef<(string | null)[]>([]);
+  function handleAttachmentIds(ids: (string | null)[]) {
+    attachmentIdsRef.current = ids;
+  }
+  /** Brief wait for background uploads, then a single retry upload for any that failed. */
+  async function resolveAttachmentIds(anonymous: boolean): Promise<string[]> {
+    if (files.length === 0) return [];
+    let ids = attachmentIdsRef.current;
+    const deadline = Date.now() + 30000;
+    while ((ids.length < files.length || ids.some((x) => x === null)) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 120));
+      ids = attachmentIdsRef.current;
+    }
+    const missing = files.map((_, i) => i).filter((i) => !ids[i]);
+    if (missing.length > 0) {
+      const uploaded = await uploadAttachments(missing.map((i) => files[i]), anonymous, setUploadPct);
+      ids = [...ids];
+      missing.forEach((idx, k) => { ids[idx] = uploaded[k] ?? null; });
+      attachmentIdsRef.current = ids;
+    }
+    return ids.filter((x): x is string => !!x);
+  }
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
@@ -127,7 +150,7 @@ export function SubmitForm({
         : await fetch("/api/posts", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ ...payload, attachment_ids: await uploadAttachments(files, anonymous, files.length ? setUploadPct : undefined) }),
+            body: JSON.stringify({ ...payload, attachment_ids: await resolveAttachmentIds(anonymous) }),
           });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) { router.push("/login"); return; }
@@ -283,7 +306,7 @@ export function SubmitForm({
             Attachments
           </span>
           <div aria-labelledby="attachments-label">
-            <AttachmentPicker secret={tab !== "project" && !postAsMe} onChange={setFiles} />
+            <AttachmentPicker secret={tab !== "project" && !postAsMe} onChange={setFiles} onAttachmentIds={handleAttachmentIds} />
           </div>
         </div>
       )}

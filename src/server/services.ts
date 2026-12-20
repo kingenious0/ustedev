@@ -362,21 +362,46 @@ export async function uploadAttachment(user: Users, file: File, opts: { secret: 
   return row;
 }
 
-export async function linkAttachments(user: Users, targetType: "post" | "secret", targetId: string, ids: string[]) {
-  if (ids.length === 0) return;
-  if (ids.length > ATTACHMENT_CONFIG.maxFilesPerPost) throw new HttpError(400, `Up to ${ATTACHMENT_CONFIG.maxFilesPerPost} attachments per post.`);
-  const tt = (targetType === "secret" ? "post" : targetType) as "post"; // secrets migrated into posts
-  for (const id of ids) {
-    const row = await getAttachment(id);
-    if (!row || row.uploader_id !== user.$id) throw new HttpError(400, "An attachment doesn't belong to you.");
-    if (row.target_id) throw new HttpError(400, "That attachment is already in use.");
-    if (targetType === "secret" && row.kind !== "image") throw new HttpError(400, "Anonymous posts accept images only.");
-    await tables.attachments.update(row.$id, { target_id: targetId, target_type: tt as never } as never);
-  }
+/**
+ * Fetches + validates attachment rows WITHOUT mutating them, so callers can
+ * fail BEFORE creating the post (a failed link after insert left an orphan
+ * post behind and blocked the retry as an exact duplicate). Any signed-in
+ * poster may attach any existing upload — ownership is not checked here.
+ */
+export async function fetchAttachments(ids: string[], opts: { secret?: boolean } = {}) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length > ATTACHMENT_CONFIG.maxFilesPerPost) throw new HttpError(400, `Up to ${ATTACHMENT_CONFIG.maxFilesPerPost} attachments per post.`);
+  const rows = await Promise.all(unique.map((id) => getAttachment(id)));
+  if (rows.some((r) => !r)) throw new HttpError(400, "That attachment no longer exists. Please re-attach it.");
+  if (opts.secret && rows.some((r) => r!.kind !== "image")) throw new HttpError(400, "Anonymous posts accept images only.");
+  return rows as NonNullable<(typeof rows)[number]>[];
+}
+
+/**
+ * Links attachment rows to a post. Upload ownership and prior use don't
+ * block anyone: an unlinked row is pointed at the post, and a row already
+ * linked elsewhere is CLONED (new row, same file) so the original post
+ * keeps its attachment. All fetches/writes run in parallel.
+ */
+export async function linkAttachments(user: Users, targetType: "post" | "secret", targetId: string, ids: string[], prefetched?: Awaited<ReturnType<typeof fetchAttachments>>) {
+  const secret = targetType === "secret";
+  const rows = prefetched ?? (await fetchAttachments(ids, { secret }));
+  if (rows.length === 0) return;
+  const tt = "post" as const; // secrets migrated into posts
+  await Promise.all(rows.map(async (row) => {
+    if (row.target_id === targetId) return;
+    if (!row.target_id) {
+      await tables.attachments.update(row.$id, { target_id: targetId, target_type: tt as never } as never);
+    } else {
+      // Already in use on another post: clone the row onto the same file.
+      await tables.attachments.create({
+        file_id: row.file_id, target_id: targetId, target_type: tt as never, name: row.name,
+        mime: row.mime, size: row.size, kind: row.kind as never, uploader_id: user.$id,
+      } as never);
+    }
+  }));
   // Mirror the file IDs onto the post row itself (fast reads, spec requirement).
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const linked = await tables.attachments.list({ queries: (q: any) => [q.equal("target_type", tt), q.equal("target_id", targetId), q.limit(20)] });
-  const fileIds = linked.rows.map((r) => r.file_id);
+  const fileIds = [...new Set(rows.map((r) => r.file_id))];
   await tables.posts.update(targetId, { attachment_ids: fileIds } as never);
 }
 

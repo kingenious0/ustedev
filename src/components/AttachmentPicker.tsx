@@ -6,7 +6,7 @@ import { Icon } from "./icons";
 import { LogoMarkSmall } from "./Logo";
 import { Spinner } from "./ui";
 
-interface Selected { file: File; preview?: string }
+interface Selected { file: File; preview?: string; uid: string; uploadId: string | null }
 
 /** Uploads with real progress (XHR) so composers can show a bar instead of a frozen screen. */
 export function uploadAttachments(files: File[], secret: boolean, onProgress?: (pct: number) => void): Promise<string[]> {
@@ -55,18 +55,34 @@ export function UploadProgress({ pct }: { pct: number }) {
 export function AttachmentPicker({
   secret = false,
   onChange,
+  onAttachmentIds,
 }: {
   secret?: boolean;
   onChange: (files: File[]) => void;
+  /** Aligned with the selected files: attachment id once uploaded, null while pending, "" if the background upload failed (retried on submit). */
+  onAttachmentIds?: (ids: (string | null)[]) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<Selected[]>([]);
+  const selectedRef = useRef<Selected[]>(selected);
   const [error, setError] = useState("");
+
+  function sync(next: Selected[]) {
+    selectedRef.current = next;
+    setSelected(next);
+    onChange(next.map((s) => s.file));
+    onAttachmentIds?.(next.map((s) => s.uploadId));
+  }
+
+  function patchUpload(uid: string, uploadId: string) {
+    sync(selectedRef.current.map((s) => (s.uid === uid ? { ...s, uploadId } : s)));
+  }
 
   function pick(files: FileList | null) {
     if (!files) return;
     setError("");
-    const incoming = [...selected];
+    const incoming = [...selectedRef.current];
+    const fresh: Selected[] = [];
     for (const file of files) {
       if (incoming.length >= ATTACHMENT_CONFIG.maxFilesPerPost) {
         setError(`Up to ${ATTACHMENT_CONFIG.maxFilesPerPost} attachments.`);
@@ -78,17 +94,29 @@ export function AttachmentPicker({
       }
       const isImage = [...ATTACHMENT_CONFIG.imageMimeTypes].includes(file.type as never);
       if (secret && !isImage) { setError("Anonymous posts accept images only."); continue; }
-      incoming.push({ file, preview: isImage ? URL.createObjectURL(file) : undefined });
+      const entry: Selected = {
+        file,
+        preview: isImage ? URL.createObjectURL(file) : undefined,
+        uid: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+        uploadId: null,
+      };
+      incoming.push(entry);
+      fresh.push(entry);
     }
-    setSelected(incoming);
-    onChange(incoming.map((s) => s.file));
+    sync(incoming);
+    // Upload in the background right away (all files in parallel), so the
+    // Post click itself has nothing left to upload and submits instantly.
+    for (const entry of fresh) {
+      uploadAttachments([entry.file], secret)
+        .then(([id]) => patchUpload(entry.uid, id ?? ""))
+        .catch(() => patchUpload(entry.uid, ""));
+    }
   }
 
   function remove(idx: number) {
-    const next = selected.filter((_, i) => i !== idx);
-    if (selected[idx]?.preview) URL.revokeObjectURL(selected[idx].preview!);
-    setSelected(next);
-    onChange(next.map((s) => s.file));
+    const gone = selectedRef.current[idx];
+    if (gone?.preview) URL.revokeObjectURL(gone.preview);
+    sync(selectedRef.current.filter((_, i) => i !== idx));
   }
 
   return (

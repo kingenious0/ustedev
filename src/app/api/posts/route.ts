@@ -4,7 +4,7 @@ import { postSchema } from "@/lib/validation";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { tables } from "@/server/appwrite";
 import { after } from "next/server";
-import { resolveCommunityId, bumpPostCount, linkAttachments, adjustUserCounter, notifyMentions, notifyCommunityPost, notifyAnonPost, assertAccountRateLimit } from "@/server/services";
+import { resolveCommunityId, bumpPostCount, linkAttachments, fetchAttachments, adjustUserCounter, notifyMentions, notifyCommunityPost, notifyAnonPost, assertAccountRateLimit } from "@/server/services";
 import { aliasFor } from "@/server/aliases";
 import { selfHarmSupportFor } from "@/server/sealed";
 import { resolveActor, logImpersonation } from "@/server/actAs";
@@ -62,6 +62,12 @@ export async function POST(req: Request) {
       if (duplicate) throw new HttpError(409, "This exact post already exists in the feed.");
     }
 
+    // Validate attachments BEFORE creating the post, and start the self-harm
+    // check now so it runs alongside the queries below (fails + the whole
+    // response stay fast; no orphan post can be left behind).
+    const attachmentRows = await fetchAttachments(body.attachment_ids, { secret: isAnonymous });
+    const supportPromise = selfHarmSupportFor(`${body.title}\n${body.body}`).catch(() => null);
+
     const communityId = await resolveCommunityId(body.community_slug);
     const post = await tables.posts.create({
       ...(isAnonymous ? {} : { author_id: user.$id }),
@@ -94,10 +100,20 @@ export async function POST(req: Request) {
       } as never).catch(() => undefined);
     }
 
-    await linkAttachments(user, "post", post.$id, body.attachment_ids);
-    if (!isAnonymous) await bumpPostCount(user.$id);
-    if (rawType === "project" && body.status === "shipped") await adjustUserCounter(user.$id, "shipped_count", 1);
-    await notifyMentions(user, [body.title, body.body], "post", post.$id, body.body || body.title, { anonymous: isAnonymous });
+    try {
+      await linkAttachments(user, "post", post.$id, body.attachment_ids, attachmentRows);
+    } catch (e) {
+      // Never leave a half-created post behind — it would block the retry
+      // as an exact duplicate.
+      await tables.posts.delete(post.$id).catch(() => undefined);
+      throw e;
+    }
+    // Counters + mention notifications are off the response path.
+    after(async () => {
+      if (!isAnonymous) await bumpPostCount(user.$id).catch(() => undefined);
+      if (rawType === "project" && body.status === "shipped") await adjustUserCounter(user.$id, "shipped_count", 1).catch(() => undefined);
+      await notifyMentions(user, [body.title, body.body], "post", post.$id, body.body || body.title, { anonymous: isAnonymous }).catch(() => undefined);
+    });
     if (communityId) {
       after(() => notifyCommunityPost(user, post.$id, communityId, body.title || body.body.slice(0, 80), isAnonymous));
     }
@@ -107,12 +123,12 @@ export async function POST(req: Request) {
     }
 
     // Self-harm keyword support hook: supportive copy back to the author only + flagged for review (author never exposed).
-    const support = await selfHarmSupportFor(`${body.title}\n${body.body}`).catch(() => null);
+    const support = await supportPromise;
     if (support) {
-      await tables.reports.create({
+      after(() => tables.reports.create({
         reporter_id: user.$id, target_id: post.$id, target_type: "post" as never,
         reason: "Other", note: "self-harm-review", status: "pending" as never, action: "", moderator_note: "", reviewed_by: "",
-      } as never).catch(() => undefined);
+      } as never).catch(() => undefined));
     }
 
     return NextResponse.json({ id: post.$id, ...(support ? { support } : {}) });
