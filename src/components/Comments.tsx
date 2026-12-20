@@ -15,6 +15,7 @@ import { MentionTextarea } from "./MentionTextarea";
 import { timeAgo } from "@/lib/format";
 import { COMMUNITY_PALETTE } from "@/lib/communities";
 import { AliasAvatar } from "./AliasAvatar";
+import { AnchoredMenu } from "./AnchoredMenu";
 import { CommentIdentityChip, IdentityWarning, useAnonymousCaptureGuard } from "./IdentitySwitch";
 
 export interface CommentNode {
@@ -261,7 +262,7 @@ function CommentMenu({
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+
 
   function close(returnFocus = false) {
     setOpen(false);
@@ -271,13 +272,7 @@ function CommentMenu({
     if (returnFocus) buttonRef.current?.focus();
   }
 
-  useEffect(() => {
-    if (!open) return;
-    menuRef.current?.querySelector<HTMLElement>("[data-menu-first]")?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(true); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  // Focus management + Escape are handled by AnchoredMenu.
 
   async function copyLink() {
     try {
@@ -347,10 +342,7 @@ function CommentMenu({
       >
         <Icon name="dots" size={17} />
       </button>
-      {open && (
-        <>
-          <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => close()} />
-          <div ref={menuRef} role="menu" aria-label="Comment actions" className="absolute right-0 top-full mt-1 z-20 w-[220px] max-w-[80vw] bg-surface border border-line rounded-card p-1.5 flex flex-col">
+      <AnchoredMenu open={open} anchorRef={buttonRef} onClose={() => close(true)} label="Comment actions">
             {adminOpen ? (
               <div className="px-2 py-1.5">
                 <p className="text-[13px] text-tx-body leading-[18px] px-1">Delete this comment as admin? The author gets a notification with your reason.</p>
@@ -450,9 +442,7 @@ function CommentMenu({
                 )}
               </>
             )}
-          </div>
-        </>
-      )}
+      </AnchoredMenu>
     </div>
   );
 }

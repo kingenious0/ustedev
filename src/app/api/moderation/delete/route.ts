@@ -3,11 +3,14 @@ import { z } from "zod";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
 import { adminDeleteContent, canModerateCommunity, isPlatformAdmin } from "@/server/services";
 import { getPost, getComment, getCommunityById } from "@/server/repos";
+import { resolveTargetAuthorId } from "@/server/services";
+import { tables } from "@/server/appwrite";
 
 const schema = z.object({
   target_type: z.enum(["post", "secret", "comment"]),
   target_id: z.string().min(1),
-  reason: z.string().trim().min(1).max(500),
+  // Optional only for bot-authored content (bot accounts have no human to explain to).
+  reason: z.string().trim().max(500).default(""),
 });
 
 /**
@@ -35,7 +38,15 @@ export async function POST(req: Request) {
     if (!isPlatformAdmin(user) && !(await canModerateCommunity(user, community))) {
       throw new HttpError(403, "Only admins and community admins can delete content this way.");
     }
-    await adminDeleteContent(user, body.target_type, body.target_id, body.reason);
+    let reason = body.reason;
+    if (!reason) {
+      // No reason is allowed only when the content was posted by a bot account.
+      const authorId = await resolveTargetAuthorId(body.target_type, body.target_id).catch(() => "");
+      const author = authorId ? await tables.users.get(authorId).catch(() => null) : null;
+      if (!author?.is_bot) throw new HttpError(400, "A reason is required (only bot content can be deleted without one).");
+      reason = "Bot content removal";
+    }
+    await adminDeleteContent(user, body.target_type, body.target_id, reason);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);

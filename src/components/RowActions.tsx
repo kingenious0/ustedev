@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./icons";
+import { AnchoredMenu } from "./AnchoredMenu";
 import { hideItem } from "./Hideable";
 import { REPORT_REASONS } from "@/lib/validation";
 
@@ -67,12 +68,12 @@ export function RowMenu({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminReason, setAdminReason] = useState("");
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editBody, setEditBody] = useState(initialBody);
   const [pinned, setPinned] = useState(initialPinned);
   const [busy, setBusy] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   function close(returnFocus = false) {
     setOpen(false);
@@ -83,15 +84,7 @@ export function RowMenu({
     if (returnFocus) buttonRef.current?.focus();
   }
 
-  useEffect(() => {
-    if (!open) return;
-    menuRef.current?.querySelector<HTMLElement>("[data-menu-first]")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  // Focus management + Escape are handled by AnchoredMenu.
 
   async function copyLink() {
     try {
@@ -133,7 +126,9 @@ export function RowMenu({
   }
 
   async function doAdminDelete() {
-    if (!adminReason.trim() || busy) return;
+    if (busy) return;
+    // Empty reason is accepted by the API only for bot-authored content.
+    if (!adminReason.trim() && !confirmEmpty) { setConfirmEmpty(true); return; }
     setBusy(true);
     try {
       const res = await fetch("/api/moderation/delete", {
@@ -221,13 +216,16 @@ export function RowMenu({
         <Icon name="dots" size={18} />
       </button>
 
-      {open && (
-        <>
-          <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => close()} />
-          <div ref={menuRef} role="menu" aria-label="Post actions" className="absolute right-0 top-full mt-1 z-20 w-[240px] max-w-[80vw] bg-surface border border-line rounded-card p-1.5 flex flex-col">
+      <AnchoredMenu open={open} anchorRef={buttonRef} onClose={() => close(true)} label="Post actions">
             {adminOpen ? (
               <div className="px-2 py-1.5">
-                <p className="text-[13px] text-tx-body leading-[18px] px-1">Delete this {targetType === "secret" ? "secret" : "post"} as admin? The author gets a notification with your reason.</p>
+                <p className="text-[13px] text-tx-body leading-[18px] px-1">
+                  {adminReason.trim()
+                    ? `Delete this ${targetType === "secret" ? "secret" : "post"} as admin? The author gets a notification with your reason.`
+                    : confirmEmpty
+                      ? "Delete without a reason? This only goes through for bot-posted content."
+                      : "Delete as admin. Leave the reason empty only for bot content."}
+                </p>
                 <label htmlFor={`row-admin-reason-${targetId}`} className="sr-only">Reason (sent to the author)</label>
                 <textarea
                   id={`row-admin-reason-${targetId}`}
@@ -239,8 +237,8 @@ export function RowMenu({
                   className="w-full mt-2 bg-transparent border border-line-input rounded-btn focus:border-accent focus:outline-none py-2 px-2.5 text-[14px] text-tx-primary placeholder:text-tx-meta resize-none min-h-[72px]"
                 />
                 <div className="flex items-center gap-3 pt-1.5">
-                  <button type="button" disabled={!adminReason.trim() || busy} onClick={doAdminDelete} className="text-[14px] font-medium min-h-[44px] px-2 disabled:opacity-50 disabled:pointer-events-none" style={{ color: "var(--badge-error-text)" }}>
-                    {busy ? "Deleting..." : "Delete"}
+                  <button type="button" disabled={busy} onClick={doAdminDelete} className="text-[14px] font-medium min-h-[44px] px-2 disabled:opacity-50 disabled:pointer-events-none" style={{ color: "var(--badge-error-text)" }}>
+                    {busy ? "Deleting..." : !adminReason.trim() ? (confirmEmpty ? "Confirm delete" : "Delete") : "Delete"}
                   </button>
                   <button type="button" onClick={() => setAdminOpen(false)} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">Back</button>
                 </div>
@@ -377,9 +375,7 @@ export function RowMenu({
                 )}
               </>
             )}
-          </div>
-        </>
-      )}
+      </AnchoredMenu>
     </div>
   );
 }
