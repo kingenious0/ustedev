@@ -40,11 +40,12 @@ export async function POST(req: Request) {
     }
     let reason = body.reason;
     if (!reason) {
-      // No reason is allowed only when the content was posted by a bot account.
+      // No reason is allowed only when the content has no human author left:
+      // a bot account, or an author account that no longer exists.
       const authorId = await resolveTargetAuthorId(body.target_type, body.target_id).catch(() => "");
       const author = authorId ? await tables.users.get(authorId).catch(() => null) : null;
-      if (!author?.is_bot) throw new HttpError(400, "A reason is required (only bot content can be deleted without one).");
-      reason = "Bot content removal";
+      if (author && !author.is_bot) throw new HttpError(400, "A reason is required (only bot content can be deleted without one).");
+      reason = author?.is_bot ? "Bot content removal" : "Orphaned content removal";
     }
     await adminDeleteContent(user, body.target_type, body.target_id, reason);
     return NextResponse.json({ ok: true });

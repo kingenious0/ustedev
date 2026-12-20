@@ -69,6 +69,7 @@ export function RowMenu({
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminReason, setAdminReason] = useState("");
   const [confirmEmpty, setConfirmEmpty] = useState(false);
+  const [adminError, setAdminError] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   const [editBody, setEditBody] = useState(initialBody);
   const [pinned, setPinned] = useState(initialPinned);
@@ -127,6 +128,7 @@ export function RowMenu({
 
   async function doAdminDelete() {
     if (busy) return;
+    setAdminError("");
     // Empty reason is accepted by the API only for bot-authored content.
     if (!adminReason.trim() && !confirmEmpty) { setConfirmEmpty(true); return; }
     setBusy(true);
@@ -141,6 +143,9 @@ export function RowMenu({
         close();
         router.refresh();
         if (window.location.pathname === targetHref) router.push("/");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setAdminError(String((data as { error?: string }).error || `Couldn't delete (${res.status}).`));
       }
     } finally {
       setBusy(false);
@@ -242,6 +247,7 @@ export function RowMenu({
                   </button>
                   <button type="button" onClick={() => setAdminOpen(false)} className="text-[13px] text-tx-meta hover:text-tx-primary min-h-[44px] px-1">Back</button>
                 </div>
+                {adminError && <p className="text-[12.5px] leading-[18px] px-1" style={{ color: "var(--badge-error-text)" }} role="alert">{adminError}</p>}
               </div>
             ) : editOpen && targetType === "secret" ? (
               <div className="px-2 py-1.5">
