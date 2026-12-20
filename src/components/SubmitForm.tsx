@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseTags } from "@/lib/format";
 import { AttachmentPicker, uploadAttachments, UploadProgress } from "./AttachmentPicker";
@@ -94,9 +94,12 @@ export function SubmitForm({
     return true;
   }, [tab, title, body, linkUrl, repoUrl, pollOptions]);
 
+  const submitLockRef = useRef(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!valid || busy) return;
+    // Synchronous lock: two taps in one frame both see busy=false from state.
+    if (!valid || busy || submitLockRef.current) return;
+    submitLockRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -143,6 +146,7 @@ export function SubmitForm({
     } finally {
       setBusy(false);
       setUploadPct(null);
+      submitLockRef.current = false;
     }
   }
 

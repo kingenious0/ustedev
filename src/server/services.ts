@@ -200,6 +200,19 @@ export async function createCommentRecord(
     throw new HttpError(400, "This will reveal you as the author of this post. Please confirm.");
   }
 
+  // Duplicate guard: the same comment text on the same post within 2 minutes is a double submit.
+  const normBody = body.replace(/\s+/g, " ").trim().toLowerCase();
+  if (normBody.length > 15) {
+    const recentComments = await tables.comments.list({
+      queries: (q: any) => [q.equal("target_id", targetId), q.orderDesc("$createdAt"), q.limit(30)],
+    }).catch(() => ({ rows: [] as any[] }));
+    const twoMinAgo = Date.now() - 2 * 60 * 1000;
+    const dup = (recentComments.rows as any[]).find(
+      (c) => !c.is_removed && String(c.body ?? "").replace(/\s+/g, " ").trim().toLowerCase() === normBody && new Date(c.$createdAt).getTime() >= twoMinAgo,
+    );
+    if (dup) throw new HttpError(409, "You just posted that exact comment.");
+  }
+
   const alias = anonymous ? await aliasFor(post.$id, user.$id) : "";
   const { drawTargetLikes } = await import("./likes");
   const comment = await tables.comments.create({

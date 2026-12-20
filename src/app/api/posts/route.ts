@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { postSchema } from "@/lib/validation";
 import { requireActiveUser, errorResponse, HttpError } from "@/server/auth";
@@ -48,6 +49,19 @@ export async function POST(req: Request) {
     if (body.link_url && !/^https?:\/\//i.test(body.link_url)) {
       throw new HttpError(400, "Link URL must start with http:// or https://");
     }
+    // Duplicate guard: reject the exact same content posted twice in 48h
+    // (double submits, copy-paste reposts). Compared in memory over recent rows.
+    const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+    const key = `${norm(body.title)}|${norm(body.body)}|${(body.poll_options ?? []).map(norm).join(",")}`;
+    if (norm(body.title).length + norm(body.body).length >= 20) {
+      const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+      const recent = await tables.posts.list({
+        queries: (q: any) => [q.equal("is_removed", false), q.greaterThanEqual("$createdAt", since), q.orderDesc("$createdAt"), q.limit(100)],
+      }).catch(() => ({ rows: [] as any[] }));
+      const duplicate = (recent.rows as any[]).find((p) => `${norm(p.title ?? "")}|${norm(p.body ?? "")}|${(p.poll_options ?? []).map(norm).join(",")}` === key);
+      if (duplicate) throw new HttpError(409, "This exact post already exists in the feed.");
+    }
+
     const communityId = await resolveCommunityId(body.community_slug);
     const post = await tables.posts.create({
       ...(isAnonymous ? {} : { author_id: user.$id }),

@@ -82,9 +82,11 @@ export function CommentForm({
 
   const needsOpConfirm = postAsMe && viewerIsOp && !opConfirmed;
 
+  const submitLockRef = useRef(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!body.trim() || busy || needsOpConfirm) return;
+    if (!body.trim() || busy || needsOpConfirm || submitLockRef.current) return;
+    submitLockRef.current = true;
     setBusy(true);
     setError("");
     try {
@@ -111,6 +113,7 @@ export function CommentForm({
       router.refresh();
     } finally {
       setBusy(false);
+      submitLockRef.current = false;
     }
   }
 
