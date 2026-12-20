@@ -10,10 +10,12 @@ interface Props {
   score: number;
   vote: number | null;
   layout?: "vertical" | "horizontal";
+  /** @deprecated upvote-only: downvotes were removed; kept for call-site compatibility. */
   allowDownvote?: boolean;
 }
 
-export function VotePill({ targetType, targetId, score, vote, layout = "vertical", allowDownvote = true }: Props) {
+/** Upvote-only pill: ▲ toggles the upvote (no downvotes, no negative scores). */
+export function VotePill({ targetType, targetId, score, vote, layout = "vertical" }: Props) {
   const router = useRouter();
   const [curScore, setCurScore] = useState(score);
   const [curVote, setCurVote] = useState<number | null>(vote);
@@ -35,7 +37,8 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
     }
   }, [curScore]);
 
-  async function cast(raw: 1 | -1) {
+  async function cast(raw: 1) {
+    void raw;
     if (busyRef.current) return;
     busyRef.current = true;
     // Native tap feedback (fire-and-forget, never blocks the request).
@@ -47,7 +50,7 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
         await Haptics.impact({ style: ImpactStyle.Light });
       } catch { /* not native */ }
     })();
-    const value = raw === -1 && !allowDownvote ? 1 : raw;
+    const value = 1 as const;
     const prevS = curScore;
     const prevV = curVote;
     let nextVote: number | null = value;
@@ -63,7 +66,7 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
       const res = await fetch("/api/votes", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ target_id: targetId, target_type: targetType, value, allow_downvote: allowDownvote }),
+        body: JSON.stringify({ target_id: targetId, target_type: targetType, value }),
       });
       if (res.status === 401) { setCurScore(prevS); setCurVote(prevV); router.push("/login"); return; }
       const data = await res.json().catch(() => null);
@@ -104,11 +107,7 @@ export function VotePill({ targetType, targetId, score, vote, layout = "vertical
       <Icon name="chevronUp" size={16} />
     </button>
   );
-  const down = allowDownvote ? (
-    <button type="button" aria-label="Downvote" aria-pressed={curVote === -1} onClick={() => cast(-1)} className={btnCls(-1)} style={activeStyle(-1)}>
-      <Icon name="chevronDown" size={16} />
-    </button>
-  ) : null;
+  const down = null;
   const scoreEl = (
     <span className={`font-mono text-[13px] font-medium px-0.5 transition-colors duration-state ${flash ? "text-accent" : "text-tx-primary"}`}>{curScore}</span>
   );

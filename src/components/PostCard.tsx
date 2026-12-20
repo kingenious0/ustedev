@@ -44,6 +44,8 @@ function ActionRow({
   attachmentsCount,
   allowDownvote = true,
   hideVote = false,
+  viewsCount,
+  menu,
 }: {
   targetType: "post" | "secret";
   targetId: string;
@@ -55,6 +57,10 @@ function ActionRow({
   attachmentsCount: number;
   allowDownvote?: boolean;
   hideVote?: boolean;
+  /** Inline view count (feed rows) instead of the Post-insights card. */
+  viewsCount?: number;
+  /** The ⋯ menu, aligned at the right end of the action row. */
+  menu?: React.ReactNode;
 }) {
   return (
     <div className="flex items-center gap-1.5 mt-2 flex-wrap">
@@ -66,11 +72,17 @@ function ActionRow({
         <Icon name="comment" size={15} /> {commentsCount} {commentsLabel}
       </Link>
       <ShareButton href={targetHref} />
+      {typeof viewsCount === "number" && viewsCount > 0 && (
+        <span className="inline-flex items-center gap-1 h-8 px-2 text-[13px] text-tx-meta" aria-label={`${viewsCount} views`}>
+          <Icon name="eye" size={15} /> {viewsCount.toLocaleString("en-US")}
+        </span>
+      )}
       {attachmentsCount > 0 && (
-        <span className="ml-auto inline-flex items-center gap-1.5 text-[13px] text-tx-meta pr-1" aria-label={`${attachmentsCount} attachments`}>
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-tx-meta pr-1" aria-label={`${attachmentsCount} attachments`}>
           <Icon name="clip" size={15} /> {attachmentsCount}
         </span>
       )}
+      {menu && <span className="ml-auto shrink-0 -mr-1">{menu}</span>}
     </div>
   );
 }
@@ -111,6 +123,8 @@ export interface RowProps {
   isOwnPost?: boolean;
   /** Public alias snapshot for anonymous posts ("Anonymous Kenkey"); null/absent = plain Anonymous. */
   aliasName?: string | null;
+  /** Total views (daily rollup) shown inline in the action row. */
+  viewCount?: number;
 }
 
 function needsLine(post: Posts) {
@@ -142,9 +156,7 @@ function BadgeRow({ post }: { post: Posts }) {
   );
 }
 
-function PostMeta({ post, author, community, isLoggedIn, saved, viewerIsAdmin, canModerateCommunity, canPin, isOwnPost, aliasName }: RowProps) {
-  // Ownership for anonymous rows is only ever the server-resolved sealed flag; named rows use author_id equality.
-  const isAuthor = !!isOwnPost;
+function PostMeta({ post, author, community, aliasName }: RowProps) {
   const anonymous = !!post.is_anonymous && post.type !== "project";
   return (
     <div className="flex items-center gap-2 flex-wrap text-[13px] text-tx-meta min-w-0">
@@ -174,21 +186,6 @@ function PostMeta({ post, author, community, isLoggedIn, saved, viewerIsAdmin, c
       ) : null}
       <span aria-hidden="true" className="shrink-0">·</span>
       <span className="shrink-0">{timeAgo(post.$createdAt)}</span>
-      <span className="ml-auto shrink-0 -mr-1">
-        <RowMenu
-          targetType="post"
-          targetId={post.$id}
-          targetHref={`/post/${post.$id}`}
-          isAuthor={isAuthor}
-          isLoggedIn={!!isLoggedIn}
-          initialSaved={!!saved}
-          canEdit={isAuthor}
-          isAdminViewer={!!viewerIsAdmin}
-          canModerate={!!canModerateCommunity}
-          canPin={!!canPin}
-          initialPinned={!!post.is_pinned}
-        />
-      </span>
     </div>
   );
 }
@@ -241,6 +238,22 @@ export function PostRow(props: RowProps) {
           commentsLabel="comments"
           attachmentsCount={attachments.length}
           hideVote={isPoll}
+          viewsCount={props.viewCount}
+          menu={
+            <RowMenu
+              targetType="post"
+              targetId={post.$id}
+              targetHref={`/post/${post.$id}`}
+              isAuthor={!!props.isOwnPost}
+              isLoggedIn={!!props.isLoggedIn}
+              initialSaved={!!props.saved}
+              canEdit={!!props.isOwnPost}
+              isAdminViewer={!!props.viewerIsAdmin}
+              canModerate={!!props.canModerateCommunity}
+              canPin={!!props.canPin}
+              initialPinned={!!post.is_pinned}
+            />
+          }
         />
       </article>
     </Hideable>

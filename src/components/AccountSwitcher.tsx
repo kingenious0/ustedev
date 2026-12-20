@@ -40,8 +40,6 @@ export function AccountSwitcher({ accounts, compact = false }: { accounts: Switc
 
   const all = [...accounts.personas, ...accounts.bots];
   const current = all.find((a) => a.id === actingAs);
-  const selectedLabel = current ? `@${current.username}` : `@${accounts.founder.username}`;
-  const isBotSelected = !!current && accounts.bots.some((b) => b.id === current.id);
 
   function onChange(id: string) {
     writeCookie(id);
@@ -56,7 +54,8 @@ export function AccountSwitcher({ accounts, compact = false }: { accounts: Switc
         id={`act-as-${compact ? "m" : "d"}`}
         value={actingAs}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-canvas border border-line-input rounded-btn text-[13px] text-tx-body min-h-[32px] px-2 max-w-[190px] focus:border-accent focus:outline-none transition-colors duration-state"
+        className="bg-canvas border rounded-btn text-[13px] min-h-[32px] px-2 max-w-[190px] focus:outline-none transition-colors duration-state"
+        style={current ? { borderColor: "#4a3a14", background: "#2a2110", color: "var(--badge-collab-text)" } : { borderColor: "var(--border-input)", color: "var(--text-body)" }}
         aria-label="Post as account"
       >
         <option value="">Post as: @{accounts.founder.username}</option>
@@ -71,15 +70,6 @@ export function AccountSwitcher({ accounts, compact = false }: { accounts: Switc
           </optgroup>
         )}
       </select>
-      {current && (
-        <span
-          className="inline-flex items-center gap-1 px-2 min-h-[26px] rounded-badge text-[11.5px] border"
-          style={{ background: "#2a2110", borderColor: "#4a3a14", color: "var(--badge-collab-text)" }}
-          role="status"
-        >
-          Acting as {selectedLabel}{isBotSelected ? " · vote only" : ""}
-        </span>
-      )}
       {current && (
         <button
           type="button"

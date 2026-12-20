@@ -87,7 +87,7 @@ export async function adjustCount(tableId: string, rowId: string, column: string
 
 export async function castVote(
   user: Users, targetType: "post" | "secret" | "comment", targetId: string,
-  rawValue: 1 | -1, allowDownvote = true, pollOption?: number | null,
+  rawValue: 1 | -1, allowDownvote = false, pollOption?: number | null,
 ): Promise<{ score: number; vote: number | null; pollOption?: number | null; pollCounts?: number[] }> {
   await assertAccountRateLimit(user, "votes");
   const tt = (targetType === "secret" ? "post" : targetType) as "post" | "comment";
@@ -116,7 +116,10 @@ export async function castVote(
     return { score: post.upvotes ?? 0, vote: myOption === null ? null : 1, pollOption: myOption, pollCounts: await getPollCounts(targetId) };
   }
 
-  const value = rawValue === -1 && !allowDownvote ? 1 : rawValue;
+  // Upvote-only: any incoming value (legacy -1 included) behaves as an upvote.
+  void rawValue;
+  void allowDownvote;
+  const value = 1 as const;
   const existing = (await findVote(user.$id, tt, targetId)) ?? (tt === "post" ? await findVote(user.$id, "secret", targetId).catch(() => null) : null);
   let delta = 0;
   let vote: number | null = null;

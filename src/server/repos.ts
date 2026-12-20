@@ -161,6 +161,20 @@ export async function getCommentById(id: string): Promise<Comments | null> {
   return safeGet(() => tables.comments.get(id));
 }
 
+/** Total view counts per post from the daily rollup (no viewer identity involved). */
+export async function getViewCountsForPosts(postIds: string[]): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  const ids = [...new Set(postIds.filter(Boolean))];
+  if (!ids.length) return map;
+  const res = await tables.postViewsDaily.list({
+    queries: (q: any) => [q.equal("post_id", ids), q.limit(1000)],
+  }).catch(() => ({ rows: [] as any[] }));
+  for (const r of res.rows as any[]) {
+    map.set(String(r.post_id), (map.get(String(r.post_id)) ?? 0) + Number(r.count ?? 0));
+  }
+  return map;
+}
+
 export async function findMembership(userId: string, communityId: string) {
   const res = await tables.communityMembers.list({
     queries: (q: any) => [q.equal("user_id", userId), q.equal("community_id", communityId), q.limit(1)],

@@ -231,7 +231,8 @@ export default async function PostDetailPage({
         </span>
       </div>
 
-      {(tasksRes.rows.length > 0 || isAuthor) && (
+      {/* Tasks only belong to projects or posts explicitly asking for collab. */}
+      {(post.type === "project" || (!!post.collab_intent && post.collab_intent !== "none")) && (tasksRes.rows.length > 0 || isAuthor) && (
         <div id="tasks" className="mt-5 scroll-mt-24">
           <CollabTasks
             postId={post.$id}
@@ -242,13 +243,6 @@ export default async function PostDetailPage({
           />
         </div>
       )}
-
-      <div className="mt-5 flex gap-3.5 items-start">
-        {viewer && <Avatar username={viewer.username} url={viewer.avatar_url} size={36} />}
-        <div className="flex-1 min-w-0">
-          <CommentForm targetId={post.$id} targetType="post" isLoggedIn={!!viewer} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
-        </div>
-      </div>
 
       <div className="flex items-center justify-between mt-6 flex-wrap gap-2">
         <h2 className="text-[15px] font-medium text-tx-primary">{post.comment_count ?? 0} comments</h2>
@@ -262,6 +256,11 @@ export default async function PostDetailPage({
       </div>
 
       <CommentThread tree={tree} total={commentRows.filter((c) => !c.is_removed).length} targetId={post.$id} targetType="post" isLoggedIn={!!viewer} showForm={false} hideHeader viewerIsAdmin={viewerCanModeratePost} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
+
+      {/* Composer at the bottom: post → actions → comments → add comment. */}
+      <div className="mt-5">
+        <CommentForm targetId={post.$id} targetType="post" isLoggedIn={!!viewer} username={viewer?.username ?? ""} viewerIsOp={viewerIsOp} viewerAlias={viewerAlias} />
+      </div>
 
       <RailSlot>
         {(!isBlankValue(post.looking_for) || post.is_open_to_collab || post.collab_intent !== "none") && (

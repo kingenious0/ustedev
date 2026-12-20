@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
-import { listPosts, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor, getHiddenKeySet, getWelcomeAnnouncement, listMemberships, getPollCounts, findVote } from "@/server/repos";
+import { listPosts, getUsersByIds, getCommunitiesByIds, getVotesFor, listAttachmentsFor, getSavesFor, getHiddenKeySet, getWelcomeAnnouncement, listMemberships, getPollCounts, findVote, getViewCountsForPosts } from "@/server/repos";
 import { WelcomeModal } from "@/components/Welcome";
 import { PostRow } from "@/components/PostCard";
 import { EmptyState, Card } from "@/components/ui";
@@ -110,6 +110,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   }
   // Public alias snapshots for anonymous rows (sealed lookup stays server-side).
   const sealedAliases = await getSealedPostAuthorsFor(posts.filter((p) => p.is_anonymous).map((p) => p.$id)).catch(() => new Map());
+  // Inline view counts replace the Post-insights card on feed rows.
+  const viewCounts = await getViewCountsForPosts(posts.map((p) => p.$id)).catch(() => new Map());
   const announcement = await getWelcomeAnnouncement().catch(() => null);
   const campusIntro = await getAppConfig<{ body?: string; active?: boolean }>("campus_intro").catch(() => ({ body: "", active: true }));
   // Welcome modal: anyone who hasn't posted yet (new joiners AND pre-existing lurkers), once per user.
@@ -193,6 +195,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               post={item.post}
               author={item.post.is_anonymous ? null : authors.get(item.post.author_id ?? "") ?? null}
               aliasName={item.post.is_anonymous ? sealedAliases.get(item.post.$id)?.alias_name ?? null : null}
+              viewCount={viewCounts.get(item.post.$id) ?? 0}
               community={item.post.community_id ? communities.get(item.post.community_id) ?? null : null}
               vote={postVotes.get(item.post.$id) ?? null}
               attachments={postAttachments.get(item.post.$id) ?? []}

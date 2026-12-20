@@ -14,7 +14,6 @@ import { MentionText } from "./MentionText";
 import { MentionTextarea } from "./MentionTextarea";
 import { timeAgo } from "@/lib/format";
 import { COMMUNITY_PALETTE } from "@/lib/communities";
-import { aliasColorIndex } from "@/lib/alias-display";
 import { AliasAvatar } from "./AliasAvatar";
 import { CommentIdentityChip, IdentityWarning, useAnonymousCaptureGuard } from "./IdentitySwitch";
 
@@ -185,13 +184,13 @@ export function CommentForm({
           {busy ? "Posting..." : postAsMe ? "Comment" : "Post anonymously"}
         </button>
       </div>
-      {!postAsMe && viewerAlias && (
-        <div className="flex items-center gap-2.5 mt-2">
-          <AliasAvatar aliasName={viewerAlias} colorIndex={aliasColorIndex(viewerAlias)} size={40} withName />
-          <p className="text-[12.5px] text-tx-meta min-w-0">You&apos;ll appear as <span className="text-tx-primary font-medium">{viewerAlias}</span> in this thread.</p>
-        </div>
+      {!postAsMe ? (
+        <p className="font-mono text-[11.5px] leading-[16px] text-tx-meta mt-1.5">
+          Posting as {viewerAlias || "Anonymous"} · your name stays hidden.
+        </p>
+      ) : (
+        <p className="text-[12px] leading-[17px] text-tx-meta mt-1.5">Your name will be shown on this comment. Everything else you post stays anonymous unless you choose it.</p>
       )}
-      <p className="text-[12px] leading-[17px] text-tx-meta mt-1.5">Your name is never shown to other students unless you choose to post as you.</p>
     </form>
   );
 }

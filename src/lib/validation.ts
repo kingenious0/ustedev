@@ -75,8 +75,9 @@ export const commentSchema = z.object({
 export const voteSchema = z.object({
   target_id: z.string().min(1),
   target_type: z.enum(["post", "secret", "comment"]),
-  value: z.union([z.literal(1), z.literal(-1)]),
-  allow_downvote: z.boolean().default(true),
+  // Upvote-only: downvotes were removed from the product.
+  value: z.literal(1).default(1),
+  allow_downvote: z.boolean().default(false),
   poll_option: z.number().int().min(0).max(3).nullable().optional(),
 });
 export const REPORT_REASONS = ["Cruelty", "Targeted harassment", "Doxxing", "Spam", "Off-topic", "Other"] as const;
