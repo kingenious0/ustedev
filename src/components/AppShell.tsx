@@ -23,6 +23,29 @@ const NAV = [
 
 const AUTH_PATHS = ["/login", "/signup"];
 
+/** Product Hunt featured badge — scales to its container (sidebar/drawer), never fixed-width. */
+function ProductHuntBadge() {
+  return (
+    <a
+      href="https://www.producthunt.com/products/ustedev?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-ustedev"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="UsteDev on Product Hunt"
+      className="block w-full max-w-[250px]"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1373907&theme=dark&t=1797828997823"
+        alt="UsteDev - Anonymous campus feed for USTED students | Product Hunt"
+        width={250}
+        height={54}
+        loading="lazy"
+        className="block w-full h-auto"
+      />
+    </a>
+  );
+}
+
 export function AppShell({
   user,
   communities,
@@ -263,6 +286,9 @@ export function AppShell({
             <div className="px-3 mt-5">
               <GetAppButton />
             </div>
+            <div className="px-3 mt-3">
+              <ProductHuntBadge />
+            </div>
             <p className="text-[13px] leading-[19px] text-tx-meta px-3 mt-6">What you can&apos;t say in the group chat. Be honest, not cruel.</p>
             <p className="text-[12px] text-tx-meta px-3 mt-1.5">
               <Link href="/rules" className="hover:text-tx-primary transition-colors duration-state">Rules</Link>
@@ -492,6 +518,7 @@ export function AppShell({
                 <Icon name="plus" size={15} /> Start a community
               </Link>
               <GetAppButton />
+              <ProductHuntBadge />
             </div>
             <p className="px-4 text-[12px] leading-[17px] text-tx-meta">Anonymous by default. Named when you build.</p>
             <p className="px-4 pb-6 mt-1.5 text-[11px] leading-[16px] text-tx-meta">
