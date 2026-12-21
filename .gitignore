@@ -5,7 +5,8 @@ node_modules/
 .DS_Store
 
 agent/
-.agents/
+.agents/*
+!.agents/product-marketing.md
 .claude/
 .vercel/
 tsconfig.tsbuildinfo

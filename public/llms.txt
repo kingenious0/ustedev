@@ -1,0 +1,24 @@
+# UsteDev
+
+> Anonymous-by-default campus feed for students at USTED (AAMUSTED), Kumasi, Ghana. Say it. No name attached.
+
+UsteDev is an independent, student-led campus community — not affiliated with USTED/AAMUSTED. Students post gists, questions and polls under a random food alias (e.g. Anonymous Kenkey, Anonymous Jollof); their name is never shown to other students on anonymous posts. Projects are always shared under the author's real username so builders get credit and find collaborators.
+
+## Key facts
+
+- Audience: students of USTED (AAMUSTED), Kumasi, Ghana
+- Anonymous by default: per-thread random food aliases; authorship sealed server-side and never exposed to other users
+- Named exception: projects are posted under real usernames with repo links and collab intent
+- Features: campus feed (newest-first, pinned posts lead), threaded comments, communities, polls, questions, projects directory, collab board, notifications, PWA + Android app
+- Pricing: free
+- Community rules: keep it about things, not people — no naming individuals, no private information, no threats
+
+## Links
+
+- Home / campus feed: https://www.ustedev.tech/
+- Projects: https://www.ustedev.tech/projects
+- Communities: https://www.ustedev.tech/communities
+- Collab board: https://www.ustedev.tech/collab
+- Rules: https://www.ustedev.tech/rules
+- Privacy: https://www.ustedev.tech/privacy
+- Source code: https://github.com/kingenious0/ustedev
