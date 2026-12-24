@@ -1,3 +1,4 @@
+import { randomBytes, createHash } from "crypto";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { ENDPOINT, PROJECT_ID } from "./appwrite";
@@ -105,6 +106,49 @@ export async function clearSessionCookie() {
   }
   store.delete(SESSION_COOKIE);
 }
+export const GUEST_POLL_COOKIE = "ustedev_poll_voter";
+const GUEST_POLL_RE = /^guest:[a-f0-9]{32}$/;
+
+/**
+ * Anonymous poll voter token (signed-out voting). Random per browser, stored
+ * httpOnly; votes are recorded server-side under this token only — no account,
+ * no identity. One vote per token per poll (changeable), so counts stay honest
+ * for returning guests. Clearing cookies / private mode mints a new token.
+ */
+export function isGuestPollVoterId(v: string | null | undefined): boolean {
+  return !!v && GUEST_POLL_RE.test(v);
+}
+
+export async function getGuestPollVoterId(): Promise<string | null> {
+  try {
+    const v = (await cookies()).get(GUEST_POLL_COOKIE)?.value ?? null;
+    return isGuestPollVoterId(v) ? v : null;
+  } catch { return null; }
+}
+
+/** Existing guest token, or a freshly minted one (cookie set on the response store). */
+export async function ensureGuestPollVoterId(): Promise<string> {
+  const existing = await getGuestPollVoterId();
+  if (existing) return existing;
+  const token = `guest:${randomBytes(16).toString("hex")}`;
+  const store = await cookies();
+  const domain = await sessionCookieDomain();
+  store.set(GUEST_POLL_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    secure: process.env.NODE_ENV === "production",
+    ...(domain ? { domain } : {}),
+  });
+  return token;
+}
+
+/** Short hash of a client IP for rate-limit keys (raw IPs never stored). */
+export function hashIpForRateLimit(ip: string): string {
+  return createHash("sha256").update(ip || "unknown").digest("hex").slice(0, 16);
+}
+
 export async function getSessionSecret(): Promise<string | null> {
   const store = await cookies();
   return store.get(SESSION_COOKIE)?.value ?? null;

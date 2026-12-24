@@ -10,6 +10,16 @@ export function timeAgo(iso: string): string {
   return `${Math.floor(d / 30)}mo`;
 }
 
+/** Compact social counts: 999, 1K, 1.2K, 3.4M. */
+export function formatCompactCount(n: number): string {
+  if (!Number.isFinite(n)) return "0";
+  const abs = Math.abs(n);
+  if (abs < 1000) return String(Math.trunc(n));
+  if (abs < 1_000_000) return `${Number((n / 1000).toFixed(1))}K`;
+  if (abs < 1_000_000_000) return `${Number((n / 1_000_000).toFixed(1))}M`;
+  return `${Number((n / 1_000_000_000).toFixed(1))}B`;
+}
+
 export function initials(name: string): string {
   const clean = name.replace(/[^a-zA-Z0-9]/g, "");
   return (clean.slice(0, 2) || "?").toLowerCase();

@@ -5,6 +5,7 @@ import {
 } from "./repos";
 import { tables } from "./appwrite";
 import { getSealedPostAuthorsFor } from "./sealed";
+import { getGuestPollVoterId } from "./auth";
 import type { Users, Posts } from "./generated/appwrite/types";
 import type { RowProps } from "@/components/PostCard";
 
@@ -105,8 +106,10 @@ export async function getFeedPage(opts: {
   if (pollPosts.length > 0) {
     const countsList = await Promise.all(pollPosts.map((p) => getPollCounts(p.$id)));
     pollPosts.forEach((p, i) => pollCountsById.set(p.$id, countsList[i]));
-    if (viewer) {
-      const mine = await Promise.all(pollPosts.map((p) => findVote(viewer.$id, "post", p.$id).catch(() => null)));
+    // Signed-in: account vote. Signed-out: guest-token vote (same browser).
+    const pollVoterId = viewer?.$id ?? (await getGuestPollVoterId().catch(() => null));
+    if (pollVoterId) {
+      const mine = await Promise.all(pollPosts.map((p) => findVote(pollVoterId, "post", p.$id).catch(() => null)));
       pollPosts.forEach((p, i) => myPollOptionById.set(p.$id, (mine[i] as any)?.poll_option ?? null));
     }
   }

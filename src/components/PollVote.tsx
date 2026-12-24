@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Icon } from "./icons";
+import { formatCompactCount } from "@/lib/format";
 
 /**
- * Poll voting: one vote per user, changeable. Only counts + the viewer's
- * own choice ever reach the client — voter identities stay server-side.
+ * Poll voting: one vote per voter, changeable — signed-in or signed-out
+ * (guests vote under a random per-browser token; see /api/votes). Counts +
+ * % are always visible (the hype), voter identities stay server-side.
  */
 export function PollVote({
   postId,
@@ -21,7 +22,6 @@ export function PollVote({
   initialMine: number | null;
   isLoggedIn: boolean;
 }) {
-  const router = useRouter();
   const [counts, setCounts] = useState<number[]>(initialCounts);
   const [mine, setMine] = useState<number | null>(initialMine);
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,6 @@ export function PollVote({
   async function vote(option: number) {
     if (busyRef.current) return;
     busyRef.current = true;
-    if (!isLoggedIn) { router.push("/login"); return; }
     setBusy(true);
     try {
       const res = await fetch("/api/votes", {
@@ -39,7 +38,6 @@ export function PollVote({
         body: JSON.stringify({ target_id: postId, target_type: "post", value: 1, allow_downvote: false, poll_option: option }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 401) { router.push("/login"); return; }
       if (!res.ok) return;
       if (Array.isArray(data.pollCounts)) setCounts(data.pollCounts);
       setMine(typeof data.pollOption === "number" ? data.pollOption : null);
@@ -80,12 +78,16 @@ export function PollVote({
             <span className="relative flex items-center gap-2">
               <span className="flex-1 min-w-0 truncate">{opt}</span>
               {isMine && <Icon name="check" size={14} className="text-accent shrink-0" />}
-              {total > 0 && <span className="font-mono text-[12px] tabular-nums text-tx-meta shrink-0">{pct}%</span>}
+              <span className="font-mono text-[12px] tabular-nums shrink-0 text-tx-meta">{formatCompactCount(count)}</span>
+              <span className={`font-mono text-[12px] tabular-nums shrink-0 ${isMine ? "text-tx-strong" : "text-tx-meta"}`}>{pct}%</span>
             </span>
           </button>
         );
       })}
-      <p className="text-[12px] text-tx-meta">{total} {total === 1 ? "vote" : "votes"}</p>
+      <p className="text-[12px] text-tx-meta">
+        {formatCompactCount(total)} {total === 1 ? "vote" : "votes"}
+        {!isLoggedIn && mine === null && <span> · tap to vote, no sign-in needed</span>}
+      </p>
     </div>
   );
 }

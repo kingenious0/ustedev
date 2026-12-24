@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/server/auth";
+import { getCurrentUser, getGuestPollVoterId } from "@/server/auth";
 import { getPost, getCommunityById, getUsersByIds, listComments, getVotesFor, listPosts, listAttachmentsFor, getSavesFor, listCollabTasks, findMembership, getPollCounts, findVote } from "@/server/repos";
 import { getSealedPostAuthor, getSealedCommentAuthorsFor, isPostAuthor } from "@/server/sealed";
 import { aliasColorIndex } from "@/server/aliases";
@@ -77,7 +77,8 @@ export default async function PostDetailPage({
   const isAuthor = !!viewer && (await isPostAuthor(viewer.$id, post));
   const viewerIsOp = isAuthor && isAnonymousPost;
   const pollCounts = post.type === "poll" ? await getPollCounts(post.$id).catch(() => []) : [];
-  const myPollOption = post.type === "poll" && viewer ? ((await findVote(viewer.$id, "post", post.$id).catch(() => null) as any)?.poll_option ?? null) : null;
+  const pollVoterId = viewer?.$id ?? (post.type === "poll" ? await getGuestPollVoterId().catch(() => null) : null);
+  const myPollOption = post.type === "poll" && pollVoterId ? ((await findVote(pollVoterId, "post", post.$id).catch(() => null) as any)?.poll_option ?? null) : null;
 
   // Author-only post insights (views from the daily rollup, last 90 days retained).
   const insights = isAuthor ? await (async () => {

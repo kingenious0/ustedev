@@ -85,6 +85,43 @@ export async function adjustCount(tableId: string, rowId: string, column: string
   } catch { /* ignore */ }
 }
 
+/**
+ * Cast/change/remove a poll vote for any voter key: a signed-in account id or
+ * a signed-out guest token ("guest:<random>"). Votes are the analytics record
+ * (poll_option + timestamp, server-side only); only counts + the caller's own
+ * choice ever leave the server.
+ */
+export async function castPollVote(
+  voterId: string, targetId: string, pollOption: number | null,
+): Promise<{ score: number; vote: number | null; pollOption: number | null; pollCounts: number[] }> {
+  const post = await getPost(targetId);
+  if (!post || post.is_removed) throw new HttpError(404, "That post doesn't exist.");
+  if (post.type !== "poll") throw new HttpError(400, "That post is not a poll.");
+  const options = post.poll_options ?? [];
+  if (pollOption === null || !Number.isInteger(pollOption) || pollOption < 0 || pollOption >= options.length) {
+    throw new HttpError(400, "Pick one of the poll options.");
+  }
+  const existing = (await findVote(voterId, "post", targetId)) ?? null;
+  let myOption: number | null = pollOption;
+  if (!existing) {
+    await tables.votes.create({
+      voter_id: voterId, target_id: targetId, target_type: "post" as never, value: 1, poll_option: pollOption,
+    } as never);
+  } else if ((existing as any).poll_option === pollOption) {
+    await tables.votes.delete(existing.$id);
+    myOption = null;
+  } else {
+    await tables.votes.update(existing.$id, { poll_option: pollOption, value: 1 } as never);
+  }
+  return { score: post.upvotes ?? 0, vote: myOption === null ? null : 1, pollOption: myOption, pollCounts: await getPollCounts(targetId) };
+}
+
+/** Remove a guest-token poll vote (e.g. once the same browser votes signed-in). */
+export async function retireGuestPollVote(guestVoterId: string, targetId: string): Promise<void> {
+  const existing = (await findVote(guestVoterId, "post", targetId).catch(() => null)) ?? null;
+  if (existing) await tables.votes.delete(existing.$id).catch(() => undefined);
+}
+
 export async function castVote(
   user: Users, targetType: "post" | "secret" | "comment", targetId: string,
   rawValue: 1 | -1, allowDownvote = false, pollOption?: number | null,
@@ -92,28 +129,10 @@ export async function castVote(
   await assertAccountRateLimit(user, "votes");
   const tt = (targetType === "secret" ? "post" : targetType) as "post" | "comment";
 
-  // Poll voting: one vote per user, changeable; counts only ever leave the server.
+  // Poll voting: one vote per voter (account id or guest token), changeable;
+  // counts only ever leave the server.
   if (pollOption !== undefined && tt === "post") {
-    const post = await getPost(targetId);
-    if (!post || post.is_removed) throw new HttpError(404, "That post doesn't exist.");
-    if (post.type !== "poll") throw new HttpError(400, "That post is not a poll.");
-    const options = post.poll_options ?? [];
-    if (pollOption === null || !Number.isInteger(pollOption) || pollOption < 0 || pollOption >= options.length) {
-      throw new HttpError(400, "Pick one of the poll options.");
-    }
-    const existing = (await findVote(user.$id, "post", targetId)) ?? null;
-    let myOption: number | null = pollOption;
-    if (!existing) {
-      await tables.votes.create({
-        voter_id: user.$id, target_id: targetId, target_type: "post" as never, value: 1, poll_option: pollOption,
-      } as never);
-    } else if ((existing as any).poll_option === pollOption) {
-      await tables.votes.delete(existing.$id);
-      myOption = null;
-    } else {
-      await tables.votes.update(existing.$id, { poll_option: pollOption, value: 1 } as never);
-    }
-    return { score: post.upvotes ?? 0, vote: myOption === null ? null : 1, pollOption: myOption, pollCounts: await getPollCounts(targetId) };
+    return castPollVote(user.$id, targetId, pollOption);
   }
 
   // Upvote-only: any incoming value (legacy -1 included) behaves as an upvote.
